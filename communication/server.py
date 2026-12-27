@@ -45,7 +45,8 @@ def create_app(
     vault: RawImageVault | None = None,
     settings: GatewaySettings | None = None,
 ) -> FastAPI:
-    cfg = settings or load_settings(PROJECT_ROOT)
+    cfg = settings or (GatewaySettings() if os.getenv("LASTPIXEL_OFFLINE") == "1"
+                       else load_settings(PROJECT_ROOT))
     img_vault = vault or RawImageVault(preload_builtins=True)
     gateway = ExternalModelGateway(cfg)
     manager = SessionManager(vault=img_vault, gateway=gateway)
@@ -284,4 +285,4 @@ def create_app(
     return app
 
 
-app = create_app(settings=GatewaySettings() if os.getenv('LASTPIXEL_OFFLINE') == '1' else None)
+app = create_app()

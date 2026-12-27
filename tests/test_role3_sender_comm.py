@@ -90,6 +90,18 @@ class TestCommunicationServerContracts(unittest.TestCase):
         cls.app = create_app()
         cls.client = TestClient(cls.app)
 
+    def test_lab_demo_uses_real_budget(self):
+        with self.client.websocket_connect("/ws/demo") as ws:
+            ws.send_json({"type": "RunDemo"})
+            item = ws.receive_json()
+        self.assertTrue(item["simulated"])
+        self.assertEqual(item["final_reveal"]["answer_text"], "12.36V")
+        self.assertTrue(item["steps"][0]["accepted"])
+        metrics = item["final_reveal"]["summary_metrics"]
+        self.assertEqual(metrics["total_used_bytes"], item["steps"][-1]["used_bytes"])
+        self.assertGreater(metrics["total_used_bytes"], item["session_init"]["used_bytes"])
+        self.assertEqual(metrics["total_used_bytes"] + metrics["remaining_bytes"], 10240)
+
     def test_health_and_scenes_never_leak_keys_or_paths(self) -> None:
         health = self.client.get("/api/health").json()
         self.assertEqual(health["budget_standard_bytes"], 10240)

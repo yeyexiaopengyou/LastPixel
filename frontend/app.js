@@ -1399,6 +1399,12 @@
 
   async function replayArchivedSession(item) {
     if (!item) return;
+    state.trace = [];
+    state.dialogue = [];
+    state.questionText = item.question_text || "";
+    state.cacheHits = 0;
+    $("answer-banner-host").innerHTML = "";
+    $("reveal-host").innerHTML = "";
     switchPage("page-demo");
     toast("正在主舞台逐步回放归档会话：" + item.title);
 
