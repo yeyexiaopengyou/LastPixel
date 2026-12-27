@@ -7,6 +7,7 @@
 - `DecisionEngine`：确定性决策编排入口；支持可选依赖注入 `memory`、`locator`、`history`、`budget_policy`、`request_builder`、`perception`。
 - `DecisionOutcome`、`DecisionStatus`：内部编排结果和状态枚举。`perception_result` 是内部类型，不是公共 JSON。
 - `DecisionIntent`、`DecisionPlan`、`ValidationError`：内部决策模型和校验异常。
+- `SessionExplorer`、`ExplorationOutcome`：四号位多轮自动探索闭环（惰性导出，避免与 Memory 的循环导入）。
 
 以下对象是实现细节，不由包根导出，也不承诺稳定：`BudgetPolicy`、`RegionRequestBuilder`、`validate_region_request`、`CandidateLocator`、`RegionMemory`、`HistoryProvider`、`PerceptionAdapter`、`PerceptionProtocol`。
 
@@ -33,6 +34,46 @@ Perception 是显式可选依赖。未注入时，Decision 只产出 `RegionRequ
 3. 上层或注入 `PerceptionEngine` 的 Decision adapter 将 `PerceptionResult` 映射为公共 `FinalReveal`；内部 `PerceptionResult` 不得当作公共 JSON 发送。
 
 注入 `perception` 后，Decision 负责安全校验视觉输入并构造 `PerceptionRequest`，只在拿到已接受 `RegionPacket` 时处理该 crop；`answered` 结果生成带证据框的公共 `FinalReveal`，`needs_refinement`、`ambiguity`、`insufficient_evidence` 按 Perception/Memory 的统一映射生成 `status="abstained"`、`abstained=true` 的诚实拒答 `FinalReveal`（与网关 `RevealStatus` 及前端拒答横幅一致；`docs/INTERFACES.md` 示例仍只展示 `answered`）。缩略图与 crop 的 Base64、图像格式和声明字节数会先校验。`traditional_baseline_10kb` 不读取、不转发。
+
+## 多轮自动探索闭环（SessionExplorer）
+
+`SessionExplorer` 把 Decision、Perception、Memory 和网关区域请求串成一个可运行的循环：
+
+```text
+Decision.plan -> RegionRequest -> [注入的 request_region 回调] -> RegionPacket
+  -> Perception.perceive -> Memory.remember_region / remember_perception
+  -> answered / abstained FinalReveal，或下一轮细化 RegionRequest
+```
+
+```python
+from receiver.decision import SessionExplorer, SessionManagerRequester
+from communication.schemas import RegionRequest   # 三号位网关的公共模型
+
+# 服务启动时创建一次并复用（MemoryEngine 的会话记忆保存在这个实例里）
+explorer = SessionExplorer.from_env()          # 读 .env，构建真实 VLM/OCR + 记忆 + 缩略图定位器
+requester = SessionManagerRequester(session_manager, session_id, RegionRequest)
+outcome = await explorer.run_async(session_init, voice_transcript, requester)
+
+if outcome.final_reveal is not None:
+    ...  # 直接得到公共 FinalReveal（answered 或 abstained）
+elif outcome.clarification_question:
+    ...  # 多目标歧义：播报澄清问句
+elif outcome.status.value == "budget_exhausted":
+    ...  # additional_budget_bytes 可提示追加预算
+```
+
+要点：
+
+- `SessionExplorer` 自己持有并调用 `PerceptionEngine`，因此构造 `DecisionEngine` 时**不要**再注入 `perception`（会抛 `ValueError`，避免重复调用模型）。
+- 每轮已接受的 `RegionPacket` 会写回 `MemoryEngine.remember_region`；每轮感知结果会写回 `remember_perception`（仅 `answered` 且置信度达标、VLM/OCR 框一致的对象）。多轮追问“刚才那个/它旁边那个”与缓存复用因此可以自动积累。
+- 被拒绝的 `RegionPacket` 不进入 VLM/OCR，只用网关账本推进轮次与预算。
+- `needs_refinement` 且有预算时自动规划下一轮；`ambiguity`、`insufficient_evidence`、达到 `max_rounds` 或预算耗尽时，输出公共 `status="abstained"` 的 `FinalReveal`；预算耗尽时 `ExplorationOutcome.additional_budget_bytes` 给出建议追加字节数。
+- 多目标歧义时返回 `DecisionStatus.CLARIFICATION_REQUIRED`，`outcome.clarification_question` 与 `outcome.clarification_candidates` 直接供前端/网关播报澄清；`clarification_question` 示例：“你指的是电压表A、电压表B中的哪一个？”。
+- `on_progress(text)` 每次过程提示（≤12 字，来自 `progress_tts_short` 或“正在识别局部读数”）都会回调；`ExplorationOutcome.progress_hints` 也保留完整序列，供网关 WebSocket 推送 `ProgressHint`。
+- 网关侧同步/异步调用：`run(...)` 接收同步 `request_region`；`run_async(...)` 接收返回 packet 或 awaitable 的 `request_region`。两者共用同一状态机。`SessionManagerRequester(session_manager, session_id, RegionRequest)` 可直接作为 `request_region` 使用，把公共 `RegionRequest` 发给三号位网关并返回 `RegionPacket` 字典。
+- Barge-in：`should_stop` 回调在每轮请求前检查；返回真时立即停止并给出 `DecisionStatus.ABORTED`，不再请求下一轮或调用模型。
+- 记忆会话：默认自动为新 `session_id` 建会话；同一 `session_id` 的后续追问会复用已有记忆，`reset_memory=True` 可强制重置。
+- 当前 `communication/` 网关尚未自动调用 `SessionExplorer`（仅自动探测 `route_voice_intent`）；接入需要在 `server.py/session_manager.py` 增加一个 agent turn 入口，把上面的 `requester` 适配到 `request_region`。四号位内部闭环与测试已完成。
 
 ## 契约约束
 

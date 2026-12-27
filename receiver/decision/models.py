@@ -93,7 +93,7 @@ def _reject_extra_fields(payload: Mapping[str, Any], allowed: set[str], name: st
 def validate_voice_transcript(payload: Mapping[str, Any], expected_session_id: Optional[str] = None) -> dict:
     if not isinstance(payload, Mapping) or payload.get("type") != "VoiceTranscript":
         raise ValidationError("type must be VoiceTranscript")
-    _reject_extra_fields(payload, {"type", "session_id", "is_final", "text", "raw_asr_text", "confidence", "hotword_corrected", "audio_duration_ms", "asr_latency_ms", "user_edited", "pointer_hint"}, "VoiceTranscript")
+    _reject_extra_fields(payload, {"type", "session_id", "is_final", "text", "raw_asr_text", "confidence", "hotword_corrected", "audio_duration_ms", "asr_latency_ms", "user_edited", "pointer_hint", "intent_type"}, "VoiceTranscript")
     required = ("session_id", "is_final", "text", "confidence", "hotword_corrected", "audio_duration_ms", "user_edited", "pointer_hint")
     missing = [key for key in required if key not in payload]
     if missing:
@@ -123,12 +123,16 @@ def validate_voice_transcript(payload: Mapping[str, Any], expected_session_id: O
         latency = payload["asr_latency_ms"]
         if latency is not None and (isinstance(latency, bool) or not isinstance(latency, int) or latency < 0):
             raise ValidationError("asr_latency_ms must be a non-negative integer or null")
+    intent_type = payload.get("intent_type", "visual_qa")
+    if intent_type not in ("visual_qa", "spatial_copilot", "system_control", "unknown"):
+        raise ValidationError("intent_type must be visual_qa, spatial_copilot, system_control or unknown")
     return {
         "session_id": session_id,
         "text": payload["text"].strip(),
         "confidence": confidence,
         "pointer_hint": validate_pointer_hint(payload["pointer_hint"]),
         "user_edited": payload["user_edited"],
+        "intent_type": intent_type,
     }
 
 

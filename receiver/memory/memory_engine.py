@@ -101,6 +101,9 @@ class MemoryEngine:
     def clear_session(self, session_id: str) -> None:
         self._sessions.pop(session_id, None)
 
+    def has_session(self, session_id: str) -> bool:
+        return isinstance(session_id, str) and session_id in self._sessions
+
     def _session(self, session_id: str) -> SessionMemory:
         try:
             return self._sessions[session_id]
@@ -276,6 +279,7 @@ class MemoryEngine:
         objects = session.objects
         selected: Optional[RememberedObject] = None
         rule = "unresolved"
+        candidates_objects: list[RememberedObject] = []
         if pointer_hint is not None:
             if not isinstance(pointer_hint, (list, tuple)) or len(pointer_hint) != 2:
                 raise MemoryInputError("pointer_hint must be null or [x, y]")
@@ -287,21 +291,35 @@ class MemoryEngine:
                 selected, rule = hits[0], "pointer_contains"
             elif len(hits) > 1:
                 selected, rule = None, "ambiguous_pointer"
-        elif any(marker in normalized for marker in ("刚才那个", "它", "这个仪表", "这个")):
-            if session.last_object_id:
-                selected = next((o for o in objects if o.object_id == session.last_object_id), None)
-                rule = "last_object"
-        if selected is None and rule == "unresolved" and any(marker in normalized for marker in ("旁边那个", "它旁边")):
-            anchor = next((o for o in objects if o.object_id == session.last_object_id), None)
-            if anchor:
-                candidates = [o for o in objects if o.object_id != anchor.object_id and _adjacent(anchor.bbox_norm, o.bbox_norm)]
-                if len(candidates) == 1:
-                    selected, rule = candidates[0], "unique_adjacent"
-                elif len(candidates) > 1:
-                    rule = "ambiguous_adjacent"
-        return {"resolved": selected is not None, "object_id": selected.object_id if selected else None,
-                "label": selected.label if selected else None,
-                "bbox_norm": list(selected.bbox_norm) if selected else None, "rule": rule}
+                candidates_objects = hits
+        if selected is None and rule == "unresolved":
+            # "它旁边那个" must resolve as adjacency before the bare "它" rule,
+            # otherwise the anchor itself would always be returned.
+            adjacent_phrase = any(marker in normalized for marker in ("旁边那个", "它旁边"))
+            if adjacent_phrase:
+                anchor = next((o for o in objects if o.object_id == session.last_object_id), None)
+                if anchor:
+                    candidates = [o for o in objects if o.object_id != anchor.object_id and _adjacent(anchor.bbox_norm, o.bbox_norm)]
+                    if len(candidates) == 1:
+                        selected, rule = candidates[0], "unique_adjacent"
+                    elif len(candidates) > 1:
+                        rule = "ambiguous_adjacent"
+                        candidates_objects = candidates
+            if selected is None and rule == "unresolved" and any(marker in normalized for marker in ("刚才那个", "它", "这个仪表", "这个")):
+                if session.last_object_id:
+                    selected = next((o for o in objects if o.object_id == session.last_object_id), None)
+                    rule = "last_object"
+        result = {"resolved": selected is not None, "object_id": selected.object_id if selected else None,
+                  "label": selected.label if selected else None,
+                  "bbox_norm": list(selected.bbox_norm) if selected else None, "rule": rule,
+                  "candidates": [], "clarification_question": None}
+        if candidates_objects:
+            result["candidates"] = [
+                {"object_id": obj.object_id, "label": obj.label, "bbox_norm": list(obj.bbox_norm)}
+                for obj in candidates_objects
+            ]
+            result["clarification_question"] = self.clarification_question(candidates_objects)
+        return result
 
     def clarification_question(self, candidates: Sequence[RememberedObject | Mapping[str, Any]]) -> str:
         labels = []

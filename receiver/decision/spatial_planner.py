@@ -14,22 +14,18 @@ class RegionMemory(Protocol):
     def resolve_reference(self, session_id: str, text: str, *, pointer_hint: Optional[Sequence[float]] = None) -> Mapping[str, Any]: ...
 
 
-def _memory_bbox(memory: RegionMemory, session_id: str, target_text: str, attribute: Optional[str], spatial_description: Optional[str], pointer_hint: Optional[tuple[float, float]]) -> Optional[tuple[float, float, float, float]]:
-    """Translate parsed intent into MemoryEngine's reference and cache APIs.
+_AMBIGUOUS_RULES = {"ambiguous_pointer", "ambiguous_adjacent"}
+
+
+def _resolve_reference(memory: RegionMemory, session_id: str, target_text: str, attribute: Optional[str], spatial_description: Optional[str], pointer_hint: Optional[tuple[float, float]]) -> Optional[Mapping[str, Any]]:
+    """Translate parsed intent into MemoryEngine's reference API.
 
     Reference resolution receives the original target phrase plus pointer hint.
-    Cached-region lookup needs a bbox, so it is attempted only after a reference
-    resolves to a remembered object. Attribute/spatial qualifiers remain in the
-    reference text to avoid falsely matching a different remembered target.
+    Attribute/spatial qualifiers remain in the reference text to avoid falsely
+    matching a different remembered target.
     """
     query = " ".join(part for part in (target_text, attribute or "", spatial_description or "") if part)
-    resolved = memory.resolve_reference(session_id, query, pointer_hint=pointer_hint)
-    if isinstance(resolved, Mapping) and resolved.get("resolved") is True and resolved.get("bbox_norm") is not None:
-        return validate_bbox(resolved["bbox_norm"])
-    # A cache lookup requires a concrete requested bbox. Do not use the full
-    # frame as a semantic placeholder, because that can select an unrelated
-    # cached region. The caller may fall back to locator or spatial planning.
-    return None
+    return memory.resolve_reference(session_id, query, pointer_hint=pointer_hint)
 
 
 class CandidateLocator(Protocol):
@@ -41,22 +37,32 @@ class SpatialPlanner:
         self.memory = memory
         self.locator = locator
 
-    def plan(self, session_id: str, target_text: str, attribute: Optional[str], spatial_description: Optional[str], pointer_hint: Optional[tuple[float, float]], thumbnail: Optional[Mapping[str, Any]], round_index: int, last_packet: Optional[Mapping[str, Any]]) -> tuple[Optional[tuple[float, float, float, float]], bool, str]:
+    def plan(self, session_id: str, target_text: str, attribute: Optional[str], spatial_description: Optional[str], pointer_hint: Optional[tuple[float, float]], thumbnail: Optional[Mapping[str, Any]], round_index: int, last_packet: Optional[Mapping[str, Any]]) -> tuple[Optional[tuple[float, float, float, float]], bool, str, Optional[Mapping[str, Any]]]:
+        """Return (bbox, remembered, reason, memory_resolution).
+
+        ``memory_resolution`` is passed through so the engine can surface an
+        ambiguous pointer/adjacent reference as a clarification instead of
+        guessing a region. A cache lookup needs a concrete bbox and is only
+        attempted after a reference resolves to a remembered object.
+        """
+        resolution: Optional[Mapping[str, Any]] = None
         if self.memory is not None:
             try:
-                bbox = _memory_bbox(self.memory, session_id, target_text, attribute, spatial_description, pointer_hint)
+                resolution = _resolve_reference(self.memory, session_id, target_text, attribute, spatial_description, pointer_hint)
+                if isinstance(resolution, Mapping) and resolution.get("resolved") is True and resolution.get("bbox_norm") is not None:
+                    # Memory is only a region hint; gateway cache_hit remains authoritative.
+                    return validate_bbox(resolution["bbox_norm"]), True, "基于会话记忆定位区域", resolution
+                if isinstance(resolution, Mapping) and resolution.get("rule") in _AMBIGUOUS_RULES:
+                    return None, False, "记忆中的目标指代存在歧义，需要用户澄清", resolution
             except Exception:
                 # An uninitialized or unavailable memory session is a cache miss.
-                bbox = None
-            if bbox is not None:
-                # Memory is only a region hint; gateway cache_hit remains authoritative.
-                return bbox, True, "基于会话记忆定位区域"
+                resolution = None
         if pointer_hint is not None:
-            return pointer_bbox(pointer_hint), False, "根据用户画布点击位置请求局部区域"
+            return pointer_bbox(pointer_hint), False, "根据用户画布点击位置请求局部区域", resolution
         if self.locator is not None:
             candidate = self.locator.locate(session_id, target_text, attribute, spatial_description, thumbnail)
             if candidate is not None:
-                return validate_bbox(candidate), False, "根据注入的缩略图定位器规划目标区域"
+                return validate_bbox(candidate), False, "根据注入的缩略图定位器规划目标区域", resolution
         if spatial_description:
             direction = spatial_description
             boxes = {
@@ -68,12 +74,12 @@ class SpatialPlanner:
             }
             for marker, bbox in boxes.items():
                 if marker in direction:
-                    return bbox, False, f"按用户空间描述“{direction}”搜索目标"
+                    return bbox, False, f"按用户空间描述“{direction}”搜索目标", resolution
         # Full-frame first look is deterministic and safe when no usable locator exists.
         if round_index == 1:
-            return (0.0, 0.0, 1.0, 1.0), False, "缺少明确空间定位信息，先请求全局定位区域"
+            return (0.0, 0.0, 1.0, 1.0), False, "缺少明确空间定位信息，先请求全局定位区域", resolution
         if last_packet and last_packet.get("accepted"):
             prior = last_packet.get("bbox_norm")
             if prior is not None:
-                return validate_bbox(prior), False, "基于上一轮已接受区域进行局部复核"
-        return None, False, "无法从当前输入和可用记忆安全确定目标区域"
+                return validate_bbox(prior), False, "基于上一轮已接受区域进行局部复核", resolution
+        return None, False, "无法从当前输入和可用记忆安全确定目标区域", resolution
