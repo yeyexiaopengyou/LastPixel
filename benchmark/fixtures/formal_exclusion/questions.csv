@@ -1,0 +1,2 @@
+question_id,image_id,split,scene_group_id,audio_id,audio_source,synthetic_fixture,non_formal,is_synthetic
+Q-EVAL-077,IMG-LAB-77,eval_test,SG-EVAL-LAB-77,AUD-EVAL-077,human_recorded,false,false,false

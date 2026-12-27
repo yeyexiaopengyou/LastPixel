@@ -1,0 +1,1 @@
+question_id,image_id,split,scene,scene_group_id,turn_order,depends_on_question_id,prompt_text,audio_id,audio_source,review_status,reference_answer,acceptable_variants,answer_type,expected_unit,numeric_tolerance,abstention_expected,key_terms_for_cer,evidence_region_note,grading_rule_note

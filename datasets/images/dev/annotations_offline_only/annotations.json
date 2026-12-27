@@ -1,0 +1,370 @@
+{
+  "schema_version": "1.0.0-draft",
+  "dataset_name": "LastPixel-Annotations-Offline-Only-dev",
+  "split": "dev",
+  "generated_at_utc": "2026-12-27T05:18:08Z",
+  "isolation_zone": "annotations_offline_only",
+  "receiver_access_forbidden": true,
+  "notes": "dev 离线评分专用参考答案与容差清单（12 题）。接收端推理与日志严禁读取本文件！全部条目审核状态先标 pending_review，待团队/Joe 独立复核并确认单位换算与容差口径后再冻结标 verified。",
+  "count": 12,
+  "offline_grading_fields": [
+    "question_id",
+    "image_id",
+    "split",
+    "scene",
+    "scene_group_id",
+    "review_status",
+    "reference_answer",
+    "acceptable_variants",
+    "answer_type",
+    "expected_unit",
+    "numeric_tolerance",
+    "abstention_expected",
+    "key_terms_for_cer",
+    "evidence_region_note",
+    "grading_rule_note"
+  ],
+  "items": [
+    {
+      "question_id": "Q-DEV-001",
+      "image_id": "DEV-IMG-LAB-01",
+      "split": "dev",
+      "scene": "lab",
+      "scene_group_id": "SG-DEV-LAB-01",
+      "review_status": "pending_review",
+      "reference_answer": "0.00 A",
+      "acceptable_variants": [
+        "0.00 A",
+        "0.00A",
+        "零点零零安"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "A",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": true
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "直流稳压电源",
+        "CURRENT",
+        "电流",
+        "安"
+      ],
+      "evidence_region_note": "黑色显示屏上标注 CURRENT: A 的三位红色七段数码管读数区（注意原图含 EXIF 方向旋转标记，以正立面板为准）。",
+      "grading_rule_note": "精确匹配数值 0.00 与单位 A；语音播报与文本复核须保留两位尾零（零点零零安）；容差口径暂定待团队确认。"
+    },
+    {
+      "question_id": "Q-DEV-002",
+      "image_id": "DEV-IMG-LAB-01",
+      "split": "dev",
+      "scene": "lab",
+      "scene_group_id": "SG-DEV-LAB-01",
+      "review_status": "pending_review",
+      "reference_answer": "11.9 V",
+      "acceptable_variants": [
+        "11.9 V",
+        "11.9V",
+        "十一点九伏"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "V",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "直流稳压电源",
+        "VOLTAGE",
+        "电压",
+        "伏"
+      ],
+      "evidence_region_note": "黑色显示屏上标注 VOLTAGE: V 的三位红色七段数码管读数区（左侧黑屏上的白色小点为表面划痕，非负号）。",
+      "grading_rule_note": "精确匹配小数点位置 11.9 与单位 V，不得误读为 119 V 或负值；容差口径暂定待团队确认。"
+    },
+    {
+      "question_id": "Q-DEV-003",
+      "image_id": "DEV-IMG-LAB-02",
+      "split": "dev",
+      "scene": "lab",
+      "scene_group_id": "SG-DEV-LAB-02",
+      "review_status": "pending_review",
+      "reference_answer": "002.4 mV",
+      "acceptable_variants": [
+        "002.4 mV",
+        "002.4mV",
+        "2.4 mV",
+        "2.4mV",
+        "002.4 mV AC",
+        "2.4 mV AC"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "mV",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_leading_zero_preferred": true,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "万用表",
+        "测量读数",
+        "单位"
+      ],
+      "evidence_region_note": "万用表上部 LCD 屏幕中央大号数字 002.4 及右上角 AC 与 mV 单位标识（左下小黑块为模拟条形图零刻度，非负号）。",
+      "grading_rule_note": "必须准确区分单位前缀 mV（毫伏）而非 V（伏），答 0.0024 V 须团队确认是否按等价换算放行；原屏含前导零 002.4；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-DEV-004",
+      "image_id": "DEV-IMG-LAB-02",
+      "split": "dev",
+      "scene": "lab",
+      "scene_group_id": "SG-DEV-LAB-02",
+      "review_status": "pending_review",
+      "reference_answer": "FLUKE 87 III",
+      "acceptable_variants": [
+        "FLUKE 87 III",
+        "Fluke 87 III",
+        "87 III",
+        "FLUKE 87-III"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "屏幕",
+        "上方",
+        "万用表",
+        "型号"
+      ],
+      "evidence_region_note": "LCD 屏幕正上方黑色边框，橙黄色 FLUKE 标识右侧白色印刷字 87 III TRUE RMS MULTIMETER。",
+      "grading_rule_note": "型号主体需准确包含 87 与罗马数字 III（避免误作 3 或 111）；是否带品牌前缀 FLUKE 均暂定可接受，待团队确认。"
+    },
+    {
+      "question_id": "Q-DEV-005",
+      "image_id": "DEV-IMG-PLT-01",
+      "split": "dev",
+      "scene": "nameplate",
+      "scene_group_id": "SG-DEV-PLT-01",
+      "review_status": "pending_review",
+      "reference_answer": "MS 711-2",
+      "acceptable_variants": [
+        "MS 711-2",
+        "MS711-2"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "电机铭牌",
+        "FRAME",
+        "型号"
+      ],
+      "evidence_region_note": "拉丝铝铭牌参数表第一行左侧 FRAME 单元格内清晰印字 MS 711-2。",
+      "grading_rule_note": "逐字符匹配字母 MS、双 1（711）与连字符 -2，不区分中间空格；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-DEV-006",
+      "image_id": "DEV-IMG-PLT-01",
+      "split": "dev",
+      "scene": "nameplate",
+      "scene_group_id": "SG-DEV-PLT-01",
+      "review_status": "pending_review",
+      "reference_answer": "0.37 kW",
+      "acceptable_variants": [
+        "0.37 kW",
+        "0.37kW",
+        "零点三七千瓦"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "kW",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "铭牌",
+        "最左边",
+        "kW",
+        "额定功率",
+        "千瓦"
+      ],
+      "evidence_region_note": "铭牌参数表第二行最左侧 kW 单元格内数字 0.37（注意区分其右侧 HP 0.5 格）。",
+      "grading_rule_note": "精确匹配 0.37 与单位 kW（千瓦），不得与同行 HP 0.5 混淆；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-DEV-007",
+      "image_id": "DEV-IMG-PLT-02",
+      "split": "dev",
+      "scene": "nameplate",
+      "scene_group_id": "SG-DEV-PLT-02",
+      "review_status": "pending_review",
+      "reference_answer": "10.0 kV",
+      "acceptable_variants": [
+        "10.0 kV",
+        "10.0 KV",
+        "10.0kV",
+        "10.0KV",
+        "十点零千伏"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "kV",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": true
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "互感器铭牌",
+        "右边",
+        "冲击耐压",
+        "千伏"
+      ],
+      "evidence_region_note": "顶部倾斜银底黑字蚀刻铭牌倒数第二行右侧 F.W. IMP. KV. 10·0（注意区分同左侧 INS. CLASS KV. 0·6）。",
+      "grading_rule_note": "精确匹配数值 10.0 与单位 kV（原文印作 KV 与居中圆点 10·0），语音播报建议保留尾零（十点零千伏）；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-DEV-008",
+      "image_id": "DEV-IMG-PLT-02",
+      "split": "dev",
+      "scene": "nameplate",
+      "scene_group_id": "SG-DEV-PLT-02",
+      "review_status": "pending_review",
+      "reference_answer": "300 VA",
+      "acceptable_variants": [
+        "300 VA",
+        "300VA",
+        "三百伏安"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "VA",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "互感器铭牌",
+        "左边",
+        "热容量",
+        "伏安"
+      ],
+      "evidence_region_note": "银底黑字铭牌最底行左侧 55°C. THERM. VA. 300（注意区分温升 55°C 与视在功率单位 VA）。",
+      "grading_rule_note": "精确匹配 300 与单位 VA（伏安），不得误作 55 或单位 W/kVA；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-DEV-009",
+      "image_id": "DEV-IMG-PNL-01",
+      "split": "dev",
+      "scene": "panel",
+      "scene_group_id": "SG-DEV-PNL-01",
+      "review_status": "pending_review",
+      "reference_answer": "0",
+      "acceptable_variants": [
+        "0",
+        "0档",
+        "中间档 0",
+        "零档"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "面板",
+        "最左边",
+        "三档旋转开关",
+        "指向"
+      ],
+      "evidence_region_note": "面板中上排最左侧旋转开关，上方白色标签为 A  0  M，黑色旋钮上的白色指示条垂直正指中间档 0。",
+      "grading_rule_note": "精确匹配档位 0（区别于左档 A 与右档 M）；口径暂定待团队确认。"
+    },
+    {
+      "question_id": "Q-DEV-010",
+      "image_id": "DEV-IMG-PNL-01",
+      "split": "dev",
+      "scene": "panel",
+      "scene_group_id": "SG-DEV-PNL-01",
+      "review_status": "pending_review",
+      "reference_answer": "6002496",
+      "acceptable_variants": [
+        "6002496"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "最底部",
+        "正中间",
+        "条码贴纸",
+        "LUKE",
+        "资产编号"
+      ],
+      "evidence_region_note": "整个灰色控制柜门最底部中央矩形条码贴纸（占整图面积极小），LUKE 下方清晰印有 6002496。",
+      "grading_rule_note": "逐位精确匹配 7 位数字 6002496（含连续双零 00），重点验证 10KB 局部裁剪对微小编码的识别优势。"
+    },
+    {
+      "question_id": "Q-DEV-011",
+      "image_id": "DEV-IMG-PNL-02",
+      "split": "dev",
+      "scene": "panel",
+      "scene_group_id": "SG-DEV-PNL-02",
+      "review_status": "pending_review",
+      "reference_answer": "OLS02",
+      "acceptable_variants": [
+        "OLS02"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "正中间",
+        "按钮面板",
+        "站点编号"
+      ],
+      "evidence_region_note": "画面中央白色金属按钮面板顶部居中两行黑字标题第二行 MAINTENANCE BUILDING - OLS02。",
+      "grading_rule_note": "严格区分字母 O 与前导数字 0，必须逐字符匹配 OLS02（不得漏零写成 OLS2 或把数字 0 写成字母 O）。"
+    },
+    {
+      "question_id": "Q-DEV-012",
+      "image_id": "DEV-IMG-PNL-02",
+      "split": "dev",
+      "scene": "panel",
+      "scene_group_id": "SG-DEV-PNL-02",
+      "review_status": "pending_review",
+      "reference_answer": "有，红色",
+      "acceptable_variants": [
+        "有，红色",
+        "亮，红色",
+        "亮着，红色",
+        "红色常亮",
+        "有亮，红灯"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "正下方",
+        "读卡器",
+        "指示灯",
+        "有没有亮",
+        "颜色"
+      ],
+      "evidence_region_note": "画面正下方黑色 pcProx Plus RFID 读卡器上部螺丝与贴纸之间高亮发光的红色圆形 LED。",
+      "grading_rule_note": "必须同时答对存在/亮起（有/亮）与颜色（红色），不得误答未亮或绿色；口径暂定待团队确认。"
+    }
+  ]
+}

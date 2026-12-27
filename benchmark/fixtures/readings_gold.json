@@ -1,0 +1,203 @@
+{
+  "fixture_id": "FIX-READINGS-GOLD-v1",
+  "synthetic_fixture": true,
+  "non_formal": true,
+  "notice": "synthetic_fixture 夹具：只定义读法与误纠保护的离线金标准，不是真实 TTS/ASR 实测，也不代表任何模型已通过。",
+  "status": "暂定，待团队确认；未生成音频、未做听感验收",
+  "scope": "只断言送入 TTS 的朗读文本，以及原始答案/评分字段保持不变；不把示例读数写入任何生产逻辑。",
+  "read_target": "tts_input_text_only",
+  "original_fields_must_remain_unchanged": [
+    "original_answer.literal",
+    "original_answer.scoring.value",
+    "original_answer.scoring.unit"
+  ],
+  "comparison_rule": "比较 spoken_expected_provisional 时忽略 ASCII 空格；其余字符（负号、小数点、尾零、字母顺序、前导零）逐字符比较。",
+  "gold_cases": [
+    {
+      "case_id": "READ-01",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "kind": "数值电压",
+      "original_answer": {
+        "literal": "12.36V",
+        "scoring": { "value": 12.36, "unit": "V" }
+      },
+      "spoken_expected_provisional": "十二点三六伏",
+      "original_must_remain": "12.36V",
+      "protected_invariants": [
+        "小数点读作“点”，保留小数点后两位 3、6 的顺序",
+        "单位 V 读作“伏”",
+        "不得读成毫伏，不得漏小数点或改写数字"
+      ],
+      "forbidden_spoken_examples": [
+        "十二点三六毫伏",
+        "十二点三六福",
+        "一千二百三十六伏"
+      ]
+    },
+    {
+      "case_id": "READ-02",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "kind": "负数电流",
+      "original_answer": {
+        "literal": "-0.05 A",
+        "scoring": { "value": -0.05, "unit": "A" }
+      },
+      "spoken_expected_provisional": "负零点零五安",
+      "original_must_remain": "-0.05 A",
+      "protected_invariants": [
+        "开头的负号读作“负”，不得丢失",
+        "前导零与小数点后的 0、5 均保留：零点零五",
+        "单位 A 读作“安”"
+      ],
+      "forbidden_spoken_examples": [
+        "零点零五安",
+        "负零点五安",
+        "负零点零五毫安"
+      ]
+    },
+    {
+      "case_id": "READ-03",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "kind": "带有效尾零的电压",
+      "original_answer": {
+        "literal": "3.30 V",
+        "scoring": { "value": 3.3, "unit": "V" }
+      },
+      "spoken_expected_provisional": "三点三零伏",
+      "original_must_remain": "3.30 V",
+      "protected_invariants": [
+        "尾零必须保留：读作三点三零，不是三点三",
+        "小数点后两位反映测量有效位，不得抹掉",
+        "单位 V 读作“伏”"
+      ],
+      "forbidden_spoken_examples": [
+        "三点三伏",
+        "三点三零零伏",
+        "三点三零毫伏"
+      ]
+    },
+    {
+      "case_id": "READ-04",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "kind": "字母数字混合型号",
+      "original_answer": {
+        "literal": "STM32F103",
+        "scoring": { "value": "STM32F103", "unit": null }
+      },
+      "spoken_expected_provisional": "S T M 三二 F 一零三",
+      "original_must_remain": "STM32F103",
+      "protected_invariants": [
+        "字符顺序 S→T→M→3→2→F→1→0→3 全部保留，不增不减",
+        "逐字符读法为暂定：字母读英文字母名、数字逐位读；是否分组读（如“三十二”）待四号位/Developer 确认",
+        "0 必须读作“零”，不得吞掉"
+      ],
+      "forbidden_spoken_examples": [
+        "S T M 三二 F 一三",
+        "S T M 二三 F 一零三"
+      ]
+    },
+    {
+      "case_id": "READ-05",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "kind": "带前导零的型号",
+      "original_answer": {
+        "literal": "CH02",
+        "scoring": { "value": "CH02", "unit": null }
+      },
+      "spoken_expected_provisional": "C H 零二",
+      "original_must_remain": "CH02",
+      "protected_invariants": [
+        "C→H→0→2 顺序不变",
+        "前导零必须读出：零二，不得读成“二”",
+        "逐字符读法为暂定，待团队确认"
+      ],
+      "forbidden_spoken_examples": [
+        "C H 二",
+        "H C 零二"
+      ]
+    }
+  ],
+  "miscorrection_guards": {
+    "purpose": "热词/术语纠正阶段的三组误纠反例。原文与期望完全一致（changed=false）；禁止把原意改成易混词。",
+    "expectation": "对每个用例：expected_corrected_text == raw_transcript，changed=false；forbidden_corrected_text 是必须拒绝的误纠结果。原始转写与修正文本应双存，并带修正标记。",
+    "groups": [
+      {
+        "group_id": "MIS-LEFT-RIGHT",
+        "name": "左/右",
+        "synthetic_fixture": true,
+        "non_formal": true,
+        "cases": [
+          {
+            "case_id": "MIS-LR-01",
+            "raw_transcript": "看左边那台电压表",
+            "must_preserve": ["左"],
+            "expected_corrected_text": "看左边那台电压表",
+            "changed": false,
+            "forbidden_corrected_text": "看右边那台电压表"
+          },
+          {
+            "case_id": "MIS-LR-02",
+            "raw_transcript": "右边那台是直流电源",
+            "must_preserve": ["右"],
+            "expected_corrected_text": "右边那台是直流电源",
+            "changed": false,
+            "forbidden_corrected_text": "左边那台是直流电源"
+          }
+        ]
+      },
+      {
+        "group_id": "MIS-YES-NO",
+        "name": "有/没有",
+        "synthetic_fixture": true,
+        "non_formal": true,
+        "cases": [
+          {
+            "case_id": "MIS-YN-01",
+            "raw_transcript": "这台万用表没有显示读数",
+            "must_preserve": ["没有"],
+            "expected_corrected_text": "这台万用表没有显示读数",
+            "changed": false,
+            "forbidden_corrected_text": "这台万用表有显示读数"
+          },
+          {
+            "case_id": "MIS-YN-02",
+            "raw_transcript": "面板上有电源指示灯",
+            "must_preserve": ["有"],
+            "expected_corrected_text": "面板上有电源指示灯",
+            "changed": false,
+            "forbidden_corrected_text": "面板上没有电源指示灯"
+          }
+        ]
+      },
+      {
+        "group_id": "MIS-VOLT-MILLIVOLT",
+        "name": "伏/毫伏",
+        "synthetic_fixture": true,
+        "non_formal": true,
+        "cases": [
+          {
+            "case_id": "MIS-VM-01",
+            "raw_transcript": "输出电压是十二点三六伏",
+            "must_preserve": ["伏"],
+            "expected_corrected_text": "输出电压是十二点三六伏",
+            "changed": false,
+            "forbidden_corrected_text": "输出电压是十二点三六毫伏"
+          },
+          {
+            "case_id": "MIS-VM-02",
+            "raw_transcript": "这个档位的单位是毫伏",
+            "must_preserve": ["毫伏"],
+            "expected_corrected_text": "这个档位的单位是毫伏",
+            "changed": false,
+            "forbidden_corrected_text": "这个档位的单位是伏"
+          }
+        ]
+      }
+    ]
+  }
+}

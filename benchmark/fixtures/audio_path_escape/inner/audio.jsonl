@@ -1,0 +1,3 @@
+{"audio_id": "AUD-DEV-081", "question_id": "Q-ESC-081", "image_id": "IMG-LAB-61", "split": "dev", "source": "human_recorded", "relative_path": "../outside/AUD-DEV-081.wav", "synthetic_fixture": true, "non_formal": true}
+{"audio_id": "AUD-DEV-082", "question_id": "Q-ESC-082", "image_id": "IMG-LAB-62", "split": "dev", "source": "human_recorded", "relative_path": "dev/human_recorded/extra/AUD-DEV-082.wav", "synthetic_fixture": true, "non_formal": true}
+{"audio_id": "AUD-DEV-083", "question_id": "Q-ESC-083", "image_id": "IMG-LAB-63", "split": "dev", "source": "human_recorded", "relative_path": "dev/human_recorded/AUD-DEV-083.wav", "synthetic_fixture": true, "non_formal": true}

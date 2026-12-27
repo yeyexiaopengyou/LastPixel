@@ -1,0 +1,1984 @@
+{
+  "synthetic_fixture": true,
+  "non_formal": true,
+  "notice": "validate_data.py 回归反例（#106 + #174 + #271；全部 synthetic_fixture/non_formal 夹具，不是真实图片/录音/正式数据）",
+  "defect_ref": "#106; #174; #271",
+  "base_clean": {
+    "images": [
+      {
+        "image_id": "IMG-LAB-91",
+        "filename": "IMG-LAB-91.jpg",
+        "split": "dev",
+        "source_group_id": "SG-GRD-01",
+        "synthetic_fixture": true,
+        "non_formal": true
+      }
+    ],
+    "questions": [
+      {
+        "question_id": "Q-GRD-01",
+        "image_id": "IMG-LAB-91",
+        "split": "dev",
+        "audio_id": "AUD-DEV-091",
+        "synthetic_fixture": true,
+        "non_formal": true
+      }
+    ],
+    "audio": [
+      {
+        "audio_id": "AUD-DEV-091",
+        "question_id": "Q-GRD-01",
+        "image_id": "IMG-LAB-91",
+        "split": "dev",
+        "filename": "AUD-DEV-091.wav",
+        "source": "human_recorded",
+        "synthetic_fixture": true,
+        "non_formal": true
+      }
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "V-P1-AUDIO-WRONG-QUESTION",
+      "covers": "P1 validate_data｜录音挂错题：audio.question_id 不回指当前题",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-99",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_QUESTION_MISMATCH"
+      ]
+    },
+    {
+      "case_id": "V-P1-AUDIO-WRONG-IMAGE",
+      "covers": "P1 validate_data｜录音挂错题：audio.image_id 与题图不一致",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-92",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_IMAGE_MISMATCH"
+      ]
+    },
+    {
+      "case_id": "V-P1-AUDIO-SHARED-BY-TWO-QUESTIONS-SAME-SPLIT",
+      "covers": "P1 validate_data｜同集两题共用一条录音",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        },
+        {
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_SHARED_BY_MULTIPLE_QUESTIONS",
+        "E_AUDIO_QUESTION_MISMATCH"
+      ]
+    },
+    {
+      "case_id": "V-P1-AUDIO-MISSING-QUESTION-ID",
+      "covers": "P1 validate_data｜audio 不写 question_id（无法双向回指）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_QUESTION_MISSING"
+      ]
+    },
+    {
+      "case_id": "V-P1-AUDIO-ORPHAN",
+      "covers": "P1 validate_data｜孤儿录音：题不引用它，它却声称属于该题",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_UNREFERENCED",
+        "E_AUDIO_QUESTION_MISMATCH"
+      ]
+    },
+    {
+      "case_id": "V-P1-AUDIO-DEV-PATH-IN-TEST",
+      "covers": "P1 validate_data｜正式集（test）引用 dev/tts_synthetic 路径录音，字段却谎称 human_recorded/test",
+      "images": [
+        {
+          "image_id": "IMG-LAB-92",
+          "filename": "IMG-LAB-92.jpg",
+          "split": "test",
+          "source_group_id": "SG-GRD-02",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-92",
+          "split": "test",
+          "audio_id": "AUD-DEV-092",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-092",
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-92",
+          "split": "test",
+          "filename": "AUD-DEV-092.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/tts_synthetic_non_eval/AUD-DEV-092.wav"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_PATH_SPLIT_MISMATCH",
+        "E_AUDIO_PATH_SOURCE_MISMATCH"
+      ]
+    },
+    {
+      "case_id": "V-P1-AUDIO-DEV-HUMAN-PATH-IN-TEST",
+      "covers": "P1 validate_data｜relative_path 首段 dev 与 split=test 归属不一致（单独路径归属反例）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-92",
+          "filename": "IMG-LAB-92.jpg",
+          "split": "test",
+          "source_group_id": "SG-GRD-02",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-92",
+          "split": "test",
+          "audio_id": "AUD-DEV-092",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-092",
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-92",
+          "split": "test",
+          "filename": "AUD-DEV-092.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-092.wav"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_PATH_SPLIT_MISMATCH"
+      ]
+    },
+    {
+      "case_id": "V-P1-AUDIO-DEBUG-SPLIT-USED-BY-TEST",
+      "covers": "P1 validate_data｜test 题引用 split=debug 的调试录音",
+      "images": [
+        {
+          "image_id": "IMG-LAB-92",
+          "filename": "IMG-LAB-92.jpg",
+          "split": "test",
+          "source_group_id": "SG-GRD-02",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-92",
+          "split": "test",
+          "audio_id": "AUD-DEV-092",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-092",
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-92",
+          "split": "debug",
+          "filename": "AUD-DEV-092.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_SPLIT_MISMATCH"
+      ]
+    },
+    {
+      "case_id": "V-P1-IMAGE-SHA256-CROSS-SPLIT",
+      "covers": "P1 validate_data｜同一图片 SHA256 跨 dev/test 集",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "image_id": "IMG-LAB-92",
+          "filename": "IMG-LAB-92.jpg",
+          "split": "test",
+          "source_group_id": "SG-GRD-02",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "questions": [],
+      "audio": [],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_IMAGE_SHA256_CROSS_SPLIT"
+      ]
+    },
+    {
+      "case_id": "V-P1-IMAGE-SHA256-INVALID",
+      "covers": "P1 validate_data｜sha256 非 64 位十六进制",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "sha256": "not-a-sha256"
+        }
+      ],
+      "questions": [],
+      "audio": [],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_IMAGE_SHA256_INVALID"
+      ]
+    },
+    {
+      "case_id": "V-P2-FILENAME-NUMERIC-UNIT-48.75V",
+      "covers": "P2 validate_data｜48.75V.jpg 带读数单位文件名绕过敏感词（旧表无 V 词条）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "48.75V.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_NOT_ALLOWLISTED"
+      ]
+    },
+    {
+      "case_id": "V-P2-FILENAME-CHINESE-DESCRIPTOR",
+      "covers": "P2 validate_data｜中文描述性文件名不在无语义编号白名单",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "现场实拍.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_NOT_ALLOWLISTED"
+      ]
+    },
+    {
+      "case_id": "V-P2-AUDIO-SOURCE-ALIAS-CONFLICT-QUESTION",
+      "covers": "P2 字段映射｜question.audio_source 与 audio.source 冲突",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "audio_source": "tts_synthetic"
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_SOURCE_CONFLICT"
+      ]
+    },
+    {
+      "case_id": "V-P2-AUDIO-SOURCE-ALIAS-CONFLICT-AUDIO",
+      "covers": "P2 字段映射｜audio 行 source 与 audio_source 两个别名互相冲突",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "audio_source": "tts_synthetic"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_SOURCE_CONFLICT"
+      ]
+    },
+    {
+      "case_id": "V174-P1-AUDIO-FILE-REUSE-SAME-PATH",
+      "covers": "P1 #174｜两道不同题、两个不同 audio_id 指向同一条 relative_path（同一 WAV 路径）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        },
+        {
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-092",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-091.wav"
+        },
+        {
+          "audio_id": "AUD-DEV-092",
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-091.wav"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_FILE_DUPLICATE"
+      ]
+    },
+    {
+      "case_id": "V174-P1-AUDIO-FILE-REUSE-CASE-NORMALIZED",
+      "covers": "P1 #174｜两个 audio_id 的 relative_path 仅大小写不同（.wav/.WAV），规范化后仍应判同一文件",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        },
+        {
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-092",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-091.wav"
+        },
+        {
+          "audio_id": "AUD-DEV-092",
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-091.WAV"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_FILE_DUPLICATE"
+      ]
+    },
+    {
+      "case_id": "V174-P1-AUDIO-FILE-REUSE-ABS-VS-REL",
+      "covers": "P1 #174｜一个相对路径一个绝对路径，规范化后指向同一 WAV：仍判复用（绝对路径另报不安全）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        },
+        {
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-092",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-091.wav"
+        },
+        {
+          "audio_id": "AUD-DEV-092",
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "D:/projects/lastpixel/datasets/audio_samples/dev/human_recorded/AUD-DEV-091.wav"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_FILE_DUPLICATE",
+        "E_FILENAME_UNSAFE_PATH"
+      ]
+    },
+    {
+      "case_id": "V174-P1-AUDIO-FILE-REUSE-BASENAME-VS-PATH",
+      "covers": "P1 #174｜一条只写纯文件名、另一条写 relative_path，末段同名即同一录音，仍判复用",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        },
+        {
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-092",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-091.wav"
+        },
+        {
+          "audio_id": "AUD-DEV-092",
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_FILE_DUPLICATE"
+      ]
+    },
+    {
+      "case_id": "V174-P1-AUDIO-CONTENT-HASH-REUSE-MANIFEST",
+      "covers": "P1 #174｜两条不同路径/不同 audio_id 的录音清单 sha256 相同（内容哈希查重）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        },
+        {
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-092",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-091.wav",
+          "sha256": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+        },
+        {
+          "audio_id": "AUD-DEV-092",
+          "question_id": "Q-GRD-02",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-092.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-092.wav",
+          "sha256": "ABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABABAB"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_CONTENT_DUPLICATE"
+      ]
+    },
+    {
+      "case_id": "V174-P1-BOOL-STRING-IS-SYNTHETIC-TRUE",
+      "covers": "P1 #174｜字符串 \"true\" 冒充合成标记 is_synthetic：严格布尔校验拒绝",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "is_synthetic": "true"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_INVALID_BOOLEAN"
+      ]
+    },
+    {
+      "case_id": "V174-P1-BOOL-STRING-INCLUDED-FALSE",
+      "covers": "P1 #174｜字符串 \"false\" 冒充正式统计开关 included_in_formal_stats：严格布尔校验拒绝",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "included_in_formal_stats": "false"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_INVALID_BOOLEAN"
+      ]
+    },
+    {
+      "case_id": "V174-P1-FORMAL-MARKER-CONFLICT",
+      "covers": "P1 #174｜同一行 included_in_formal_stats=true 与 counts_as_formal=false 冲突",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "included_in_formal_stats": true,
+          "counts_as_formal": false
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FORMAL_MARKER_CONFLICT"
+      ]
+    },
+    {
+      "case_id": "V174-P2-FILENAME-IMG-ON-01",
+      "covers": "P2 #174｜图片自造状态代码文件名 IMG-ON-01.jpg 不在 LAB/PLT/PNL 白名单内",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-ON-01.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_NOT_ALLOWLISTED"
+      ]
+    },
+    {
+      "case_id": "V174-P2-FILENAME-IMG-OFF-02",
+      "covers": "P2 #174｜图片自造状态代码文件名 IMG-OFF-02.jpg 不在 LAB/PLT/PNL 白名单内",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-OFF-02.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_NOT_ALLOWLISTED"
+      ]
+    },
+    {
+      "case_id": "V174-P2-FILENAME-AUDIO-OFF-01",
+      "covers": "P2 #174｜录音自造状态代码文件名 AUD-OFF-01.wav 不在 EVAL/DEV/DEV-SYN 标准编号结构内",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-OFF-01.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_NOT_ALLOWLISTED"
+      ]
+    },
+    {
+      "case_id": "V174-P2-RAW-ALIAS-MASKED-ANSWER",
+      "covers": "P2 #174｜安全的 filename 掩盖含答案的 raw_filename_sender_only（IMG-LAB-91-left.jpg）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "raw_filename_sender_only": "IMG-LAB-91-left.jpg"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_SENSITIVE_TOKEN",
+        "E_FILENAME_NOT_ALLOWLISTED",
+        "E_FILENAME_ALIAS_CONFLICT"
+      ]
+    },
+    {
+      "case_id": "V174-P2-RAW-ALIAS-MASKED-UNSAFE-PATH",
+      "covers": "P2 #174｜安全的 filename 掩盖含 ../ 的 raw_filename_sender_only",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "raw_filename_sender_only": "../IMG-LAB-91.jpg"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_UNSAFE_PATH",
+        "E_FILENAME_ALIAS_CONFLICT"
+      ]
+    },
+    {
+      "case_id": "V174-P2-ALIAS-CONFLICT-IMAGE-VALID-NAMES",
+      "covers": "P2 #174｜filename 与 raw_filename_sender_only 各自都在白名单，但彼此冲突",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "raw_filename_sender_only": "IMG-PLT-92.jpg"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_ALIAS_CONFLICT"
+      ]
+    },
+    {
+      "case_id": "V174-P2-ALIAS-CONFLICT-AUDIO-REL-VS-FILENAME",
+      "covers": "P2 #174｜audio.relative_path 与 audio.filename 末段文件名不一致（彼此冲突）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-092.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-091.wav"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_ALIAS_CONFLICT"
+      ]
+    },
+    {
+      "case_id": "V174-P2-AUDIO-PATH-EXTRA-DEV-DIR",
+      "covers": "P2 #174｜正式 test 的 relative_path 夹带越界子目录 eval_test/dev/human_recorded/...",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "test",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "test",
+          "audio_id": "AUD-EVAL-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-EVAL-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "test",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "eval_test/dev/human_recorded/AUD-EVAL-091.wav"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_PATH_NOT_ALLOWED"
+      ]
+    },
+    {
+      "case_id": "V174-P2-AUDIO-PATH-ANSWER-SUBDIR",
+      "covers": "P2 #174｜正式 test 的 relative_path 夹带含答案子目录 eval_test/answer-42/...",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "test",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "test",
+          "audio_id": "AUD-EVAL-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-EVAL-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "test",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "eval_test/answer-42/AUD-EVAL-091.wav"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_PATH_NOT_ALLOWED",
+        "E_FILENAME_SENSITIVE_TOKEN"
+      ]
+    },
+    {
+      "case_id": "V174-P2-AUDIO-PATH-NESTED-EXTRA-DIR",
+      "covers": "P2 #174｜正式 test 的 relative_path 在 human_recorded 下多夹一层 extra 目录",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "test",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "test",
+          "audio_id": "AUD-EVAL-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-EVAL-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "test",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "eval_test/human_recorded/extra/AUD-EVAL-091.wav"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_AUDIO_PATH_NOT_ALLOWED"
+      ]
+    },
+    {
+      "case_id": "V174-P2-IMAGE-PATH-ANSWER-SUBDIR",
+      "covers": "P2 #174｜images.relative_path 别名夹带含答案子目录 dev/answer-42/...",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/answer-42/IMG-LAB-91.jpg"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_IMAGE_PATH_NOT_ALLOWED",
+        "E_FILENAME_SENSITIVE_TOKEN"
+      ]
+    },
+    {
+      "case_id": "V271-P2-ALIAS-TYPE-LIST-AUDIO-FILENAME",
+      "covers": "P2 #271｜audio.filename 为 list（同时有合法 relative_path，旧逻辑会忽略并放行）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-091.wav",
+          "filename": [
+            "AUD-OFF-01.wav"
+          ]
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_ALIAS_INVALID_TYPE"
+      ]
+    },
+    {
+      "case_id": "V271-P2-ALIAS-TYPE-INT-IMAGE-RAW",
+      "covers": "P2 #271｜images.raw_filename_sender_only 为 int 123（安全的 filename 依旧存在，旧逻辑忽略）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "raw_filename_sender_only": 123
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_ALIAS_INVALID_TYPE"
+      ]
+    },
+    {
+      "case_id": "V271-P2-ALIAS-TYPE-BOOL-AUDIO-RELATIVE-PATH",
+      "covers": "P2 #271｜audio.relative_path 为 bool true（同时有合法 filename，旧逻辑忽略）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_ALIAS_INVALID_TYPE"
+      ]
+    },
+    {
+      "case_id": "V271-P2-ALIAS-TYPE-DICT-IMAGE-RAW",
+      "covers": "P2 #271｜images.raw_filename_sender_only 为 dict（非空非字符串别名必须拒绝）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "raw_filename_sender_only": {
+            "answer": "IMG-ON-01.jpg"
+          }
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_ALIAS_INVALID_TYPE"
+      ]
+    },
+    {
+      "case_id": "V271-P2-ALIAS-TYPE-FLOAT-AUDIO-FILENAME",
+      "covers": "P2 #271｜audio.filename 为 float 1.5（同时有合法 relative_path）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-091.wav",
+          "filename": 1.5
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_ALIAS_INVALID_TYPE"
+      ]
+    },
+    {
+      "case_id": "V271-P2-ALIAS-TYPE-EMPTY-LIST-IMAGE-RAW",
+      "covers": "P2 #271｜images.raw_filename_sender_only 为空 list 也必须按类型错误拒绝，不能 Truthy 判断忽略",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "raw_filename_sender_only": []
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_ALIAS_INVALID_TYPE"
+      ]
+    },
+    {
+      "case_id": "V271-P2-FILENAME-FULLWIDTH-DIGITS-AUDIO",
+      "covers": "P2 #271｜录音编号用全角数字 AUD-DEV-１２３.wav：白名单只认 ASCII 0-9",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-１２３.wav"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_NOT_ALLOWLISTED"
+      ]
+    },
+    {
+      "case_id": "V271-P2-AUDIO-PATH-TRAVERSAL-OUTSIDE",
+      "covers": "P2 #271｜audio.relative_path=../outside/... 越界路径：报不安全/布局失败（有基准目录时也不得读盘）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "../outside/AUD-DEV-081.wav"
+        }
+      ],
+      "expect_ok": false,
+      "expect_error_codes": [
+        "E_FILENAME_UNSAFE_PATH",
+        "E_AUDIO_PATH_NOT_ALLOWED",
+        "E_AUDIO_PATH_SPLIT_MISMATCH"
+      ]
+    }
+  ],
+  "positive_controls": [
+    {
+      "control_id": "VP-DEV-PREFIX-IMAGE-FILENAME",
+      "expect": "ok",
+      "note": "DEV-IMG-LAB-01.jpg 这类无语义编号仍应通过白名单；image_id/sha/组仍与 base 一致",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "DEV-IMG-LAB-01.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ]
+    },
+    {
+      "control_id": "VP174-AUDIO-OFFICIAL-EVAL-RELATIVE-PATH",
+      "expect": "ok",
+      "note": "AUD-EVAL-001.wav + eval_test/human_recorded/ 是正式录音标准编号与允许目录（#174 收紧后仍通过）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "test",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "test",
+          "audio_id": "AUD-EVAL-001",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-EVAL-001",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "test",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "eval_test/human_recorded/AUD-EVAL-001.wav"
+        }
+      ]
+    },
+    {
+      "control_id": "VP174-AUDIO-OFFICIAL-DEV",
+      "expect": "ok",
+      "note": "AUD-DEV-001.wav 标准调试编号仍通过白名单",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-001.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ]
+    },
+    {
+      "control_id": "VP174-AUDIO-OFFICIAL-DEV-SYN",
+      "expect": "ok",
+      "note": "AUD-DEV-SYN-001.wav 标准调试合成编号仍通过白名单",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-SYN-001.wav",
+          "source": "tts_synthetic",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "is_synthetic": true
+        }
+      ]
+    },
+    {
+      "control_id": "VP174-FILENAME-ALIASES-CONSISTENT",
+      "expect": "ok",
+      "note": "filename 与 raw_filename_sender_only 同值、audio.relative_path 与 filename 末段一致：别名一致正控",
+      "images": [
+        {
+          "image_id": "IMG-LAB-91",
+          "filename": "IMG-LAB-91.jpg",
+          "split": "dev",
+          "source_group_id": "SG-GRD-01",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "raw_filename_sender_only": "IMG-LAB-91.jpg"
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "audio_id": "AUD-DEV-091",
+          "synthetic_fixture": true,
+          "non_formal": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-091",
+          "question_id": "Q-GRD-01",
+          "image_id": "IMG-LAB-91",
+          "split": "dev",
+          "filename": "AUD-DEV-091.wav",
+          "source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "relative_path": "dev/human_recorded/AUD-DEV-091.wav"
+        }
+      ]
+    }
+  ]
+}

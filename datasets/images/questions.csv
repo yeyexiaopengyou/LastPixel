@@ -1,0 +1,73 @@
+question_id,image_id,split,scene,scene_group_id,turn_order,depends_on_question_id,prompt_text,audio_id,planned_audio_id,audio_source,review_status
+Q-DEV-001,DEV-IMG-LAB-01,dev,lab,SG-DEV-LAB-01,1,,这台直流稳压电源标着 CURRENT 的电流显示区现在显示多少安？,,AUD-DEV-001,none_yet,pending_review
+Q-DEV-002,DEV-IMG-LAB-01,dev,lab,SG-DEV-LAB-01,2,Q-DEV-001,同一台直流稳压电源标着 VOLTAGE 的电压显示区现在显示多少伏？,,AUD-DEV-002,none_yet,pending_review
+Q-DEV-003,DEV-IMG-LAB-02,dev,lab,SG-DEV-LAB-02,1,,这台黄色护套万用表屏幕上当前显示的测量读数和单位是多少？,,AUD-DEV-003,none_yet,pending_review
+Q-DEV-004,DEV-IMG-LAB-02,dev,lab,SG-DEV-LAB-02,2,Q-DEV-003,屏幕正上方黑色边框上印着的这台万用表型号是什么？,,AUD-DEV-004,none_yet,pending_review
+Q-DEV-005,DEV-IMG-PLT-01,dev,nameplate,SG-DEV-PLT-01,1,,这块电机铭牌表格第一行 FRAME 一栏里写着的型号是多少？,,AUD-DEV-005,none_yet,pending_review
+Q-DEV-006,DEV-IMG-PLT-01,dev,nameplate,SG-DEV-PLT-01,2,Q-DEV-005,同一块铭牌第二行最左边 kW 一栏里标着的额定功率是多少千瓦？,,AUD-DEV-006,none_yet,pending_review
+Q-DEV-007,DEV-IMG-PLT-02,dev,nameplate,SG-DEV-PLT-02,1,,这块互感器铭牌倒数第二行右边 F.W. IMP. KV. 一栏标称的冲击耐压是多少千伏？,,AUD-DEV-007,none_yet,pending_review
+Q-DEV-008,DEV-IMG-PLT-02,dev,nameplate,SG-DEV-PLT-02,2,Q-DEV-007,这块互感器铭牌最底行左边标称的热容量是多少伏安？,,AUD-DEV-008,none_yet,pending_review
+Q-DEV-009,DEV-IMG-PNL-01,dev,panel,SG-DEV-PNL-01,1,,控制柜面板中上排最左边标着 A、0、M 的三档旋转开关，现在指向哪一档？,,AUD-DEV-009,none_yet,pending_review
+Q-DEV-010,DEV-IMG-PNL-01,dev,panel,SG-DEV-PNL-01,1,,控制柜门最底部正中间的白色条码贴纸上，LUKE 下方印着的七位资产编号是多少？,,AUD-DEV-010,none_yet,pending_review
+Q-DEV-011,DEV-IMG-PNL-02,dev,panel,SG-DEV-PNL-02,1,,画面正中间白色按钮面板顶部标题里，写着的站点编号是什么？,,AUD-DEV-011,none_yet,pending_review
+Q-DEV-012,DEV-IMG-PNL-02,dev,panel,SG-DEV-PNL-02,1,,画面正下方黑色读卡器顶部的圆形指示灯现在有没有亮，是什么颜色？,,AUD-DEV-012,none_yet,pending_review
+Q-EVAL-001,IMG-LAB-01,eval_test,lab,SG-EVAL-LAB-01,1,,画面右下角那台台式数字万用表屏幕上当前显示的读数和单位是多少？,,AUD-EVAL-001,none_yet,pending_review
+Q-EVAL-002,IMG-LAB-01,eval_test,lab,SG-EVAL-LAB-01,2,Q-EVAL-001,右下角这台台式数字万用表屏幕上方左侧印着的设备型号是什么？,,AUD-EVAL-002,none_yet,pending_review
+Q-EVAL-003,IMG-LAB-01,eval_test,lab,SG-EVAL-LAB-01,1,,画面左下角那台直流电源屏幕右边 CH2 通道的 SET 设定电压是多少伏？,,AUD-EVAL-003,none_yet,pending_review
+Q-EVAL-004,IMG-LAB-02,eval_test,lab,SG-EVAL-LAB-02,1,,上方示波器屏幕右侧 Meas 测量栏最下面一行，通道 4 的交流均方根电流读数和单位是多少？,,AUD-EVAL-004,none_yet,pending_review
+Q-EVAL-005,IMG-LAB-02,eval_test,lab,SG-EVAL-LAB-02,2,Q-EVAL-004,同一台示波器屏幕右侧 Meas 测量栏第一行，通道 1 的频率读数和单位是多少？,,AUD-EVAL-005,none_yet,pending_review
+Q-EVAL-006,IMG-LAB-02,eval_test,lab,SG-EVAL-LAB-02,1,,画面中下方那台直流电源屏幕左侧亮绿灯的 2 号通道，当前实际输出的电压是多少伏？,,AUD-EVAL-006,none_yet,pending_review
+Q-EVAL-007,IMG-LAB-03,eval_test,lab,SG-EVAL-LAB-03,1,,这台示波器屏幕顶部中间 Horizontal 一栏显示的水平时基每格是多少？,,AUD-EVAL-007,none_yet,pending_review
+Q-EVAL-008,IMG-LAB-03,eval_test,lab,SG-EVAL-LAB-03,2,Q-EVAL-007,屏幕顶部偏右侧 Acquisition 采集栏里显示的存储深度是多少千点？,,AUD-EVAL-008,none_yet,pending_review
+Q-EVAL-009,IMG-LAB-03,eval_test,lab,SG-EVAL-LAB-03,1,,屏幕左下角 C1 通道卡片里显示的每格垂直电压刻度是多少毫伏？,,AUD-EVAL-009,none_yet,pending_review
+Q-EVAL-010,IMG-LAB-04,eval_test,lab,SG-EVAL-LAB-04,1,,画面右侧这台红色万用表屏幕上当前显示的电压读数和单位是多少？,,AUD-EVAL-010,none_yet,pending_review
+Q-EVAL-011,IMG-LAB-04,eval_test,lab,SG-EVAL-LAB-04,2,Q-EVAL-010,这台万用表中间黑色旋钮的白色箭头现在指向直流电压区还是电阻区，具体是哪一档？,,AUD-EVAL-011,none_yet,pending_review
+Q-EVAL-012,IMG-LAB-04,eval_test,lab,SG-EVAL-LAB-04,1,,画面左侧绿色电路板上，集成电路插座正下方白色丝印的单片机型号是什么？,,AUD-EVAL-012,none_yet,pending_review
+Q-EVAL-013,IMG-LAB-05,eval_test,lab,SG-EVAL-LAB-05,1,,画面右侧那台立着的万用表屏幕中央当前显示的数字读数是多少？,,AUD-EVAL-013,none_yet,pending_review
+Q-EVAL-014,IMG-LAB-05,eval_test,lab,SG-EVAL-LAB-05,2,Q-EVAL-013,右侧这台万用表屏幕正下方、蓝色按键右边印着的型号是什么？,,AUD-EVAL-014,none_yet,pending_review
+Q-EVAL-015,IMG-LAB-05,eval_test,lab,SG-EVAL-LAB-05,1,,画面左上角黑色元件盒最上面一排，从右往左数第二个抽屉上写的电阻阻值是多少？,,AUD-EVAL-015,none_yet,pending_review
+Q-EVAL-016,IMG-LAB-06,eval_test,lab,SG-EVAL-LAB-06,1,,画面左侧这台黑色万用表结合旋钮档位，当前测得的直流电压是多少伏？,,AUD-EVAL-016,none_yet,pending_review
+Q-EVAL-017,IMG-LAB-06,eval_test,lab,SG-EVAL-LAB-06,2,Q-EVAL-016,这台黑色万用表左下角印着的设备型号是什么？,,AUD-EVAL-017,none_yet,pending_review
+Q-EVAL-018,IMG-LAB-06,eval_test,lab,SG-EVAL-LAB-06,1,,画面右上方那节被测圆柱形电池的左端正极，现在接触的是红色表笔还是黑色表笔？,,AUD-EVAL-018,none_yet,pending_review
+Q-EVAL-019,IMG-LAB-07,eval_test,lab,SG-EVAL-LAB-07,1,,这台绿色护套万用表屏幕上当前显示的电压读数和单位是多少？,,AUD-EVAL-019,none_yet,pending_review
+Q-EVAL-020,IMG-LAB-07,eval_test,lab,SG-EVAL-LAB-07,2,Q-EVAL-019,这台万用表屏幕左侧显示当前处于交流模式还是直流模式？,,AUD-EVAL-020,none_yet,pending_review
+Q-EVAL-021,IMG-LAB-07,eval_test,lab,SG-EVAL-LAB-07,3,Q-EVAL-020,这台万用表底部最左侧标着 20A 的电流插孔现在有没有插表笔？,,AUD-EVAL-021,none_yet,pending_review
+Q-EVAL-022,IMG-PLT-01,eval_test,nameplate,SG-EVAL-PLT-01,1,,这块充电桩铭牌左上角 Typ 一栏写着的设备型号是什么？,,AUD-EVAL-022,none_yet,pending_review
+Q-EVAL-023,IMG-PLT-01,eval_test,nameplate,SG-EVAL-PLT-01,1,,这块铭牌右上角二维码正上方标着的序列号 SN 是多少？,,AUD-EVAL-023,none_yet,pending_review
+Q-EVAL-024,IMG-PLT-01,eval_test,nameplate,SG-EVAL-PLT-01,1,,铭牌中部三栏充电接口里，最右边 AC 交流接口的最小充电电流是多少安？,,AUD-EVAL-024,none_yet,pending_review
+Q-EVAL-025,IMG-PLT-02,eval_test,nameplate,SG-EVAL-PLT-02,1,,这块黑色铭牌上部二维码右侧第二行，标着 P 的零件号是多少？,,AUD-EVAL-025,none_yet,pending_review
+Q-EVAL-026,IMG-PLT-02,eval_test,nameplate,SG-EVAL-PLT-02,1,,铭牌参数表右栏 POST DC Output 下方标着的额定输出电流是多少安？,,AUD-EVAL-026,none_yet,pending_review
+Q-EVAL-027,IMG-PLT-02,eval_test,nameplate,SG-EVAL-PLT-02,2,Q-EVAL-026,铭牌参数表左栏 AC Input 下方的短路电流定额是多少千安？,,AUD-EVAL-027,none_yet,pending_review
+Q-EVAL-028,IMG-PLT-03,eval_test,nameplate,SG-EVAL-PLT-03,1,,这块中文电机铭牌左列第一行写着的型号是什么？,,AUD-EVAL-028,none_yet,pending_review
+Q-EVAL-029,IMG-PLT-03,eval_test,nameplate,SG-EVAL-PLT-03,1,,这块电机铭牌左列标着的额定电压是多少伏？,,AUD-EVAL-029,none_yet,pending_review
+Q-EVAL-030,IMG-PLT-03,eval_test,nameplate,SG-EVAL-PLT-03,2,Q-EVAL-029,这块铭牌右列中下方、紧挨着绝缘等级 200 右侧的短物料号是什么？,,AUD-EVAL-030,none_yet,pending_review
+Q-EVAL-031,IMG-PLT-04,eval_test,nameplate,SG-EVAL-PLT-04,1,,机背左中部黑底白字小铭牌上写着的设备型号 MODEL 是什么？,,AUD-EVAL-031,none_yet,pending_review
+Q-EVAL-032,IMG-PLT-04,eval_test,nameplate,SG-EVAL-PLT-04,1,,机背中下部白底电源面板右侧、多针插座正上方第一行标着的直流电源电压是多少伏？,,AUD-EVAL-032,none_yet,pending_review
+Q-EVAL-033,IMG-PLT-04,eval_test,nameplate,SG-EVAL-PLT-04,2,Q-EVAL-032,同一块白底电源面板左侧、黑色保险丝座正上方印着的保险丝额定电流是多少安？,,AUD-EVAL-033,none_yet,pending_review
+Q-EVAL-034,IMG-PLT-05,eval_test,nameplate,SG-EVAL-PLT-05,1,,这块灰色金属铭牌顶部第二行 Type 一栏写着的设备型号是什么？,,AUD-EVAL-034,none_yet,pending_review
+Q-EVAL-035,IMG-PLT-05,eval_test,nameplate,SG-EVAL-PLT-05,1,,铭牌中部第一行 40000 kVA 工况里，对应中间档位电压 11250 伏的额定电流是多少安？,,AUD-EVAL-035,none_yet,pending_review
+Q-EVAL-036,IMG-PLT-05,eval_test,nameplate,SG-EVAL-PLT-05,1,,铭牌中部第三行标着的额定功率数值和原铭牌单位是什么？,,AUD-EVAL-036,none_yet,pending_review
+Q-EVAL-037,IMG-PLT-06,eval_test,nameplate,SG-EVAL-PLT-06,1,,这块互感器铭牌最顶部左侧方框里写着的型号是什么？,,AUD-EVAL-037,none_yet,pending_review
+Q-EVAL-038,IMG-PLT-06,eval_test,nameplate,SG-EVAL-PLT-06,1,,铭牌倒数第二行右侧标着的额定动稳定电流是多少千安？,,AUD-EVAL-038,none_yet,pending_review
+Q-EVAL-039,IMG-PLT-06,eval_test,nameplate,SG-EVAL-PLT-06,2,Q-EVAL-038,同一块铭牌第四行左侧标着的额定绝缘水平是多少千伏？,,AUD-EVAL-039,none_yet,pending_review
+Q-EVAL-040,IMG-PLT-07,eval_test,nameplate,SG-EVAL-PLT-07,1,,上方这块主铜牌右上角 MASCH.Nr. 一栏里刻着的六位数字编号是多少？,,AUD-EVAL-040,none_yet,pending_review
+Q-EVAL-041,IMG-PLT-07,eval_test,nameplate,SG-EVAL-PLT-07,1,,主铜牌中间 AMPERE 电流框里，下排对应半小时运行工况的额定电流是多少安？,,AUD-EVAL-041,none_yet,pending_review
+Q-EVAL-042,IMG-PLT-07,eval_test,nameplate,SG-EVAL-PLT-07,2,Q-EVAL-041,主铜牌左下角 K.W. 功率框里，下排对应半小时运行工况的额定功率是多少千瓦？,,AUD-EVAL-042,none_yet,pending_review
+Q-EVAL-043,IMG-PNL-01,eval_test,panel,SG-EVAL-PNL-01,1,,黄色主面板上半区标着 PHASE 3 的那一列，顶部交通指示灯现在亮的是红灯还是绿灯？,,AUD-EVAL-043,none_yet,pending_review
+Q-EVAL-044,IMG-PNL-01,eval_test,panel,SG-EVAL-PNL-01,2,Q-EVAL-043,同一面板上半区标着 PHASE 2 的那一列，中间橙红色数码管显示的数字是多少？,,AUD-EVAL-044,none_yet,pending_review
+Q-EVAL-045,IMG-PNL-01,eval_test,panel,SG-EVAL-PNL-01,1,,面板下部 SELECT 按键正上方的红色点阵显示屏里，右侧显示的三位数字是多少？,,AUD-EVAL-045,none_yet,pending_review
+Q-EVAL-046,IMG-PNL-02,eval_test,panel,SG-EVAL-PNL-02,1,,模拟盘右上方标着 MODULE OUTPUT 的黑色大屏幕上，当前显示的功率读数和单位是多少？,,AUD-EVAL-046,none_yet,pending_review
+Q-EVAL-047,IMG-PNL-02,eval_test,panel,SG-EVAL-PNL-02,1,,模拟盘中上部左侧第二列、标着 GT1 的机组转速数显表当前显示多少转每分钟？,,AUD-EVAL-047,none_yet,pending_review
+Q-EVAL-048,IMG-PNL-02,eval_test,panel,SG-EVAL-PNL-02,2,Q-EVAL-046,在模拟盘右上方大号功率数显屏紧左侧那两个并排的圆形开关指示灯里，左边那一个亮的是红灯还是绿灯？,,AUD-EVAL-048,none_yet,pending_review
+Q-EVAL-049,IMG-PNL-03,eval_test,panel,SG-EVAL-PNL-03,1,,这块蓝色切换台控制面板左下角印着的品牌名称是什么？,,AUD-EVAL-049,none_yet,pending_review
+Q-EVAL-050,IMG-PNL-03,eval_test,panel,SG-EVAL-PNL-03,1,,面板下半区两排透明帽按键中，最底下一排左起第三个亮绿灯的按键，它对应上方屏幕下层标着的功能名称是什么？,,AUD-EVAL-050,none_yet,pending_review
+Q-EVAL-051,IMG-PNL-03,eval_test,panel,SG-EVAL-PNL-03,2,Q-EVAL-050,面板左起第八列中，下面三行透明帽按键现在有没有点亮？,,AUD-EVAL-051,none_yet,pending_review
+Q-EVAL-052,IMG-PNL-04,eval_test,panel,SG-EVAL-PNL-04,1,,面板左侧蓝色方框大圆形仪表盘上，当前指针指向刻度盘上的哪一个带符号数字？,,AUD-EVAL-052,none_yet,pending_review
+Q-EVAL-053,IMG-PNL-04,eval_test,panel,SG-EVAL-PNL-04,1,,面板右侧标着 START-RUN 的黑色旋转开关，当前手柄指向 START 还是 RUN 档位？,,AUD-EVAL-053,none_yet,pending_review
+Q-EVAL-054,IMG-PNL-04,eval_test,panel,SG-EVAL-PNL-04,2,Q-EVAL-052,左侧大圆形仪表正下方从左到右排列的三个金属按钮中，最右边那个按钮上方的通道编号是什么？,,AUD-EVAL-054,none_yet,pending_review
+Q-EVAL-055,IMG-PNL-05,eval_test,panel,SG-EVAL-PNL-05,1,,中右侧 GEN. 2 机柜的黑色控制器面板上，中上方标着 Breaker on 的指示灯现在有没有亮？,,AUD-EVAL-055,none_yet,pending_review
+Q-EVAL-056,IMG-PNL-05,eval_test,panel,SG-EVAL-PNL-05,2,Q-EVAL-055,同一个 GEN. 2 控制器中央绿色液晶屏第二行显示的四位故障报警代码是多少？,,AUD-EVAL-056,none_yet,pending_review
+Q-EVAL-057,IMG-PNL-05,eval_test,panel,SG-EVAL-PNL-05,3,Q-EVAL-056,GEN. 2 控制器正下方最左侧标着 AUTO MAN DELOAD 的黑色旋钮，现在指向哪一档？,,AUD-EVAL-057,none_yet,pending_review
+Q-EVAL-058,IMG-PNL-06,eval_test,panel,SG-EVAL-PNL-06,1,,画面右侧红色机身上方印着的四位大号黑色机身编号是多少？,,AUD-EVAL-058,none_yet,pending_review
+Q-EVAL-059,IMG-PNL-06,eval_test,panel,SG-EVAL-PNL-06,1,,深灰色控制台右侧斜面的 SANDVIK 金属铭牌上，标着的发动机功率 ENGINE POWER 是多少千瓦？,,AUD-EVAL-059,none_yet,pending_review
+Q-EVAL-060,IMG-PNL-06,eval_test,panel,SG-EVAL-PNL-06,2,Q-EVAL-059,中央内嵌黑色仪表盘最底下一排旋转开关中，最右边标着 S2 的大旋钮现在指向数字几？,,AUD-EVAL-060,none_yet,pending_review

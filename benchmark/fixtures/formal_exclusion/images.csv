@@ -1,0 +1,2 @@
+image_id,split,scene_group_id,source,review_status,raw_filename_sender_only,synthetic_fixture,non_formal,is_synthetic
+IMG-LAB-77,eval_test,SG-EVAL-LAB-77,human_captured,pending_review,IMG-LAB-77.jpg,false,false,false

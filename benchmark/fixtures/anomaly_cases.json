@@ -1,0 +1,237 @@
+{
+  "fixture_id": "FIX-ANOMALY-CONCURRENCY-CHECKLIST-v1",
+  "synthetic_fixture": true,
+  "non_formal": true,
+  "notice": "synthetic_fixture 夹具/待执行检查清单，不是实测结果；尚未对任何生产代码执行，也没有任何真实语音服务调用。",
+  "status": "仅清单，待正式契约与实现后逐项执行；错误码/事件名均为暂定占位，以三号位 docs/INTERFACES.md 为准。",
+  "common_expected_invariants": [
+    "每轮至多一个终态（final / cancelled / error 按契约为唯一终态），不得重复发终态。",
+    "按 (session_id, turn_id, seq/版本) 联合隔离；旧轮迟到数据不得进入新轮或别的会话。",
+    "收到取消后立即停止该轮音频输出/清队列/中止上游任务；取消重复调用应幂等。",
+    "任何失败路径都不得崩溃、卡死或泄露密钥；资源要释放，下一轮仍可正常工作。",
+    "记录脱敏事件序列、错误码、计时点、降级原因与资源清理结果，作为逐题记录/缺陷复现证据。",
+    "所有结果只能标为待真实服务验证；替身/模拟回放必须标 mock/stub，不得当作真实联调通过。"
+  ],
+  "cases": [
+    {
+      "case_id": "AN-01",
+      "category": "empty_audio",
+      "title": "空音：0 字节或仅空容器头",
+      "status": "checklist_only_not_executed",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "layer": "ASR 输入校验（可先用替身/契约回放）",
+      "injection": "向 ASR 提交 0 字节音频；另测只有容器头、无音频负载的输入。",
+      "expected_semantics": [
+        "返回结构化错误（占位名 EMPTY_AUDIO，名称以契约为准），不崩溃、不挂起。",
+        "不产生终态转写文本，不触发答案生成/TTS/浏览器朗读兜底。",
+        "该轮唯一终态为错误；释放该轮资源；同一会话下一轮正常。"
+      ],
+      "must_not": [
+        "把空输入当成有效提问或静音后再编造答案。",
+        "重复终态或静默无响应。"
+      ],
+      "evidence_to_capture": ["原始输入字节数与内容类型", "事件序列/时间戳", "错误码", "资源清理日志", "下一轮回归结果"]
+    },
+    {
+      "case_id": "AN-02",
+      "category": "silence",
+      "title": "静音：格式有效但全静音/能量低于门限",
+      "status": "checklist_only_not_executed",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "layer": "ASR/前端 VAD 协同（后端仍须防护）",
+      "injection": "提交可解码、时长足够但全零（或门限以下底噪）的音频，无语音内容。",
+      "expected_semantics": [
+        "按契约为结构化无语音结果（占位名 SILENCE / NO_SPEECH），不得当作正常问题进入答题。",
+        "不产生有效终态转写/答案，不触发 TTS 或浏览器兜底。",
+        "记录音频时长、能量/静音判定依据；释放资源，下一轮恢复正常。"
+      ],
+      "must_not": [
+        "把静音识别成某个热词或返回上一轮缓存文本。",
+        "填 0 字节/0ms 冒充观测，或静默超时无终态。"
+      ],
+      "evidence_to_capture": ["音频格式与时长", "能量/静音判定或 VAD 日志", "错误码/终态", "是否误触发 TTS"]
+    },
+    {
+      "case_id": "AN-03",
+      "category": "corrupt_audio",
+      "title": "损坏：截断容器/乱码字节/错误编码",
+      "status": "checklist_only_not_executed",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "layer": "ASR 输入解码（替身/契约回放）",
+      "injection": "提交截断音频、翻转容器关键字节、声明错误编码（如把 WebM/Opus 当裸 PCM）的输入。",
+      "expected_semantics": [
+        "解码/格式校验失败返回结构化错误（占位名 CORRUPT_AUDIO / UNSUPPORTED_FORMAT，待契约）。",
+        "不得把乱码部分当终态转写；不得产生答案或触发朗读兜底。",
+        "不崩溃、不无限重试、不把坏数据送进下一轮；资源释放并可恢复。"
+      ],
+      "must_not": [
+        "吞掉解码异常并返回空字符串成功。",
+        "把损坏输入的部分识别结果当最终文本播报。"
+      ],
+      "evidence_to_capture": ["输入 sha256/字节数与错误类型", "解码错误堆栈摘要（脱敏）", "终态事件", "资源清理与恢复结果"]
+    },
+    {
+      "case_id": "AN-04",
+      "category": "timeout",
+      "title": "超时：ASR 最终结果超时",
+      "status": "checklist_only_not_executed",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "layer": "ASR 生命周期/超时控制（假时钟或替身）",
+      "injection": "云端 ASR 持续不给终态；在配置的超时阈值后观察系统行为。（TTS 首包超时另见 AN-09/AN-10 的故障语义。）",
+      "expected_semantics": [
+        "超时后返回结构化 timeout 终态，并向上游/网关发出取消或停止信号。",
+        "不产生答案，不触发 TTS 兜底；不为超时观测填 0ms。",
+        "该轮只发一次终态，释放任务/连接槽位；下一轮正常。"
+      ],
+      "must_not": [
+        "无限等待、阻塞其他会话或重复发 timeout 终态。",
+        "超时后仍接受该轮迟到 final 并覆盖已报超时。"
+      ],
+      "evidence_to_capture": ["超时阈值配置名（不写密钥）", "发起/超时单调时钟", "取消信号与 ACK", "终态序列", "下一轮恢复"]
+    },
+    {
+      "case_id": "AN-05",
+      "category": "disconnect",
+      "title": "断连：上传/识别流中途网络或网关连接断开",
+      "status": "checklist_only_not_executed",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "layer": "网关/语音会话契约回放",
+      "injection": "在 ASR 流式传输开始后、终态之前断开连接；另测上传中断（只到一半分片）。",
+      "expected_semantics": [
+        "向网关/前端发出结构化断连错误或降级通知（按契约），并停止/取消该轮云端任务。",
+        "已收到的半截转写不得当最终答案；不进入视觉答题，也不无条件触发朗读兜底。",
+        "释放队列/连接；重连后新轮不接收旧轮残留分片或旧终态。"
+      ],
+      "must_not": [
+        "把断连当正常结束并继续答题/播报。",
+        "旧连接迟到的 partial/final 混进重连后的新轮。"
+      ],
+      "evidence_to_capture": ["断连注入时点", "取消/降级通知", "旧连接迟到事件是否丢弃", "重连后新轮事件序列", "清理日志"]
+    },
+    {
+      "case_id": "AN-06",
+      "category": "repeated_interruption",
+      "title": "连续打断：同一会话短时间多次 barge-in / 连续新轮",
+      "status": "checklist_only_not_executed",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "layer": "取消状态机/播放队列/并发回归（替身+前端配合）",
+      "injection": "第 1 轮 TTS 正在流式播放时打断并立刻发起第 2 轮；第 2 轮尚未结束又打断发起第 3 轮；对已取消轮重复发取消，注入多个迟到音频块。",
+      "expected_semantics": [
+        "取消立即生效：前端停播并清队列，后端停止该轮输出并中止云端任务；重复取消幂等。",
+        "只有最新一轮的音频可播放；所有已取消轮迟到的 chunk/final/done 被丢弃；每轮至多一个终态（cancelled）。",
+        "已取消轮不得触发浏览器朗读兜底或重复播报；新轮正常完成，日志能按 session/turn/seq 追溯。"
+      ],
+      "must_not": [
+        "旧轮音频进入下一轮播放，或出现两轮音频同时播放。",
+        "取消把新轮也取消（尤其同 turn_id 不同会话时），或重复终态/重复兜底。"
+      ],
+      "evidence_to_capture": ["三轮 session_id/turn_id/seq 事件序列", "取消 ACK/幂等记录", "前端播放队列日志", "是否存在旧轮 chunk", "每轮终态计数"]
+    },
+    {
+      "case_id": "AN-07",
+      "category": "two_sessions_same_turn_id",
+      "title": "双会话并发且使用相同 turn_id",
+      "status": "checklist_only_not_executed",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "layer": "会话隔离/并发（替身或契约回放）",
+      "injection": "会话 A、B 同时使用 turn_id=T-1（各自独立），交错注入两者的 partial/final/音频块；中途只取消 A。",
+      "expected_semantics": [
+        "状态/队列/取消严格按 (session_id, turn_id, seq) 联合键隔离；A 的转写、音频、终态绝不进入 B，反之亦然。",
+        "取消 A 只影响 A；B 继续并正常完成；A 取消后迟到的 A 包被丢弃，B 的后续包仍被接收。",
+        "两边各自唯一终态；相同 turn_id 不得导致幂等取消误伤或共享缓冲。"
+      ],
+      "must_not": [
+        "用 turn_id 单独做全局幂等键/全局取消键。",
+        "串话、串音频、互相取消或把终态发到另一会话。"
+      ],
+      "evidence_to_capture": ["两会话各自的 session_id/turn_id/seq 与路由日志", "取消 A 后 B 的继续证据", "音频块归属检查", "两边终态计数"]
+    },
+    {
+      "case_id": "AN-08",
+      "category": "late_asr_after_manual_edit",
+      "title": "手改确认后迟到 ASR 结果覆盖",
+      "status": "checklist_only_not_executed",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "layer": "VoiceTranscript 状态机（替身注入乱序事件）",
+      "injection": "用户手工修改并确认终态文本后，注入迟到的 ASR partial 与 final（内容与手改不同）；再发起下游/TTS 流程。",
+      "expected_semantics": [
+        "已确认的人工文本保持不变，不被迟到结果覆盖；原始转写与手改文本双存可追溯。",
+        "手改标志 manual_edit=true，记录手改版本/时间；迟到包标记 stale 并丢弃（或仅留存为审计事件，不改变当前文本）。",
+        "下游与 TTS 只用确认后的手改文本，不播报迟到旧文本；记录人工介入供免手操率统计。"
+      ],
+      "must_not": [
+        "迟到 final 覆盖人工文本或再次触发确认弹窗。",
+        "用原始转写悄悄替换手改结果，或抹掉手改标志。"
+      ],
+      "evidence_to_capture": ["手改前后文本/版本号", "确认事件", "迟到事件及丢弃记录", "送入下游/TTS 的最终文本", "manual_edit 标志"]
+    },
+    {
+      "case_id": "AN-09",
+      "category": "tts_failure_before_first_chunk",
+      "title": "首包前故障：云端 TTS 在首块有效音频前失败/超时",
+      "status": "checklist_only_not_executed",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "layer": "TTS/降级契约（替身注入失败；真实服务仍待验证）",
+      "injection": "云端 TTS 返回错误或超时，此时尚未收到任何有效音频 chunk；之后另注入迟到云端 chunk 观察是否重复。",
+      "expected_semantics": [
+        "按契约向网关/前端发结构化错误与降级通知；本轮触发浏览器 SpeechSynthesis 兜底恰好一次（由谁触发以契约为准）。",
+        "兜底成功时记录降级原因（如 tts_provider_failed_before_first_chunk）；该轮唯一终态且只播报一次。",
+        "重复故障/迟到云端音频不导致第二次兜底或重复播报；不把首包缺失记为 0ms。"
+      ],
+      "must_not": [
+        "首包前失败后直接静默结束且不通知前端。",
+        "云端迟到音频与浏览器兜底同时播放，或兜底重复触发。"
+      ],
+      "evidence_to_capture": ["失败注入时点与上游错误", "降级通知内容", "浏览器兜底触发次数/文本", "迟到云端 chunk 是否被丢弃", "终态计数", "browser_tts_fallback 交互标记"]
+    },
+    {
+      "case_id": "AN-10",
+      "category": "tts_failure_after_first_chunk",
+      "title": "首包后故障：已收到/播放至少一块有效音频后云端 TTS 失败或断连",
+      "status": "checklist_only_not_executed",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "layer": "TTS/播放状态机（替身注入失败）",
+      "injection": "先成功返回 >=1 个有效音频块并被播放，随后云端返回错误/断连；观察后续行为。",
+      "expected_semantics": [
+        "停止该轮输出、取消上游并清播放队列，向网关/前端发结构化错误/部分完成终态（以契约为准）。",
+        "禁止无条件从头重播，也禁止触发整段浏览器兜底重播；已播前缀不得重复。可记录 partial_played 证据供复核。",
+        "唯一终态；记录降级/失败原因；下一轮不混入本轮残留音频。"
+      ],
+      "must_not": [
+        "因为失败就从头再播一遍或整段切到浏览器朗读造成重复。",
+        "把部分播放当完整成功且不告警，或让队列继续模拟旧音频。"
+      ],
+      "evidence_to_capture": ["已成功音频块序号/数量", "失败时点与错误码", "停止/取消日志", "是否重播/触发兜底", "唯一终态与下一轮回归"]
+    },
+    {
+      "case_id": "AN-11",
+      "category": "stale_audio_after_cancel",
+      "title": "取消后旧轮迟到音频块/结束事件",
+      "status": "checklist_only_not_executed",
+      "synthetic_fixture": true,
+      "non_formal": true,
+      "layer": "取消后的输出过滤/会话隔离单元回归",
+      "injection": "第 1 轮取消并已收到取消确认；第 2 轮开始后注入第 1 轮（旧 session 或旧 turn）的音频 chunk、done、error 事件。",
+      "expected_semantics": [
+        "旧轮事件全部被丢弃/仅用于审计，不写入第 2 轮播放队列；不得转发给前端播放。",
+        "第 2 轮自身的音频、最终转写与终态不受影响；旧轮错误也不改变新轮状态。",
+        "记录丢弃计数；确认第 1 轮不会补发第二个终态。"
+      ],
+      "must_not": [
+        "按 chunk 内容或到达顺序误把旧轮音频归到新轮。",
+        "旧轮 done/error 结束新轮或让新轮提前终止。"
+      ],
+      "evidence_to_capture": ["旧轮事件标识(session_id/turn_id/seq)", "丢弃日志/计数器", "第 2 轮完整事件序列", "是否出现旧音频播放"]
+    }
+  ]
+}

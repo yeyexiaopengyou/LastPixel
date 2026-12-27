@@ -1,0 +1,67 @@
+{
+  "schema_version": "1.0.0-draft",
+  "dataset_name": "LastPixel-Images-Manifest",
+  "template_status": "blank_template_only_no_real_data",
+  "notes": "空白图片清单模板。正式测试集（eval_test）目标 20 张高清图，调试集（dev）另找素材且不计入正式 20 图。所有高清原图最终须移交三号位发送端物理隔离，接收端严禁访问。",
+  "summary": {
+    "eval_test_target_images": 20,
+    "eval_test_real_covered": 0,
+    "eval_test_verified": 0,
+    "eval_test_pending_review": 0,
+    "eval_test_pending_capture": 0,
+    "dev_real_covered": 0,
+    "dev_verified": 0,
+    "real_covered_total": 0
+  },
+  "isolation_rules": {
+    "dev_separate_from_eval_test": true,
+    "split_unit": "scene_group_id",
+    "semantic_free_id_required": true,
+    "receiver_access_to_raw_images_forbidden": true,
+    "synthetic_excluded_from_official_metrics": true
+  },
+  "allowed_enums": {
+    "split": [
+      "eval_test",
+      "dev"
+    ],
+    "scene": [
+      "lab",
+      "nameplate",
+      "panel"
+    ],
+    "source": [
+      "human_captured",
+      "authorized_original",
+      "synthetic_or_placeholder"
+    ],
+    "review_status": [
+      "pending_capture",
+      "pending_review",
+      "verified"
+    ],
+    "sender_handoff_status": [
+      "not_captured",
+      "staged_local_sender_only",
+      "handed_off_to_role3_sender"
+    ]
+  },
+  "item_schema": {
+    "image_id": "无语义编号，如 IMG-LAB-01（正式）或 DEV-IMG-LAB-01（调试），严禁含答案",
+    "split": "eval_test | dev",
+    "scene": "lab | nameplate | panel",
+    "scene_group_id": "同源场景组 ID（如 SG-EVAL-LAB-01），同设备/同机位/裁剪/近重复必须同组且禁跨集",
+    "source": "human_captured | authorized_original | synthetic_or_placeholder（合成/占位严禁进正式统计）",
+    "review_status": "pending_capture | pending_review | verified",
+    "sender_handoff_status": "not_captured | staged_local_sender_only | handed_off_to_role3_sender",
+    "raw_filename_sender_only": "无语义文件名，如 IMG-LAB-01.jpg（仅发送端可见）",
+    "width_px": "整数或 null（未采集填 null，禁填 0 冒充实测）",
+    "height_px": "整数或 null（未采集填 null）",
+    "file_size_bytes": "原图字节数或 null（仅作素材存档参考，严禁替代网关 10,240B 账本）",
+    "sha256": "原图 SHA-256 十六进制字符串或 null（冻结前填写）",
+    "capture_origin_note": "拍摄设备或合规素材来源说明（不含答案）",
+    "captured_at": "ISO-8601 日期时间或 null",
+    "notes": "拍摄光线、清晰度或补拍提醒（不含答案）"
+  },
+  "items": []
+}

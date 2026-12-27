@@ -1,0 +1,18 @@
+{
+  "synthetic_fixture": true,
+  "non_formal": true,
+  "notice": "#174 P1 正式统计资格桥接反例（夹具容器）。文件顶层 synthetic_fixture/non_formal=true 仅表示夹具；内部行故意写成 formal-looking（split=eval_test、non_formal=false、synthetic_fixture=false、is_synthetic=false），只有 audio 行显式 included_in_formal_stats=false。不是实测、不是正式数据、不得引用为成绩。",
+  "questions": [
+    {
+      "question_id": "Q-EVAL-077",
+      "image_id": "IMG-LAB-77",
+      "split": "eval_test",
+      "scene_group_id": "SG-EVAL-LAB-77",
+      "audio_id": "AUD-EVAL-077",
+      "audio_source": "human_recorded",
+      "synthetic_fixture": false,
+      "non_formal": false,
+      "is_synthetic": false
+    }
+  ]
+}

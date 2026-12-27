@@ -1,0 +1,1 @@
+audio_id,question_id,image_id,scene_group_id,split,source,review_status,relative_path,container_format_provisional,sample_rate_hz,channels,bit_depth,duration_ms,transcript_reference,qc_decodable,qc_no_truncation,qc_no_excess_silence,qc_no_clipping,qc_text_exact_match,speaker_tag,recorded_at,notes
