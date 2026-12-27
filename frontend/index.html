@@ -589,8 +589,297 @@
     }
 
     @keyframes wb-fade-in {
-      from { opacity: 0; transform: translateY(4px); }
+      from { opacity: 0; transform: translateY(6px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* =========================================================================
+     * 进阶高审美微交互层：阻尼弹簧物理 + 指尖追光高光 + 胶囊滑块 + 克制景深滚动
+     * ======================================================================= */
+    :root {
+      --wb-spring: cubic-bezier(0.22, 1.36, 0.36, 1);
+      --wb-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* 1. 按钮与胶囊：悬停微浮起弹簧 + 指尖追光金属微反光 + 按压回弹 */
+    .lp-btn,
+    .lp-chip,
+    .wb-scene-card,
+    .wb-kpi-card,
+    .wb-gallery-item {
+      position: relative;
+      overflow: hidden;
+      will-change: transform;
+      transition:
+        transform 320ms var(--wb-spring),
+        box-shadow 280ms var(--wb-ease-out),
+        border-color 220ms var(--wb-ease-out),
+        background 220ms var(--wb-ease-out),
+        color 180ms ease !important;
+    }
+
+    /* 指尖跟随局部高光（由 app.js 实时注入 --mx / --my） */
+    .lp-btn::after,
+    .wb-scene-card::after,
+    .wb-kpi-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      opacity: 0;
+      background: radial-gradient(
+        130px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.13),
+        transparent 72%
+      );
+      transition: opacity 260ms var(--wb-ease-out);
+    }
+    .lp-btn--primary::after {
+      background: radial-gradient(
+        120px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.34),
+        transparent 70%
+      );
+    }
+    .lp-btn:hover:not(:disabled)::after,
+    .wb-scene-card:hover::after,
+    .wb-kpi-card:hover::after {
+      opacity: 1;
+    }
+
+    .lp-btn:hover:not(:disabled) {
+      transform: translateY(-1.5px) scale(1.015);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38), 0 1px 0 rgba(255, 255, 255, 0.1) inset;
+    }
+    .lp-btn--primary:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.022);
+      box-shadow: 0 12px 30px rgba(255, 165, 20, 0.34), 0 1px 0 rgba(255, 255, 255, 0.45) inset;
+    }
+    .lp-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.965) !important;
+      transition-duration: 90ms !important;
+    }
+
+    .lp-chip:hover {
+      transform: translateY(-1.5px) scale(1.03);
+    }
+    .lp-chip:active {
+      transform: translateY(0.5px) scale(0.96) !important;
+      transition-duration: 85ms !important;
+    }
+
+    .wb-scene-card:hover {
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+    }
+    .wb-scene-card:active {
+      transform: translateY(0) scale(0.985) !important;
+      transition-duration: 95ms !important;
+    }
+    .wb-kpi-card:hover {
+      transform: translateY(-2.5px);
+      border-color: var(--lp-line-3);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+    }
+
+    /* 2. 分段控制器（Segmented Control）丝滑弹簧滑动底块 */
+    .lp-segment.has-glider {
+      position: relative;
+      isolation: isolate;
+    }
+    .lp-segment.has-glider .lp-segment__item.is-active {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    .lp-segment__item {
+      position: relative;
+      z-index: 2;
+      transition: color 200ms ease, transform 240ms var(--wb-spring) !important;
+    }
+    .lp-segment__item:hover:not(.is-active) {
+      transform: translateY(-0.5px);
+    }
+    .lp-segment__item:active {
+      transform: scale(0.96) !important;
+    }
+    .wb-seg-glider {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 0;
+      z-index: 1;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #273646, #1a2531);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1) inset, 0 4px 14px rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 176, 32, 0.24);
+      pointer-events: none;
+      transition:
+        transform 380ms var(--wb-spring),
+        width 340ms var(--wb-spring);
+    }
+
+    /* 3. 点击扩散波纹（Tactile Click Ripple） */
+    .wb-ripple {
+      position: absolute;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.26);
+      animation: wb-ripple-burst 520ms var(--wb-ease-out) forwards;
+    }
+    @keyframes wb-ripple-burst {
+      to {
+        transform: translate(-50%, -50%) scale(2.6);
+        opacity: 0;
+      }
+    }
+
+    /* 4. 页面切换与滚动入场级联揭示（Scroll-Reveal & Page Transition） */
+    .wb-page:not([hidden]) {
+      animation: wb-page-enter 360ms var(--wb-ease-out) both;
+    }
+    @keyframes wb-page-enter {
+      from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
+    }
+    .wb-reveal-item {
+      opacity: 0;
+      transform: translateY(14px) scale(0.99);
+      transition:
+        opacity 480ms var(--wb-ease-out),
+        transform 520ms var(--wb-spring);
+      transition-delay: var(--stagger, 0ms);
+    }
+    .wb-reveal-item.is-inview {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lp-btn, .lp-chip, .wb-scene-card, .wb-seg-glider, .wb-reveal-item, .wb-spotlight-ring, .wb-tour-card {
+        transition: none !important;
+        animation: none !important;
+        transform: none !important;
+      }
+      .wb-reveal-item { opacity: 1; }
+    }
+
+    /* =========================================================================
+     * 5. 聚光灯追光新手引导（Foveated Amber Spotlight Tour）
+     * ======================================================================= */
+    .wb-tour-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      pointer-events: auto;
+    }
+    .wb-tour-layer[hidden] {
+      display: none !important;
+    }
+    .wb-tour-clickmask {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+    }
+    .wb-spotlight-ring {
+      position: fixed;
+      left: 50vw;
+      top: 40vh;
+      width: 240px;
+      height: 120px;
+      border-radius: 16px;
+      pointer-events: none;
+      box-shadow:
+        0 0 0 9999px rgba(4, 7, 11, 0.82),
+        0 0 0 2px rgba(255, 176, 32, 0.9),
+        0 0 42px rgba(255, 176, 32, 0.42),
+        0 0 18px rgba(255, 176, 32, 0.22) inset;
+      transition:
+        left 440ms var(--wb-spring),
+        top 440ms var(--wb-spring),
+        width 440ms var(--wb-spring),
+        height 440ms var(--wb-spring),
+        border-radius 300ms ease;
+      animation: wb-spot-breathe 2.4s ease-in-out infinite;
+    }
+    @keyframes wb-spot-breathe {
+      0%, 100% {
+        box-shadow:
+          0 0 0 9999px rgba(4, 7, 11, 0.82),
+          0 0 0 2px rgba(255, 176, 32, 0.92),
+          0 0 38px rgba(255, 176, 32, 0.38),
+          0 0 16px rgba(255, 176, 32, 0.18) inset;
+      }
+      50% {
+        box-shadow:
+          0 0 0 9999px rgba(4, 7, 11, 0.84),
+          0 0 0 2.5px rgba(61, 220, 151, 0.88),
+          0 0 54px rgba(255, 176, 32, 0.52),
+          0 0 24px rgba(61, 220, 151, 0.22) inset;
+      }
+    }
+    .wb-tour-card {
+      position: fixed;
+      z-index: 122;
+      width: min(410px, calc(100vw - 28px));
+      padding: 18px 20px 16px;
+      border-radius: var(--lp-radius-l);
+      background: linear-gradient(180deg, rgba(22, 31, 43, 0.97), rgba(12, 17, 24, 0.99));
+      border: 1px solid rgba(255, 176, 32, 0.45);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+      backdrop-filter: blur(16px);
+      transition:
+        left 400ms var(--wb-spring),
+        top 400ms var(--wb-spring);
+    }
+    .wb-tour-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--lp-font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--lp-amber);
+      margin-bottom: 8px;
+    }
+    .wb-tour-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--lp-text);
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+    .wb-tour-desc {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--lp-text-2);
+      margin-bottom: 15px;
+    }
+    .wb-tour-desc b {
+      color: var(--lp-text);
+    }
+    .wb-tour-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .wb-tour-dots {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .wb-tour-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.2);
+      transition: width 260ms var(--wb-spring), background 220ms;
+    }
+    .wb-tour-dot.is-active {
+      width: 20px;
+      background: var(--lp-amber);
     }
 
     @media (max-width: 1120px) {
@@ -630,6 +919,9 @@
       </nav>
 
       <div class="wb-topbar-meta">
+        <button id="btn-open-tour" class="lp-btn lp-btn--sm" type="button" title="打开 30 秒聚光灯交互导览" style="height:28px;padding:0 10px;font-size:12px;border-color:rgba(255,176,32,0.42);color:var(--lp-amber)">
+          ✦ 30秒引导
+        </button>
         <span class="lp-badge lp-badge--mint" id="contract-audit-badge" title="实时监听五号位 LastPixel.contracts.validate 逐字段契约审计">
           <i class="lp-dot"></i>契约 V0.1 · 0 ERR
         </span>
@@ -695,14 +987,14 @@
           <button id="btn-start" class="lp-btn lp-btn--primary" type="button">▶ 开始探索</button>
           <button id="btn-reset" class="lp-btn" type="button">重置</button>
           <button id="btn-offline-pack" class="lp-btn lp-btn--ghost lp-btn--sm" type="button" title="断网或无后端时一键加载 datasets/sample-replays.json 离线演示包">离线演示包</button>
-          <button id="btn-toggle-inspector" class="lp-btn lp-btn--ghost lp-btn--sm" type="button" title="展开/收起右侧契约审计与事件日志">遥测面板</button>
+          <button id="btn-toggle-inspector" class="lp-btn lp-btn--ghost lp-btn--sm" type="button" title="展开/收起右侧底层 JSON 契约审计与通信日志">底层数据</button>
           <button id="btn-toggle-dots" class="lp-btn lp-btn--ghost lp-btn--sm is-active" type="button" title="开关指针响应像素点阵背景">点阵光场</button>
         </div>
       </div>
     </section>
 
-    <!-- 左右主工作区：分屏舞台 + 契约遥测侧栏 -->
-    <div class="wb-workspace" id="wb-workspace">
+    <!-- 左右主工作区：默认收起右侧代码日志栏（is-wide），首屏清爽聚焦双屏对比舞台 -->
+    <div class="wb-workspace is-wide" id="wb-workspace">
       <div class="lp-stack">
         <div class="wb-stage-card">
           <!-- 五号位双屏对比舞台（Group A 传统整图压缩 vs LastPixel 主动渐进视觉） -->
@@ -985,6 +1277,27 @@
   </div>
 
   <div id="toast" class="wb-toast" role="status" aria-live="polite"></div>
+
+  <!-- 聚光灯追光新手引导层（呼应 LastPixel 主题：只照亮最关键的 1%） -->
+  <div id="wb-tour-layer" class="wb-tour-layer" role="dialog" aria-modal="true" aria-label="LastPixel 聚光灯使用引导" hidden>
+    <div class="wb-tour-clickmask" id="wb-tour-mask"></div>
+    <div class="wb-spotlight-ring" id="wb-spotlight-ring" aria-hidden="true"></div>
+    <div class="wb-tour-card" id="wb-tour-card">
+      <div class="wb-tour-kicker">
+        <span id="wb-tour-step-tag">STEP 01 / 04</span>
+        <button id="btn-tour-skip" class="lp-btn lp-btn--ghost lp-btn--sm" type="button" style="height:24px;padding:0 8px;font-size:11.5px">跳过 Esc</button>
+      </div>
+      <h3 class="wb-tour-title" id="wb-tour-title">选一张远端现场照片</h3>
+      <p class="wb-tour-desc" id="wb-tour-desc"></p>
+      <div class="wb-tour-foot">
+        <div class="wb-tour-dots" id="wb-tour-dots"></div>
+        <div class="lp-row" style="gap:8px">
+          <button id="btn-tour-prev" class="lp-btn lp-btn--sm" type="button">上一步</button>
+          <button id="btn-tour-next" class="lp-btn lp-btn--primary lp-btn--sm" type="button">下一步 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- 脚本加载顺序：五号位视觉组件 → 一号位语音/回放/主控逻辑 -->
   <script src="./pixel-canvas.js"></script>

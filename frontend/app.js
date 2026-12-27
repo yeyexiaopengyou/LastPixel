@@ -62,35 +62,62 @@
    * ------------------------------------------------------------------------ */
   var PRESET_SCENES = [
     {
-      id: "meter-single",
+      id: "lab-bench-synth",
       tag: "SCENE 01",
+      name: "远程电子实验室 · 12.36V 巡检",
+      scene_type: "electronics_lab",
+      image: null, // 动态生成 2200×1375 高密度多设备实验室全景台（对齐立项书核心演示情景）
+      question: "右上角第三个仪表的电压是多少？",
+      answer_text: "右上角第三台直流电源显示的电压为 12.36V，当前处于直流（DC CV）恒压输出模式。",
+      spoken_script: "右上角第三个仪表显示的电压为十二点三六伏，当前处于直流恒压测量模式，共用去 {used} 视觉流量。",
+      followup_memory_q: "这个仪表显示的是直流还是交流？",
+      followup_memory_ans: "根据已获取的显示屏视觉记忆，该仪表处于直流（DC CV）模式，本次直接复用缓存，消耗 0 字节。",
+      followup_adj_q: "下方主控电路板上的芯片型号是什么？",
+      followup_adj_bbox: [0.23, 0.64, 0.41, 0.84],
+      followup_adj_ans: "利用空间拓扑增量获取电路板主控区，清晰识别微小丝印型号为 STM32F407VGT6。",
+      confidence: 0.96,
+      evidence_label: "CH-03 直流电源数显区",
+      evidence_bbox: [0.69, 0.14, 0.94, 0.31],
+      clarify: {
+        question: "实验室机架检测到三台并排数显仪器，请确认查看右上角三号电源还是中间二号电源？",
+        options: ["右上角三号电源 (CH-03)", "中间二号稳压源 (CH-02)"]
+      },
+      slices: [
+        { label: "右上角三号仪表本体", bbox: [0.66, 0.09, 0.96, 0.47], maxBytes: 2640, meta: 16, reason: "从低清缩略图定位右上角第三台仪器面板", tts: "正在定位右上角三号仪表" },
+        { label: "数显主屏幕精细读数", bbox: [0.69, 0.14, 0.94, 0.31], maxBytes: 1580, meta: 16, reason: "高清晰度读取微小七段数码管电压值与小数点", tts: "正在读取电压数字显示区" },
+        { label: "DC/CV 单位与模式栏", bbox: [0.69, 0.29, 0.93, 0.41], maxBytes: 880, meta: 16, reason: "确认伏特单位 V 与 DC 恒压状态指示灯", tts: "正在确认单位与直流模式" }
+      ]
+    },
+    {
+      id: "meter-single",
+      tag: "SCENE 02",
       name: "单相电能表 · 电量读数",
       scene_type: "equipment_nameplate",
       image: "./assets/demo/02-single-phase-meter.jpg",
-      question: "这块单相电能表的当前读数是多少？",
+      question: "这块单相电能表的当前读数和单位是多少？",
       answer_text: "单相电能表当前读数为 0528 kWh（累计用电量 528 度）。",
       spoken_script: "单相电能表当前读数为零五二八千瓦时，即用电量五百二十八度，共用去 {used} 视觉流量。",
-      followup_memory_q: "这块电表的计量单位和额定频率是什么？",
-      followup_memory_ans: "根据已回传的液晶面板缓存，计量单位为千瓦时（kWh），工频 50Hz，本次复用视觉记忆消耗 0 字节。",
-      followup_adj_q: "表盘下方的条形码与出厂编号是多少？",
-      followup_adj_bbox: [0.22, 0.59, 0.76, 0.78],
-      followup_adj_ans: "已增量获取表盘下方铭牌条码区，确认资产条码清晰可读。",
+      followup_memory_q: "这块电表的计量单位是什么？",
+      followup_memory_ans: "根据已回传的液晶面板缓存，右下角计量单位为千瓦时（kWh），本次复用视觉记忆消耗 0 字节。",
+      followup_adj_q: "表体上方三个接线端子的标识文字是什么？",
+      followup_adj_bbox: [0.16, 0.20, 0.75, 0.38],
+      followup_adj_ans: "已增量获取上方端子排高清切片，清晰辨认出告警符与 RS485 通信端子标识。",
       confidence: 0.94,
-      evidence_label: "读数与单位区",
-      evidence_bbox: [0.25, 0.41, 0.585, 0.575],
+      evidence_label: "读数与 kWh 单位区",
+      evidence_bbox: [0.24, 0.42, 0.63, 0.62],
       clarify: {
-        question: "画面中同时存在上方滚轮/液晶读数区与下方铭牌参数区，请确认需要查看哪个位置？",
-        options: ["查看中央液晶总电量读数", "查看下方铭牌额定参数"]
+        question: "画面中同时存在中央液晶读数区与上方 RS485 端子标识区，请确认查看哪个位置？",
+        options: ["查看中央液晶电量与单位", "查看上方端子接口标识"]
       },
       slices: [
-        { label: "电表主体定位", bbox: [0.15, 0.07, 0.86, 0.95], maxBytes: 2600, meta: 16, reason: "全局缩略图定位单相电能表轮廓", tts: "正在定位电表主体" },
-        { label: "LCD 液晶显示面板", bbox: [0.185, 0.36, 0.60, 0.60], maxBytes: 1650, meta: 16, reason: "聚焦中央液晶窗口，排除外壳干扰", tts: "正在放大液晶显示窗口" },
-        { label: "数字与 kWh 单位精读", bbox: [0.25, 0.41, 0.585, 0.575], maxBytes: 940, meta: 16, reason: "高精度确认四位读数与单位标识", tts: "正在核验读数与单位" }
+        { label: "电表主体定位", bbox: [0.14, 0.08, 0.88, 0.95], maxBytes: 2500, meta: 16, reason: "全局缩略图定位单相电能表轮廓", tts: "正在定位电表主体" },
+        { label: "LCD 液晶显示面板", bbox: [0.18, 0.37, 0.65, 0.64], maxBytes: 1650, meta: 16, reason: "聚焦中央液晶窗口，排除外壳干扰", tts: "正在放大液晶显示窗口" },
+        { label: "数字与右下角 kWh 精读", bbox: [0.24, 0.42, 0.63, 0.62], maxBytes: 940, meta: 16, reason: "高精度确认四位读数与微小 kWh 单位标识", tts: "正在核验读数与微小单位" }
       ]
     },
     {
       id: "meter-electronic",
-      tag: "SCENE 02",
+      tag: "SCENE 03",
       name: "电子四能表 · 电能号识别",
       scene_type: "control_panel",
       image: "./assets/demo/03-electronic-meter.jpg",
@@ -98,26 +125,26 @@
       answer_text: "电子四能表当前显示电能号为 28.8，右侧占比为 25%。",
       spoken_script: "电子四能表的电能号为二十八点八，右侧占比百分之二十五，本次探索共消耗 {used} 视觉流量。",
       followup_memory_q: "屏幕第一行显示的状态参数是什么？",
-      followup_memory_ans: "直接复用已缓存的 LCD 高清切片：第一行状态正常，未产生额外视觉通信流量（0 B）。",
+      followup_memory_ans: "直接复用已缓存的 LCD 高清切片：第一行状态已复核，未产生额外视觉通信流量（0 B）。",
       followup_adj_q: "下方按键区有几个功能操作键？",
-      followup_adj_bbox: [0.28, 0.52, 0.72, 0.72],
+      followup_adj_bbox: [0.28, 0.54, 0.75, 0.76],
       followup_adj_ans: "增量获取面板下半部按键区，确认共有四枚蓝色硅胶功能按键。",
       confidence: 0.92,
       evidence_label: "电能号参数行",
-      evidence_bbox: [0.30, 0.345, 0.665, 0.415],
+      evidence_bbox: [0.30, 0.35, 0.71, 0.45],
       clarify: {
-        question: "液晶屏包含多行数值参数，请确认优先读取第二行电能号还是底部累计值？",
+        question: "液晶屏包含多行微小数值参数，请确认优先读取第二行电能号还是底部累计值？",
         options: ["读取第二行电能号与占比", "读取底部累计参数"]
       },
       slices: [
-        { label: "四能表外壳定位", bbox: [0.20, 0.10, 0.84, 0.82], maxBytes: 2650, meta: 16, reason: "在工业面板中定位电子四能表主体", tts: "正在定位电子四能表" },
-        { label: "三行参数 LCD 屏", bbox: [0.285, 0.255, 0.69, 0.495], maxBytes: 1600, meta: 16, reason: "锁定三行数字显示窗口", tts: "正在读取多行液晶屏" },
-        { label: "电能号行精细确认", bbox: [0.30, 0.345, 0.665, 0.415], maxBytes: 900, meta: 16, reason: "消除小数点歧义，确认 28.8 与 25%", tts: "正在确认小数点读数" }
+        { label: "四能表外壳定位", bbox: [0.19, 0.10, 0.88, 0.86], maxBytes: 2650, meta: 16, reason: "在工业面板中定位电子四能表主体", tts: "正在定位电子四能表" },
+        { label: "三行参数 LCD 屏", bbox: [0.28, 0.26, 0.73, 0.53], maxBytes: 1600, meta: 16, reason: "锁定三行数字显示窗口", tts: "正在读取多行液晶屏" },
+        { label: "电能号行精细确认", bbox: [0.30, 0.35, 0.71, 0.45], maxBytes: 900, meta: 16, reason: "消除小数点歧义，确认 28.8 与 25%", tts: "正在确认小数点读数" }
       ]
     },
     {
       id: "meter-outdoor",
-      tag: "SCENE 03",
+      tag: "SCENE 04",
       name: "户外三表箱 · 多表空间指代",
       scene_type: "control_panel",
       image: "./assets/demo/06-outdoor-three-meters.jpg",
@@ -127,46 +154,19 @@
       followup_memory_q: "刚才定位的第三块表指示灯亮着吗？",
       followup_memory_ans: "复用第三块表高清切片缓存：脉冲指示灯区域状态正常，本次消耗 0 字节。",
       followup_adj_q: "它左边相邻的第二块表显示屏呢？",
-      followup_adj_bbox: [0.42, 0.31, 0.57, 0.55],
+      followup_adj_bbox: [0.43, 0.32, 0.60, 0.58],
       followup_adj_ans: "结合空间指代“它左边”，已增量回传中间第二块电表窗口并完成核验。",
       confidence: 0.90,
       evidence_label: "右侧第三块表窗口",
-      evidence_bbox: [0.605, 0.345, 0.715, 0.445],
+      evidence_bbox: [0.63, 0.36, 0.76, 0.48],
       clarify: {
         question: "表箱内检测到三块高度相似的并排电表，请确认查看左侧、中间还是右侧设备？",
         options: ["右侧第三块电表", "中间第二块电表", "左侧第一块电表"]
       },
       slices: [
-        { label: "三联表箱全局拓扑", bbox: [0.24, 0.20, 0.84, 0.86], maxBytes: 2700, meta: 16, reason: "识别表箱内三块并排电表空间排列", tts: "正在识别多表空间分布" },
-        { label: "右侧第三块电表", bbox: [0.585, 0.30, 0.735, 0.57], maxBytes: 1620, meta: 16, reason: "按空间顺序锁定最右侧目标电表", tts: "已锁定右侧第三块表" },
-        { label: "第三块表读数窗口", bbox: [0.605, 0.345, 0.715, 0.445], maxBytes: 920, meta: 16, reason: "放大显示屏细节并提取视觉证据", tts: "正在提取窗口视觉证据" }
-      ]
-    },
-    {
-      id: "lab-bench-synth",
-      tag: "SCENE 04",
-      name: "远程电子实验室 · 12.36V 巡检",
-      scene_type: "electronics_lab",
-      image: null, // 动态生成高清 4K 级矢量渲染多仪表工作台（断网/无图 100% 兜底）
-      question: "右上角第三个仪表的电压是多少？",
-      answer_text: "右上角第三台直流电源显示的电压为 12.36V，当前处于直流（DC CV）恒压输出模式。",
-      spoken_script: "右上角第三个仪表显示的电压为十二点三六伏，当前处于直流恒压测量模式，共用去 {used} 视觉流量。",
-      followup_memory_q: "这个仪表显示的是直流还是交流？",
-      followup_memory_ans: "根据已获取的显示屏视觉记忆，该仪表处于直流（DC CV）模式，本次直接复用缓存，消耗 0 字节。",
-      followup_adj_q: "它左边相邻电源的电流读数是多少？",
-      followup_adj_bbox: [0.37, 0.14, 0.63, 0.48],
-      followup_adj_ans: "利用空间拓扑定位相邻二号电源，增量消耗局部预算确认其输出为 5.00V / 1.24A。",
-      confidence: 0.96,
-      evidence_label: "3号直流电源数显区",
-      evidence_bbox: [0.69, 0.16, 0.93, 0.34],
-      clarify: {
-        question: "工作台检测到三台数显仪器，请确认查看右上角三号直流电源还是中间二号电源？",
-        options: ["右上角三号电源 (CH3)", "中间二号稳压源 (CH2)"]
-      },
-      slices: [
-        { label: "右上角三号仪表本体", bbox: [0.66, 0.10, 0.96, 0.50], maxBytes: 2640, meta: 16, reason: "从低清缩略图定位右上角第三台仪器面板", tts: "正在定位右上角三号仪表" },
-        { label: "OLED 主数字显示区", bbox: [0.69, 0.16, 0.93, 0.34], maxBytes: 1580, meta: 16, reason: "高清晰度读取四位七段数码管电压值", tts: "正在读取电压数字显示区" },
-        { label: "DC/CV 单位与模式栏", bbox: [0.70, 0.33, 0.92, 0.45], maxBytes: 880, meta: 16, reason: "确认伏特单位 V 与 DC 恒压状态指示灯", tts: "正在确认单位与直流模式" }
+        { label: "三联表箱全局拓扑", bbox: [0.23, 0.20, 0.88, 0.88], maxBytes: 2700, meta: 16, reason: "识别表箱内三块并排电表空间排列", tts: "正在识别多表空间分布" },
+        { label: "右侧第三块电表", bbox: [0.61, 0.31, 0.78, 0.60], maxBytes: 1620, meta: 16, reason: "按空间顺序锁定最右侧目标电表", tts: "已锁定右侧第三块表" },
+        { label: "第三块表读数窗口", bbox: [0.63, 0.36, 0.76, 0.48], maxBytes: 920, meta: 16, reason: "放大显示屏细节并提取视觉证据", tts: "正在提取窗口视觉证据" }
       ]
     }
   ];
@@ -234,40 +234,39 @@
    * 合成高精细度远程电子实验室 1280×800 图像（供 SCENE 04 电子实验室 12.36V 演示）
    * ------------------------------------------------------------------------ */
   function buildSyntheticLabImage() {
-    var w = 1280, h = 800;
+    var w = 2200, h = 1375; // 16:10 高分复杂多设备实验室全景（对齐 8MB 4K 级视觉信息密度）
     var c = doc.createElement("canvas");
     c.width = w; c.height = h;
     var ctx = c.getContext("2d");
+    ctx.scale(w / 1280, h / 800);
 
-    var bg = ctx.createLinearGradient(0, 0, w, h);
+    var bg = ctx.createLinearGradient(0, 0, 1280, 800);
     bg.addColorStop(0, "#151e29");
     bg.addColorStop(1, "#0b1017");
     ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillRect(0, 0, 1280, 800);
 
-    // 实验室防静电台面网格
-    ctx.strokeStyle = "rgba(148,163,184,0.09)";
+    ctx.strokeStyle = "rgba(148,163,184,0.11)";
     ctx.lineWidth = 1;
-    for (var gx = 0; gx < w; gx += 32) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
-    for (var gy = 0; gy < h; gy += 32) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+    for (var gx = 0; gx < 1280; gx += 20) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 800); ctx.stroke(); }
+    for (var gy = 0; gy < 800; gy += 20) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(1280, gy); ctx.stroke(); }
 
     function drawInstrument(x, y, iw, ih, model, tag, reading, subMode, ledColor) {
       ctx.fillStyle = "#222d3a";
       ctx.strokeStyle = "#475569";
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.fillRect(x, y, iw, ih);
       ctx.strokeRect(x, y, iw, ih);
 
       ctx.fillStyle = "#0f172a";
-      ctx.fillRect(x + 14, y + 14, iw - 28, 34);
+      ctx.fillRect(x + 14, y + 12, iw - 28, 30);
       ctx.fillStyle = "#cbd5e1";
-      ctx.font = "700 16px Consolas, monospace";
-      ctx.fillText(model, x + 22, y + 36);
+      ctx.font = "700 13px Consolas, monospace";
+      ctx.fillText(model, x + 20, y + 31);
       ctx.fillStyle = "#ffb020";
-      ctx.fillText(tag, x + iw - 78, y + 36);
+      ctx.fillText(tag, x + iw - 72, y + 31);
 
-      // 数码液晶窗
-      var sx = x + 18, sy = y + 62, sw = iw - 36, sh = 128;
+      var sx = x + 22, sy = y + 54, sw = iw - 44, sh = 112;
       ctx.fillStyle = "#041a12";
       ctx.fillRect(sx, sy, sw, sh);
       ctx.strokeStyle = "#1e3a2f";
@@ -275,70 +274,79 @@
       ctx.strokeRect(sx, sy, sw, sh);
 
       ctx.fillStyle = ledColor;
-      ctx.font = "700 54px Consolas, monospace";
-      ctx.fillText(reading, sx + 22, sy + 76);
+      ctx.font = "700 32px Consolas, monospace";
+      ctx.fillText(reading, sx + 22, sy + 56);
 
-      ctx.font = "600 18px Consolas, monospace";
+      ctx.font = "600 13px Consolas, monospace";
       ctx.fillStyle = "#94f7c5";
-      ctx.fillText(subMode, sx + 24, sy + 110);
+      ctx.fillText(subMode, sx + 22, sy + 88);
+      ctx.font = "11px Consolas, monospace";
+      ctx.fillStyle = "#64748b";
+      ctx.fillText("RANGE: 0-30.00V · SENSE: INT · CAL: OK", sx + 22, sy + 104);
 
-      // 旋钮与接线柱
-      for (var k = 0; k < 3; k++) {
-        var cx = x + 58 + k * 96, cy = y + ih - 58;
+      for (var k = 0; k < 4; k++) {
+        var cx = x + 52 + k * 78, cy = y + ih - 52;
         ctx.beginPath();
-        ctx.arc(cx, cy, 22, 0, Math.PI * 2);
-        ctx.fillStyle = k === 0 ? "#dc2626" : (k === 1 ? "#1e293b" : "#ca8a04");
+        ctx.arc(cx, cy, 17, 0, Math.PI * 2);
+        ctx.fillStyle = k === 0 ? "#dc2626" : (k === 1 ? "#1e293b" : (k === 2 ? "#ca8a04" : "#334155"));
         ctx.fill();
         ctx.strokeStyle = "#94a3b8";
         ctx.stroke();
       }
     }
 
-    drawInstrument(48, 84, 356, 310, "FLUKE-8846A DMM", "CH-01", "03.298 V", "ACV · AUTO · RMS", "#38bdf8");
-    drawInstrument(462, 84, 356, 310, "RIGOL-DP832 PSU", "CH-02", "05.00 V", "DC · 1.240 A · ON", "#3ddc97");
-    drawInstrument(872, 84, 360, 310, "KEYSIGHT-E36313", "CH-03", "12.36 V", "DC · CV MODE · ON", "#ffb020");
+    drawInstrument(44, 72, 360, 296, "FLUKE-8846A 6.5 DIGIT DMM", "CH-01", "03.2984 V", "ACV · AUTO · TRUE RMS", "#38bdf8");
+    drawInstrument(460, 72, 360, 296, "RIGOL-DP832 TRIPLE PSU", "CH-02", "05.002 V", "DC · 1.240 A · OCP ON", "#3ddc97");
+    drawInstrument(876, 72, 360, 296, "KEYSIGHT-E36313A PSU", "CH-03", "12.36 V", "DC · CV MODE · OUT ON", "#ffb020");
 
-    // 下方电路板与主控芯片区
     ctx.fillStyle = "#0b3b24";
     ctx.strokeStyle = "#15803d";
-    ctx.lineWidth = 3;
-    ctx.fillRect(64, 456, 740, 276);
-    ctx.strokeRect(64, 456, 740, 276);
+    ctx.lineWidth = 2.5;
+    ctx.fillRect(44, 428, 776, 310);
+    ctx.strokeRect(44, 428, 776, 310);
+    ctx.strokeStyle = "rgba(74,222,128,0.22)";
+    for (var tr = 0; tr < 18; tr++) {
+      ctx.beginPath();
+      ctx.moveTo(64 + tr * 40, 444);
+      ctx.lineTo(84 + tr * 38, 720);
+      ctx.stroke();
+    }
     ctx.fillStyle = "#1e293b";
-    ctx.fillRect(310, 535, 190, 125);
+    ctx.fillRect(318, 528, 178, 118);
     ctx.strokeStyle = "#94a3b8";
-    ctx.strokeRect(310, 535, 190, 125);
-    ctx.fillStyle = "#e2e8f0";
-    ctx.font = "700 18px Consolas, monospace";
-    ctx.fillText("STM32F407VGT6", 328, 592);
-    ctx.font = "14px Consolas, monospace";
-    ctx.fillText("ARM CORTEX-M4 · REV-Z", 328, 618);
+    ctx.strokeRect(318, 528, 178, 118);
+    ctx.fillStyle = "#f1f5f9";
+    ctx.font = "700 14px Consolas, monospace";
+    ctx.fillText("STM32F407VGT6", 336, 578);
+    ctx.font = "11px Consolas, monospace";
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText("ARM CORTEX-M4 · 168MHz", 336, 598);
+    ctx.fillText("LOT 2648 · SN-99420A", 336, 616);
 
-    // 右下工业开关状态面板
     ctx.fillStyle = "#1c2530";
-    ctx.fillRect(856, 456, 376, 276);
+    ctx.fillRect(876, 428, 360, 310);
     ctx.strokeStyle = "#475569";
-    ctx.strokeRect(856, 456, 376, 276);
+    ctx.strokeRect(876, 428, 360, 310);
     ctx.fillStyle = "#e2e8f0";
-    ctx.font = "700 17px Consolas, monospace";
-    ctx.fillText("BREAKER PANEL · RACK-B", 882, 492);
-    var sws = [["SW1 MAIN", true], ["SW2 PUMP", false], ["SW3 HV-BUS", true], ["SW4 AUX", false]];
+    ctx.font = "700 14px Consolas, monospace";
+    ctx.fillText("BREAKER & RELAY PANEL · RACK-B", 896, 462);
+    var sws = [["SW1 MAIN-BUS 220V", true], ["SW2 COOLING-PUMP", false], ["SW3 HV-DC-OUTPUT", true], ["SW4 AUX-TELEMETRY", false], ["SW5 EMERGENCY-BYP", false]];
     sws.forEach(function (sw, idx) {
-      var sy = 520 + idx * 48;
+      var sy = 486 + idx * 46;
       ctx.fillStyle = "#cbd5e1";
-      ctx.font = "15px Consolas, monospace";
-      ctx.fillText(sw[0], 886, sy + 22);
+      ctx.font = "12.5px Consolas, monospace";
+      ctx.fillText(sw[0], 898, sy + 20);
       ctx.fillStyle = sw[1] ? "#3ddc97" : "#475569";
-      ctx.fillRect(1080, sy + 4, 96, 26);
+      ctx.fillRect(1118, sy + 3, 92, 24);
       ctx.fillStyle = "#081018";
-      ctx.font = "700 14px Consolas, monospace";
-      ctx.fillText(sw[1] ? "ON [I]" : "OFF [O]", 1098, sy + 22);
+      ctx.font = "700 12px Consolas, monospace";
+      ctx.fillText(sw[1] ? "ON [I]" : "OFF [O]", 1138, sy + 19);
     });
 
     return new Promise(function (resolve) {
       var img = new Image();
       img.onload = function () { resolve(img); };
-      img.src = c.toDataURL("image/jpeg", 0.92);
+      img.src = c.toDataURL("image/jpeg", 0.94);
     });
   }
 
@@ -386,16 +394,21 @@
   }
 
   function encodeWholeBaseline(img, maxBytes) {
+    // 模拟真实 8MB 4K 全景原图 → 10KB (800:1) 传统整图压缩的 DCT 块效应与有效空间分辨率衰减
+    // 预算越高（如拉到 50KB Relaxed）左侧逐渐变清晰；1KB~10KB 下整图高频文字严重受损
     var cap = Math.min(maxBytes, 10240);
     var iw = img.naturalWidth || img.width;
     var ih = img.naturalHeight || img.height;
-    var qs = [0.5, 0.4, 0.32, 0.24, 0.18, 0.13];
+    var ratio = clamp(maxBytes / 10240, 0.1, 5.0);
+    var startW = Math.round(clamp(76 * Math.pow(ratio, 0.58), 32, 220));
+    var qTop = clamp(0.16 + 0.05 * Math.sqrt(ratio), 0.11, 0.34);
+    var qs = [qTop, qTop * 0.82, 0.14, 0.11];
     var smallest = null;
-    for (var w = Math.min(iw, 360); w >= 44; w = Math.round(w * 0.84)) {
+    for (var w = Math.min(iw, startW); w >= 28; w = Math.round(w * 0.84)) {
       var h = Math.max(1, Math.round((w * ih) / iw));
       var c = drawScaled(img, w, h, "color");
       for (var qi = 0; qi < qs.length; qi++) {
-        var url = c.toDataURL("image/jpeg", qs[qi]);
+        var url = c.toDataURL("image/jpeg", clamp(qs[qi], 0.1, 0.4));
         var b64 = stripDataUrl(url);
         var bytes = base64ByteLength(b64);
         var item = { url: url, b64: b64, bytes: bytes, width: w, height: h, format: "jpeg", fits: bytes <= cap };
@@ -561,7 +574,16 @@
     if (scene._customImg) return scene._customImg;
     if (!scene.image) return buildSyntheticLabImage();
     try {
-      return await LP.loadImage(scene.image);
+      var raw = await LP.loadImage(scene.image);
+      // 自动裁除 assets/demo 模拟素材最右下角 6% 边缘水印区域，呈现纯净工业实拍质感
+      if (String(scene.image).indexOf("assets/demo/") >= 0) {
+        var rw = Math.round((raw.naturalWidth || raw.width) * 0.94);
+        var rh = Math.round((raw.naturalHeight || raw.height) * 0.94);
+        var cleanCvs = makeCanvas(rw, rh);
+        cleanCvs.getContext("2d").drawImage(raw, 0, 0, rw, rh, 0, 0, rw, rh);
+        return await LP.loadImage(cleanCvs.toDataURL("image/jpeg", 0.95));
+      }
+      return raw;
     } catch (_) {
       return buildSyntheticLabImage();
     }
@@ -1395,13 +1417,29 @@
     toast("正在主舞台逐步回放归档会话：" + item.title);
 
     var matched = PRESET_SCENES.filter(function (s) { return s.image === item.image_src || s.name === item.title; })[0];
-    if (matched) {
-      await loadSceneSession(matched, item.budget_bytes || 10240);
-    } else if (item.session_init && item.session_init.thumbnail && item.session_init.thumbnail.data_base64) {
+    if (item.session_init && item.session_init.thumbnail && item.session_init.thumbnail.data_base64) {
+      state.sessionId = item.session_init.session_id || ("sess_" + Date.now());
+      state.budgetBytes = item.session_init.budget_bytes || 10240;
+      state.lastSessionInit = item.session_init;
+      auditAndShowPacket("SessionInit", item.session_init);
+      if (item.session_init.traditional_baseline_10kb && item.session_init.traditional_baseline_10kb.data_base64) {
+        var tb = item.session_init.traditional_baseline_10kb;
+        await tradStage.setTraditionalImage(
+          "data:image/" + (tb.format || "jpeg") + ";base64," + tb.data_base64,
+          { bytes: tb.encoded_bytes, aspect: item.session_init.aspect_ratio || 1 }
+        );
+      }
       await activeStage.setSessionInit(item.session_init);
       syncTelemetryUI();
+    } else if (matched) {
+      await loadSceneSession(matched, item.budget_bytes || 10240);
     } else {
-      await loadSceneSession(PRESET_SCENES[3], item.budget_bytes || 10240);
+      await loadSceneSession(PRESET_SCENES[0], item.budget_bytes || 10240);
+    }
+
+    if (Array.isArray(item.transcripts) && item.transcripts[0]) {
+      auditAndShowPacket("VoiceTranscript", item.transcripts[0]);
+      if ($("query-input") && item.transcripts[0].text) $("query-input").value = item.transcripts[0].text;
     }
 
     if (!item.steps || !item.steps.length) {
@@ -1530,10 +1568,12 @@
       btn.classList.toggle("is-active", active);
       btn.setAttribute("aria-selected", String(active));
     });
+    syncAllSegmentGliders();
     $$(".wb-page").forEach(function (page) {
       page.hidden = page.id !== targetId;
     });
     if (targetId === "page-benchmark") ensureBenchmarkCharts();
+    requestAnimationFrame(observeScrollReveals);
   }
 
   function setControlMode(mode) {
@@ -1543,6 +1583,7 @@
     $$("#mode-seg .lp-segment__item").forEach(function (btn) {
       btn.classList.toggle("is-active", btn.dataset.mode === mode);
     });
+    syncAllSegmentGliders();
     var manualPanel = $("manual-panel");
     if (manualPanel) manualPanel.classList.toggle("is-open", mode === "manual");
     if (mode !== "copilot") {
@@ -1671,7 +1712,7 @@
    * 融合五号位 dotbg 精华：指针响应“人眼中央凹”交互式像素点阵光场背景
    *   - 平时为极克制的深墨像素网格；指针经过处柔和点亮 Signal Lab 信号琥珀与薄荷微光
    * ------------------------------------------------------------------------ */
-  var dotField = { canvas: null, ctx: null, raf: 0, enabled: true, px: -999, py: -999, active: false, ox: 0, oy: 0, tx: 0, ty: 0 };
+  var dotField = { canvas: null, ctx: null, raf: 0, enabled: true, px: -999, py: -999, active: false, ox: 0, oy: 0, tx: 0, ty: 0, scrollY: 0, targetScrollY: 0 };
   function initFoveaDotBackground() {
     var reduced = typeof global.matchMedia === "function" && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced || dotField.canvas) return;
@@ -1690,6 +1731,10 @@
     }
     resize();
     global.addEventListener("resize", resize, { passive: true });
+    global.addEventListener("scroll", function () {
+      // 克制景深滚动视差：背景点阵以 0.22 倍速率柔顺微移，前景画布稳固不晃眼
+      dotField.targetScrollY = -(global.scrollY || global.pageYOffset || 0) * 0.22;
+    }, { passive: true });
     global.addEventListener("pointermove", function (e) {
       dotField.px = e.clientX; dotField.py = e.clientY; dotField.active = true;
       dotField.tx = (e.clientX / Math.max(1, global.innerWidth) - 0.5) * 14;
@@ -1704,22 +1749,24 @@
       var w = global.innerWidth, h = global.innerHeight;
       ctx.clearRect(0, 0, w, h);
       dotField.ox += (dotField.tx - dotField.ox) * 0.08;
-      dotField.oy += (dotField.ty - dotField.oy) * 0.08;
+      dotField.scrollY += (dotField.targetScrollY - dotField.scrollY) * 0.12;
+      dotField.oy += ((dotField.ty + dotField.scrollY) - dotField.oy) * 0.1;
 
       var gap = 34;
-      var radius = 190;
-      for (var y = (dotField.oy % gap) - gap; y < h + gap; y += gap) {
-        for (var x = (dotField.ox % gap) - gap; x < w + gap; x += gap) {
+      var radius = 195;
+      var startY = ((dotField.oy % gap) + gap) % gap - gap;
+      var startX = ((dotField.ox % gap) + gap) % gap - gap;
+      for (var y = startY; y < h + gap; y += gap) {
+        for (var x = startX; x < w + gap; x += gap) {
           var dist = dotField.active ? Math.hypot(x - dotField.px, y - dotField.py) : 9999;
           if (dist < radius) {
             var k = 1 - dist / radius;
             var ease = k * k;
-            // 中心琥珀高亮，外圈薄荷微光，呼应 LastPixel 主动中央凹视觉
             ctx.fillStyle = ease > 0.42
-              ? ("rgba(255, 176, 32, " + (0.14 + ease * 0.46).toFixed(3) + ")")
+              ? ("rgba(255, 176, 32, " + (0.14 + ease * 0.48).toFixed(3) + ")")
               : ("rgba(61, 220, 151, " + (0.08 + ease * 0.30).toFixed(3) + ")");
             ctx.beginPath();
-            ctx.arc(x, y, 1.15 + ease * 1.45, 0, Math.PI * 2);
+            ctx.arc(x, y, 1.15 + ease * 1.55, 0, Math.PI * 2);
             ctx.fill();
           } else {
             ctx.fillStyle = "rgba(233, 238, 244, 0.055)";
@@ -1729,6 +1776,241 @@
       }
     }
     dotField.raf = requestAnimationFrame(draw);
+  }
+
+  /* --------------------------------------------------------------------------
+   * 微交互物理系统：分段胶囊弹簧滑块 + 指尖追光高光 + 点击波纹 + 滚动级联揭示
+   * ------------------------------------------------------------------------ */
+  function syncSegmentGlider(segEl) {
+    if (!segEl) return;
+    var activeBtn = segEl.querySelector(".lp-segment__item.is-active");
+    if (!activeBtn) return;
+    var glider = segEl.querySelector(".wb-seg-glider");
+    if (!glider) {
+      glider = doc.createElement("span");
+      glider.className = "wb-seg-glider";
+      glider.setAttribute("aria-hidden", "true");
+      segEl.classList.add("has-glider");
+      segEl.insertBefore(glider, segEl.firstChild);
+    }
+    var segRect = segEl.getBoundingClientRect();
+    var btnRect = activeBtn.getBoundingClientRect();
+    if (segRect.width < 4 || btnRect.width < 4) return;
+    var offsetX = btnRect.left - segRect.left - segEl.clientLeft;
+    glider.style.width = btnRect.width.toFixed(1) + "px";
+    glider.style.transform = "translate3d(" + offsetX.toFixed(1) + "px, 0, 0)";
+  }
+
+  function syncAllSegmentGliders() {
+    $$(".lp-segment").forEach(syncSegmentGlider);
+  }
+
+  var revealObserver = null;
+  function observeScrollReveals() {
+    var targets = $$(".wb-stage-card, .wb-inspector > .lp-panel, .wb-kpi-card, .lp-chart-card, .wb-replay-card, .wb-gallery-item");
+    if (!("IntersectionObserver" in global)) {
+      targets.forEach(function (el) { el.classList.add("is-inview"); });
+      return;
+    }
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) {
+          if (en.isIntersecting) {
+            en.target.classList.add("is-inview");
+            revealObserver.unobserve(en.target);
+          }
+        });
+      }, { threshold: 0.06, rootMargin: "0px 0px -20px 0px" });
+    }
+    targets.forEach(function (el, idx) {
+      if (el.classList.contains("is-inview")) return;
+      el.classList.add("wb-reveal-item");
+      el.style.setProperty("--stagger", Math.min(idx % 6, 5) * 38 + "ms");
+      revealObserver.observe(el);
+    });
+  }
+
+  /* --------------------------------------------------------------------------
+   * 聚光灯追光新手引导（4 步看懂 LastPixel 核心玩法）
+   * ------------------------------------------------------------------------ */
+  var TOUR_STEPS = [
+    {
+      selector: "#scene-cards-host",
+      tag: "STEP 01 / 04 · 选定巡检现场",
+      title: "① 选一张远端高清图（假设只准传 10KB）",
+      desc: "假设远端机器人拍了一张几 MB 的电表或实验室照片，但弱网下总共只准传 <b>10KB</b> 流量。点任意一张卡片即可切换现场（也可自己传图或开摄像头抓拍）。"
+    },
+    {
+      selector: ".lp-split-wrap",
+      tag: "STEP 02 / 04 · 核心看点：左右打擂台",
+      title: "② 左边传统全图模糊 vs 右边 AI 局部变清",
+      desc: "<b>左边</b>把 10KB 平均分给整张图，数字糊成一片；<b>右边 LastPixel</b> 先花 1.2KB 看个大概轮廓，再像人眼一样把流量全砸在仪表屏幕上——雷达框扫过之处逐块变高清！"
+    },
+    {
+      selector: "#wb-voice-bar",
+      tag: "STEP 03 / 04 · 语音与空间指代",
+      title: "③ 开口提问，甚至边说边点画布指路",
+      desc: "点麦克风直接语音发问（或打开<b>「唤醒 · 像素」</b>免手喊“像素”激活）。说话时在右边画布随手点一下目标位置，还能附带空间坐标帮 AI 秒定位、省流量！"
+    },
+    {
+      selector: ".wb-toolbar",
+      tag: "STEP 04 / 04 · 三种模式一键开跑",
+      title: "④ 点「开始探索」，或切模式亲自挑战 AI",
+      desc: "默认 <b>AI 自主</b>全自动读数并语音汇报；切到 <b>Copilot 人机协同</b>可审批 AI 每一步花销；切到 <b>Manual 人类手动</b>可自己拉框挑战能不能在 10KB 内看清数字！"
+    }
+  ];
+
+  var tourState = { open: false, idx: 0 };
+
+  function positionSpotlight() {
+    if (!tourState.open) return;
+    var step = TOUR_STEPS[tourState.idx];
+    var ring = $("wb-spotlight-ring");
+    var card = $("wb-tour-card");
+    if (!step || !ring || !card) return;
+
+    var target = doc.querySelector(step.selector);
+    if (!target) return;
+
+    var pad = 10;
+    var r = target.getBoundingClientRect();
+    var vw = global.innerWidth, vh = global.innerHeight;
+
+    var left = clamp(r.left - pad, 8, vw - 40);
+    var top = clamp(r.top - pad, 8, vh - 40);
+    var width = Math.min(r.width + pad * 2, vw - 16);
+    var height = Math.min(r.height + pad * 2, vh - 16);
+
+    ring.style.left = left.toFixed(1) + "px";
+    ring.style.top = top.toFixed(1) + "px";
+    ring.style.width = width.toFixed(1) + "px";
+    ring.style.height = height.toFixed(1) + "px";
+
+    var cw = card.offsetWidth || 390;
+    var ch = card.offsetHeight || 210;
+    var cardLeft = clamp(left + width / 2 - cw / 2, 14, Math.max(14, vw - cw - 14));
+    var spaceBelow = vh - (top + height);
+    var cardTop = spaceBelow >= ch + 22
+      ? (top + height + 16)
+      : Math.max(14, top - ch - 16);
+    // 若目标特别高（如双屏舞台占满中部），悬浮停靠在舞台正下偏内侧不挡标题
+    if (cardTop < 14 || cardTop + ch > vh - 14) {
+      cardTop = clamp(vh - ch - 104, 72, vh - ch - 16);
+    }
+
+    card.style.left = cardLeft.toFixed(1) + "px";
+    card.style.top = cardTop.toFixed(1) + "px";
+  }
+
+  function renderTourStep() {
+    var step = TOUR_STEPS[tourState.idx];
+    if (!step) return;
+    if ($("wb-tour-step-tag")) $("wb-tour-step-tag").textContent = step.tag;
+    if ($("wb-tour-title")) $("wb-tour-title").textContent = step.title;
+    if ($("wb-tour-desc")) $("wb-tour-desc").innerHTML = step.desc;
+
+    var dots = $("wb-tour-dots");
+    if (dots) {
+      dots.innerHTML = TOUR_STEPS.map(function (_, i) {
+        return '<span class="wb-tour-dot' + (i === tourState.idx ? ' is-active' : '') + '"></span>';
+      }).join("");
+    }
+    var prevBtn = $("btn-tour-prev");
+    if (prevBtn) prevBtn.disabled = tourState.idx === 0;
+    var nextBtn = $("btn-tour-next");
+    if (nextBtn) {
+      nextBtn.textContent = tourState.idx === TOUR_STEPS.length - 1 ? "▶ 立即体验第一次探索" : "下一步 →";
+    }
+
+    var target = doc.querySelector(step.selector);
+    if (target && step.selector !== "#wb-voice-bar") {
+      var tr = target.getBoundingClientRect();
+      if (tr.top < 64 || tr.bottom > global.innerHeight - 80) {
+        target.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(positionSpotlight, 320);
+      }
+    }
+    requestAnimationFrame(positionSpotlight);
+  }
+
+  function openTour(startIndex) {
+    switchPage("page-demo");
+    tourState.open = true;
+    tourState.idx = startIndex || 0;
+    var layer = $("wb-tour-layer");
+    if (layer) layer.hidden = false;
+    renderTourStep();
+  }
+
+  function closeTour(runDemoAfter) {
+    tourState.open = false;
+    var layer = $("wb-tour-layer");
+    if (layer) layer.hidden = true;
+    try { global.localStorage.setItem("lp_tour_seen_v1", "1"); } catch (_) {}
+    if (runDemoAfter && !state.busy) {
+      startExplore(null, null);
+    }
+  }
+
+  function initSpotlightTour() {
+    $("btn-open-tour")?.addEventListener("click", function () { openTour(0); });
+    $("btn-tour-skip")?.addEventListener("click", function () { closeTour(false); });
+    $("wb-tour-mask")?.addEventListener("click", function () { closeTour(false); });
+    $("btn-tour-prev")?.addEventListener("click", function () {
+      if (tourState.idx > 0) { tourState.idx--; renderTourStep(); }
+    });
+    $("btn-tour-next")?.addEventListener("click", function () {
+      if (tourState.idx < TOUR_STEPS.length - 1) {
+        tourState.idx++;
+        renderTourStep();
+      } else {
+        closeTour(true);
+      }
+    });
+    global.addEventListener("resize", function () { if (tourState.open) positionSpotlight(); }, { passive: true });
+    global.addEventListener("scroll", function () { if (tourState.open) positionSpotlight(); }, { passive: true });
+
+    // 首次打开页面自动弹出一次柔和聚光灯引导，帮助评委或新队友 20 秒看懂核心亮点
+    var seen = false;
+    try { seen = global.localStorage.getItem("lp_tour_seen_v1") === "1"; } catch (_) {}
+    if (!seen) {
+      setTimeout(function () { openTour(0); }, 680);
+    }
+  }
+
+  function initMicroInteractions() {
+    // 指尖追光坐标实时注入（零重排，纯 CSS 变量驱动）
+    doc.addEventListener("pointermove", function (ev) {
+      var target = ev.target && ev.target.closest ? ev.target.closest(".lp-btn, .wb-scene-card, .wb-kpi-card") : null;
+      if (!target) return;
+      var r = target.getBoundingClientRect();
+      target.style.setProperty("--mx", (ev.clientX - r.left).toFixed(1) + "px");
+      target.style.setProperty("--my", (ev.clientY - r.top).toFixed(1) + "px");
+    }, { passive: true });
+
+    // 主按钮点击柔和波纹脉冲
+    doc.addEventListener("pointerdown", function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest(".lp-btn") : null;
+      if (!btn || btn.disabled) return;
+      var r = btn.getBoundingClientRect();
+      var size = Math.max(r.width, r.height);
+      var rip = doc.createElement("span");
+      rip.className = "wb-ripple";
+      rip.style.width = rip.style.height = size + "px";
+      rip.style.left = (ev.clientX - r.left) + "px";
+      rip.style.top = (ev.clientY - r.top) + "px";
+      btn.appendChild(rip);
+      setTimeout(function () { rip.remove(); }, 540);
+    });
+
+    global.addEventListener("resize", function () {
+      requestAnimationFrame(syncAllSegmentGliders);
+    }, { passive: true });
+
+    requestAnimationFrame(function () {
+      syncAllSegmentGliders();
+      observeScrollReveals();
+    });
   }
 
   function ensureBenchmarkCharts(customJson) {
@@ -1749,20 +2031,28 @@
     }
   }
 
+  async function fetchSampleReplaysJson() {
+    var urls = ["../datasets/sample-replays.json", "/api/replays/sample", "http://localhost:8000/api/replays/sample"];
+    for (var i = 0; i < urls.length; i++) {
+      try {
+        var r = await fetch(urls[i]);
+        if (r.ok) return await r.json();
+      } catch (_) {}
+    }
+    return null;
+  }
+
   async function preloadSampleReplays() {
-    try {
-      var res = await fetch("../datasets/sample-replays.json");
-      if (!res.ok) return;
-      var data = await res.json();
-      var box = $("replay-cards-container");
-      if (box && Array.isArray(data.replays) && global.ReplayCard) {
-        data.replays.forEach(function (rep) {
-          global.ReplayCard.renderReplayCard(box, rep, {
-            onReplay: function (item) { replayArchivedSession(item); }
-          });
+    var data = await fetchSampleReplaysJson();
+    if (!data) return;
+    var box = $("replay-cards-container");
+    if (box && Array.isArray(data.replays) && global.ReplayCard) {
+      data.replays.forEach(function (rep) {
+        global.ReplayCard.renderReplayCard(box, rep, {
+          onReplay: function (item) { replayArchivedSession(item); }
         });
-      }
-    } catch (_) {}
+      });
+    }
   }
 
   /* --------------------------------------------------------------------------
@@ -1857,18 +2147,14 @@
       $("wb-workspace")?.classList.toggle("is-wide");
     });
     $("btn-offline-pack")?.addEventListener("click", async function () {
-      try {
-        var r = await fetch("../datasets/sample-replays.json");
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        var j = await r.json();
-        var first = j.replays && j.replays[0];
-        if (first) {
-          appendLog("mint", "OfflinePack", "已一键载入离线兜底包 datasets/sample-replays.json");
-          await replayArchivedSession(global.ReplayCard ? global.ReplayCard.normalize(first) : first);
-          return;
-        }
-      } catch (_) {}
-      await loadSceneSession(PRESET_SCENES[3], 10240);
+      var j = await fetchSampleReplaysJson();
+      var first = j && j.replays && j.replays[0];
+      if (first) {
+        appendLog("mint", "OfflinePack", "已一键载入离线兜底包 datasets/sample-replays.json");
+        await replayArchivedSession(global.ReplayCard ? global.ReplayCard.normalize(first) : first);
+        return;
+      }
+      await loadSceneSession(PRESET_SCENES[0], 10240);
       startExplore(null, null);
     });
     $("btn-toggle-dots")?.addEventListener("click", function (ev) {
@@ -2029,6 +2315,21 @@
     $("btn-send-text")?.addEventListener("click", function () { startExplore(null, null); });
 
     global.addEventListener("keydown", function (ev) {
+      if (tourState.open) {
+        if (ev.key === "Escape") { ev.preventDefault(); closeTour(false); return; }
+        if (ev.key === "ArrowRight" || ev.key === "Enter") {
+          ev.preventDefault();
+          if (tourState.idx < TOUR_STEPS.length - 1) { tourState.idx++; renderTourStep(); }
+          else closeTour(true);
+          return;
+        }
+        if (ev.key === "ArrowLeft" && tourState.idx > 0) {
+          ev.preventDefault();
+          tourState.idx--;
+          renderTourStep();
+          return;
+        }
+      }
       if (ev.key === "Escape") {
         global.VoiceController?.bargeIn?.();
         return;
@@ -2112,8 +2413,10 @@
       toast("已恢复 Signal Lab 标准参考基线图表");
     });
 
-    // 11) 初始化渲染与指针响应中央凹点阵光场
+    // 11) 初始化渲染与指针响应中央凹点阵光场 + 弹簧微交互物理
     initFoveaDotBackground();
+    initMicroInteractions();
+    initSpotlightTour();
     renderExplorerGallery();
     preloadSampleReplays();
     if (slider) slider.style.setProperty("--pct", ((10 - 1) / 49 * 100).toFixed(1) + "%");
