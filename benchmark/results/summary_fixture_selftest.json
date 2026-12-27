@@ -1,0 +1,425 @@
+{
+  "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+  "generated_by": "benchmark/summarize.py",
+  "generated_at_utc": "2026-12-27T13:35:14Z",
+  "mode": "fixture_selftest_simulated_scenario",
+  "synthetic_fixture": true,
+  "non_formal": true,
+  "notice": "synthetic_fixture 反例自测的模拟统计场景：全部为合成夹具，不是正式实验、不是实测，不得引用为成绩。",
+  "metric_status": "暂定，待团队确认",
+  "run_batch": "SYN-FIXTURE-STATS-v1",
+  "data_version": "synthetic-fixture-0.1",
+  "record_accounting": {
+    "plan_rows_total": 10,
+    "plan_rows_included": 10,
+    "plan_rows_excluded": 0,
+    "plan_rows_excluded_by_formal_whitelist": {},
+    "record_rows_total": 12,
+    "eligible_attempts_for_planned_tasks": 10,
+    "final_attempts_selected": 9,
+    "superseded_attempts": 1,
+    "tasks_with_retry": 1,
+    "excluded_non_formal_records": 2,
+    "excluded_by_reason": {
+      "mock_execution": 1,
+      "synthetic_source": 1
+    },
+    "tasks_with_only_excluded_records": [
+      "D-Voice::Q-SYN-09"
+    ],
+    "unplanned_records": 0,
+    "records_for_excluded_plan_tasks": 0,
+    "formal_whitelist_applied": false
+  },
+  "task_accuracy": {
+    "status": "暂定，待团队确认",
+    "definition": "按 plan 的每个 (condition_id, question_id) 计划题去重；每题只取 final_attempt=true 的最终尝试；重试保留在记录中但不重复入分母。",
+    "outcome_rule_provisional": "暂定：correct 为正确；wrong 为错误；abstain 为拒答（暂定不计正确，除非团队另定）；timeout 为超时（暂定不计正确）；missing 为计划中无可用终态观测（禁止填 0）。accuracy_all_planned=correct/planned（保守主口径）；accuracy_attempted=correct/attempted；accuracy_scored=correct/scored。",
+    "recommended_primary": "accuracy_all_planned",
+    "overall": {
+      "planned": 10,
+      "attempted": 9,
+      "correct": 5,
+      "wrong": 1,
+      "abstain": 1,
+      "timeout": 1,
+      "missing": 2,
+      "scored": 8,
+      "missing_detail": {
+        "attempted_without_terminal_outcome": 1,
+        "no_attempt_record": 1
+      },
+      "accuracy_all_planned": 0.5,
+      "accuracy_attempted": 0.5555555555555556,
+      "accuracy_scored": 0.625,
+      "task_ids_by_outcome": {
+        "correct": [
+          "D-Voice::Q-SYN-01",
+          "D-Voice::Q-SYN-02",
+          "D-Voice::Q-SYN-03",
+          "D-Voice::Q-SYN-04",
+          "D-Voice::Q-SYN-08"
+        ],
+        "wrong": [
+          "D-Voice::Q-SYN-05"
+        ],
+        "abstain": [
+          "D-Voice::Q-SYN-06"
+        ],
+        "timeout": [
+          "D-Voice::Q-SYN-07"
+        ],
+        "missing": [
+          "D-Voice::Q-SYN-09",
+          "D-Voice::Q-SYN-10"
+        ]
+      }
+    },
+    "by_condition": {
+      "D-Voice": {
+        "planned": 10,
+        "attempted": 9,
+        "correct": 5,
+        "wrong": 1,
+        "abstain": 1,
+        "timeout": 1,
+        "missing": 2,
+        "scored": 8,
+        "missing_detail": {
+          "attempted_without_terminal_outcome": 1,
+          "no_attempt_record": 1
+        },
+        "accuracy_all_planned": 0.5,
+        "accuracy_attempted": 0.5555555555555556,
+        "accuracy_scored": 0.625,
+        "task_ids_by_outcome": {
+          "correct": [
+            "D-Voice::Q-SYN-01",
+            "D-Voice::Q-SYN-02",
+            "D-Voice::Q-SYN-03",
+            "D-Voice::Q-SYN-04",
+            "D-Voice::Q-SYN-08"
+          ],
+          "wrong": [
+            "D-Voice::Q-SYN-05"
+          ],
+          "abstain": [
+            "D-Voice::Q-SYN-06"
+          ],
+          "timeout": [
+            "D-Voice::Q-SYN-07"
+          ],
+          "missing": [
+            "D-Voice::Q-SYN-09",
+            "D-Voice::Q-SYN-10"
+          ]
+        }
+      }
+    },
+    "overall_scope_note": "overall 仅作账目核对合计；跨条件结论请用 by_condition，不同条件不得混为同一正式指标。"
+  },
+  "term_cer": {
+    "status": "暂定，待团队确认",
+    "definition": "术语 CER = 在事先标注的术语范围内累计 (替换 S + 删除 D + 插入 I) 字符数 ÷ 参考术语总字符数；越低越好。只对标注术语计分，题外文本不计。",
+    "normalization": "Unicode NFC；保留大小写、空白与标点；不做同音/同形替换；只取 text_stage=asr_before_manual_edit 的人工改写前 ASR 文本",
+    "text_stage_required": "asr_before_manual_edit",
+    "quantile_note": "术语 CER 是合计比率，不做中位数。",
+    "overall": {
+      "reference_chars": 28,
+      "substitutions": 2,
+      "deletions": 1,
+      "insertions": 2,
+      "edits": 5,
+      "terms_observed": 8,
+      "term_observations_missing": 1,
+      "records_with_observed_terms": 6,
+      "records_with_term_observations_missing": 1,
+      "records_without_term_annotation": 1,
+      "records_with_wrong_stage_skipped": 0,
+      "cer": 0.17857142857142858
+    }
+  },
+  "latency": {
+    "status": "暂定，待团队确认",
+    "note": "三口径分别独立统计，禁止互相换算、相减或合并进同一中位数；只在最终尝试有可用终态结果时取观测值，缺失不填 0。取耗时前先校验首包有效状态：必须是 tts.requested=true 且 tts.first_valid_chunk_received=true，且 outcome 不是 timeout；无首包/状态缺失/超时失败记录即使填了 0ms 也一律不计入有效耗时。",
+    "p95_method": "nearest-rank：升序第 ceil(0.95*n) 个（1-based），不插值；样本少时 p95 可能等于最大值。",
+    "median_method": "奇数取中位；偶数取中间两个的算术平均。",
+    "latency_validity_gate": "terminal_outcome_known AND outcome!=timeout AND tts.requested=true AND tts.first_valid_chunk_received=true",
+    "ttfa_tts_request_to_first_valid_chunk": {
+      "field": "tts_request_to_first_valid_chunk_ms",
+      "definition": "TTFA①：同一进程单调时钟，从发起 TTS 请求到收到首块有效音频的毫秒数；失败无首包不填 0。",
+      "unit": "ms",
+      "status": "暂定，待团队确认",
+      "planned_tasks": 10,
+      "observed_n": 7,
+      "missing_n": 3,
+      "missing_detail": {
+        "attempted_without_terminal_outcome": 1,
+        "no_attempt_record": 1,
+        "terminal_timeout_no_latency": 1
+      },
+      "median": 850,
+      "p95": 950,
+      "min": 600,
+      "max": 950,
+      "observed_task_ids": [
+        "D-Voice::Q-SYN-01",
+        "D-Voice::Q-SYN-02",
+        "D-Voice::Q-SYN-03",
+        "D-Voice::Q-SYN-04",
+        "D-Voice::Q-SYN-05",
+        "D-Voice::Q-SYN-06",
+        "D-Voice::Q-SYN-08"
+      ],
+      "first_chunk_state_required": true,
+      "no_first_chunk_n": 1,
+      "no_first_chunk_definition": "仅口径①统计：最终尝试 tts.requested=true 且 tts.first_valid_chunk_received=false 的计划题数；无首包不填 0ms，已包含在 missing_n 内；即使记录把耗时写成 0ms，也不计入 observed_n。"
+    },
+    "ttfa_answer_complete_to_first_audible": {
+      "field": "answer_complete_to_first_audible_ms",
+      "definition": "TTFA②：从上游答案生成完成到实际可听首段发声的毫秒数（独立计时；不得由口径①或③相减得到）。",
+      "unit": "ms",
+      "status": "暂定，待团队确认",
+      "planned_tasks": 10,
+      "observed_n": 7,
+      "missing_n": 3,
+      "missing_detail": {
+        "attempted_without_terminal_outcome": 1,
+        "no_attempt_record": 1,
+        "terminal_timeout_no_latency": 1
+      },
+      "median": 1250,
+      "p95": 1400,
+      "min": 1000,
+      "max": 1400,
+      "observed_task_ids": [
+        "D-Voice::Q-SYN-01",
+        "D-Voice::Q-SYN-02",
+        "D-Voice::Q-SYN-03",
+        "D-Voice::Q-SYN-04",
+        "D-Voice::Q-SYN-05",
+        "D-Voice::Q-SYN-06",
+        "D-Voice::Q-SYN-08"
+      ],
+      "first_chunk_state_required": true
+    },
+    "end_to_end_total": {
+      "field": "end_to_end_total_ms",
+      "definition": "端到端总耗时：从任务发起到最终播报结束的毫秒数（独立计时；与前两种 TTFA 不混算）。",
+      "unit": "ms",
+      "status": "暂定，待团队确认",
+      "planned_tasks": 10,
+      "observed_n": 7,
+      "missing_n": 3,
+      "missing_detail": {
+        "attempted_without_terminal_outcome": 1,
+        "no_attempt_record": 1,
+        "terminal_timeout_no_latency": 1
+      },
+      "median": 5100,
+      "p95": 5600,
+      "min": 4300,
+      "max": 5600,
+      "observed_task_ids": [
+        "D-Voice::Q-SYN-01",
+        "D-Voice::Q-SYN-02",
+        "D-Voice::Q-SYN-03",
+        "D-Voice::Q-SYN-04",
+        "D-Voice::Q-SYN-05",
+        "D-Voice::Q-SYN-06",
+        "D-Voice::Q-SYN-08"
+      ],
+      "first_chunk_state_required": true
+    }
+  },
+  "hands_free_completion": {
+    "status": "暂定，待团队确认",
+    "denominator": {
+      "definition": "纳入评测的语音任务计划数：plan 中 input_mode=voice 且 included_in_evaluation!=false；含失败/拒答/超时/缺失。",
+      "n": 10
+    },
+    "definitions": {
+      "strict_no_manual_action": {
+        "definition": "严格定义：任务正确，且 manual_edit、manual_confirm、manual_box_select、keyboard_typed、human_takeover、text_fallback 全部显式为 false；纯语音澄清与浏览器 TTS 兜底不算手操。",
+        "numerator": 3,
+        "denominator": 10,
+        "rate": 0.3,
+        "numerator_task_ids": [
+          "D-Voice::Q-SYN-01",
+          "D-Voice::Q-SYN-04",
+          "D-Voice::Q-SYN-08"
+        ],
+        "correct_tasks_with_missing_interaction_observation": []
+      },
+      "no_keyboard_typing": {
+        "definition": "无需键盘定义：任务正确，且 keyboard_typed=false 且 text_fallback=false；允许点击确认、框选、纯语音澄清；浏览器 TTS 兜底不算手操。",
+        "numerator": 4,
+        "denominator": 10,
+        "rate": 0.4,
+        "numerator_task_ids": [
+          "D-Voice::Q-SYN-01",
+          "D-Voice::Q-SYN-03",
+          "D-Voice::Q-SYN-04",
+          "D-Voice::Q-SYN-08"
+        ],
+        "correct_tasks_with_missing_interaction_observation": []
+      }
+    },
+    "event_counts": {
+      "manual_edit_tasks": 1,
+      "manual_confirm_tasks": 1,
+      "manual_box_select_tasks": 1,
+      "keyboard_typed_tasks": 2,
+      "human_takeover_tasks": 1,
+      "voice_only_clarification_tasks": 1,
+      "text_fallback_tasks": 1,
+      "browser_tts_fallback_tasks": 1
+    },
+    "event_counts_scope": "仅纳入的最终尝试且终态可判定；交互字段缺失不推定 false，正确题缺交互观测不计入分子。",
+    "notes": "拒答/超时/缺失仍是分母的一部分，但绝不计入分子；未观测字段不填 false。"
+  },
+  "ledger_charged_bytes": {
+    "status": "暂定，待团队确认",
+    "rule": "只认最终尝试中的 ledger 且 source=gateway_ledger；image_charged_bytes 为视觉实扣，speech_charged_bytes 为语音实扣、单列，不计入 10KB 视觉预算；不读取任何文件大小/Base64 长度字段；缺失保持 missing，不填 0。字节合计只取有终态的有效最终尝试；预算上限校验独立于答题终态，另见 budget.independent_audit。",
+    "ignored_non_gateway_ledger_records": 1,
+    "image_bytes": {
+      "unit": "bytes",
+      "planned_tasks": 10,
+      "observed_n": 7,
+      "missing_n": 3,
+      "sum": 58128,
+      "min": 4096,
+      "max": 10240,
+      "median": 9216,
+      "missing_detail": {
+        "attempted_without_terminal_outcome": 1,
+        "ledger_missing_or_not_gateway": 1,
+        "no_attempt_record": 1
+      },
+      "note": "视觉账本实扣字节合计（含缩略图/局部图/元数据/缓存，以网关账本为准）。"
+    },
+    "speech_bytes": {
+      "unit": "bytes",
+      "planned_tasks": 10,
+      "observed_n": 7,
+      "missing_n": 3,
+      "sum": 323000,
+      "min": 30000,
+      "max": 52000,
+      "median": 48000,
+      "missing_detail": {
+        "attempted_without_terminal_outcome": 1,
+        "ledger_missing_or_not_gateway": 1,
+        "no_attempt_record": 1
+      },
+      "note": "语音流量单列，不计入 10240B 视觉预算；只取账本 speech_charged_bytes，缺失不填 0。"
+    },
+    "budget": {
+      "budget_source": "plan.budget_bytes",
+      "absolute_visual_budget_cap_bytes": 10240,
+      "task_identity": "内部 key=(condition_id, question_id) 二元组（同一题在 A/B 两个条件各算一个任务）；condition_id::question_id 拼接串仅用于展示，可能碰撞，绝不用于去重/分组/计数",
+      "over_budget_rule": "视觉账本实扣只要 > plan.budget_bytes 或 > 项目硬上限 10240B，就记超预算；该检查独立于答题终态（outcome=null/timeout/未知也检查），并覆盖所有纳入尝试（含非最终尝试）。",
+      "limit_bytes_values": [
+        10240
+      ],
+      "observed_image_tasks": 7,
+      "over_budget_n": 0,
+      "over_budget_task_ids": [],
+      "over_budget_task_keys": [],
+      "exactly_at_limit_n": 2,
+      "exactly_at_limit_task_ids": [
+        "D-Voice::Q-SYN-01",
+        "D-Voice::Q-SYN-03"
+      ],
+      "exactly_at_limit_task_keys": [
+        [
+          "D-Voice",
+          "Q-SYN-01"
+        ],
+        [
+          "D-Voice",
+          "Q-SYN-03"
+        ]
+      ],
+      "at_or_below_limit_n": 7,
+      "max_image_charged_bytes": 10240,
+      "missing_ledger_n": 3,
+      "independent_audit": {
+        "rule": "遍历全部纳入尝试（含 final_attempt=false、被重试替代、outcome=null/timeout/未知）；只要 ledger.source=gateway_ledger 且 image_charged_bytes > plan.budget_bytes 或 > 10240B 硬上限，就写 OVER_BUDGET_IMAGE_BYTES 异常并记入 over_budget_attempts；不因无终态而跳过。",
+        "scope": "all_eligible_attempts_including_non_final_and_non_terminal",
+        "observed_attempts_n": 8,
+        "over_budget_attempts_n": 0,
+        "over_budget_attempts": [],
+        "over_budget_task_ids": [],
+        "over_budget_task_keys": []
+      }
+    }
+  },
+  "anomalies": [
+    {
+      "code": "MISSING_TERMINAL_OUTCOME",
+      "task_id": "D-Voice::Q-SYN-10",
+      "detail": "最终尝试存在但 outcome=null；记为缺失观测，不填 0"
+    },
+    {
+      "code": "LEDGER_SOURCE_NOT_GATEWAY",
+      "task_id": "D-Voice::Q-SYN-07",
+      "detail": "ledger.source='file_size_estimate' 不是 gateway_ledger；不采用任何自算/文件大小估算，按缺失处理"
+    }
+  ],
+  "task_identity": {
+    "definition": "(condition_id, question_id)",
+    "display_format": "condition_id::question_id（仅展示，可能碰撞；不用于内部 key）",
+    "internal_key": "(condition_id, question_id) tuple",
+    "binary_keys_in_budget": [
+      "over_budget_task_keys",
+      "exactly_at_limit_task_keys",
+      "independent_audit.over_budget_task_keys"
+    ],
+    "note": "#174/#271 P1：任务准确率、耗时/免手操任务 id、超预算与合规计数、独立审计都按 (condition_id, question_id) 二元组唯一标识；同一道题在 A/B 两个条件下是两个任务；condition_id 或 question_id 本身含 '::' 时展示串可能相同，但计数不受影响。"
+  },
+  "formal_whitelist": {
+    "applied": false,
+    "rule": "正式模式（未加 --fixture-selftest）采用严格白名单：显式正式集 + 真实来源 + 非 synthetic/non_formal；included_in_formal_stats 必须严格等于 true；字段缺失、字符串冒充布尔、标记冲突、input_mode 与 plan 冲突、非正式标记任一出现即排除，不默认放行。",
+    "plan_row_must_explicitly_have": {
+      "split": "eval_test 或 test（eval_test 归一为 test）",
+      "non_formal": false,
+      "synthetic_fixture": false,
+      "is_synthetic/synthetic_audio": "不得为 true",
+      "source/audio_source/input_audio_source": "不得是合成来源",
+      "included_in_formal_stats": "必须严格为 true（缺失/false/字符串伪布尔都排除）",
+      "counts_as_formal/counts_in_formal_stats": "若给出必须严格为 true；false/字符串均排除"
+    },
+    "record_must_explicitly_have": {
+      "split": "eval_test 或 test",
+      "non_formal": false,
+      "synthetic_fixture": false,
+      "is_synthetic": false,
+      "input_audio_source": "voice 题必须 human_recorded；audio_source 是它的兼容别名，两者都写必须一致",
+      "input_mode": "必须与 plan.input_mode 完全一致；冲突记录 -> excluded_by_reason.input_mode_conflict",
+      "execution_mode": "live",
+      "record_kind": "live_measurement",
+      "included_in_formal_stats": "必须严格为 true（缺失/false/字符串伪布尔都排除）",
+      "counts_as_formal/counts_in_formal_stats": "若给出必须严格为 true；false/字符串均排除"
+    },
+    "exclusion_behavior": "不满足白名单的行逐条排除并计数（record_accounting.excluded_by_reason），不进正式分子/分母；plan 行不满足则整题排除并计数 plan_rows_excluded_by_formal_whitelist；plan 被排除时其记录仍做记录级排除分类并计入 excluded_by_reason，同时计入 records_for_excluded_plan_tasks；任一输入行 synthetic_fixture=true 仍整批 exit 2 拒绝正式模式。"
+  },
+  "pending_team_decisions": [
+    "任务准确率：拒答/超时/缺失的计分规则及分母；答案匹配、单位换算与容差。",
+    "术语 CER：术语标注范围、规范化规则、是否采用人工改写前文本（本脚本现固定为改写前）。",
+    "TTFA：三种口径各自的起止事件、时钟来源、失败/超时是否纳入统计。",
+    "免手操完成率：两种定义措辞、分母口径、浏览器 TTS 兜底/纯语音澄清是否计入。",
+    "账本：网关实扣与缓存扣费规则、预算边界；语音单列（本脚本现单列）。",
+    "记录字段/事件名/错误码与三号位正式契约对齐；本脚本使用临时离线字段名。"
+  ],
+  "inputs": {
+    "plan": {
+      "path": "benchmark/fixtures/stats_plan.jsonl",
+      "sha256": "ef4ece49ef0a6ff11665b8d61cc1f2f648a0fbca6aae4e031ca11725807b8b16"
+    },
+    "records": {
+      "path": "benchmark/fixtures/stats_records.jsonl",
+      "sha256": "7b8f528291ed5805fcd8bea222f16e9b6995cddb8b01f72a7f5640735802af6b"
+    }
+  }
+}

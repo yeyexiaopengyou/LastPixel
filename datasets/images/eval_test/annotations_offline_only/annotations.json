@@ -1,0 +1,1744 @@
+{
+  "schema_version": "1.0.0-draft",
+  "dataset_name": "LastPixel-Annotations-Offline-Only-eval_test",
+  "split": "eval_test",
+  "generated_at_utc": "2026-12-27T05:18:08Z",
+  "isolation_zone": "annotations_offline_only",
+  "receiver_access_forbidden": true,
+  "notes": "eval_test 离线评分专用参考答案与容差清单（60 题）。接收端推理与日志严禁读取本文件！全部条目审核状态先标 pending_review，待团队/Joe 独立复核并确认单位换算与容差口径后再冻结标 verified。",
+  "count": 60,
+  "offline_grading_fields": [
+    "question_id",
+    "image_id",
+    "split",
+    "scene",
+    "scene_group_id",
+    "review_status",
+    "reference_answer",
+    "acceptable_variants",
+    "answer_type",
+    "expected_unit",
+    "numeric_tolerance",
+    "abstention_expected",
+    "key_terms_for_cer",
+    "evidence_region_note",
+    "grading_rule_note"
+  ],
+  "items": [
+    {
+      "question_id": "Q-EVAL-001",
+      "image_id": "IMG-LAB-01",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-01",
+      "review_status": "pending_review",
+      "reference_answer": "-000.1146 mVDC",
+      "acceptable_variants": [
+        "-000.1146 mVDC",
+        "-000.1146 mV",
+        "-0.1146 mVDC",
+        "-0.1146 mV",
+        "-0.1146mV"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "mV",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_sign": true,
+        "preserve_leading_zero_preferred": true
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "右下角",
+        "台式数字万用表",
+        "读数",
+        "单位"
+      ],
+      "evidence_region_note": "画面右下角 SIGLENT SDM3065X 台式万用表屏幕中央大号黄色主读数 -000.1146 及右侧单位 mVDC。",
+      "grading_rule_note": "负号不可遗漏，小数位 0.1146 须完全准确，单位必须为毫伏（mVDC 或 mV，严禁误作 V）；前导零 000 建议保留，容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-002",
+      "image_id": "IMG-LAB-01",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-01",
+      "review_status": "pending_review",
+      "reference_answer": "SDM3065X",
+      "acceptable_variants": [
+        "SDM3065X",
+        "SIGLENT SDM3065X"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "右下角",
+        "台式数字万用表",
+        "左侧",
+        "型号"
+      ],
+      "evidence_region_note": "右下角 SIGLENT 台式数字万用表屏幕上沿左侧黑色面板白色丝印 SDM3065X（区分左上 VC97、左下 SPD3303X、右上 SPS5051X）。",
+      "grading_rule_note": "逐字符匹配字母数字组合 SDM3065X，区分同品牌其它仪器型号；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-003",
+      "image_id": "IMG-LAB-01",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-01",
+      "review_status": "pending_review",
+      "reference_answer": "1.000 V",
+      "acceptable_variants": [
+        "1.000 V",
+        "1.000V",
+        "一点零零零伏"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "V",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": true
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "左下角",
+        "直流电源",
+        "右边",
+        "CH2",
+        "SET",
+        "设定电压",
+        "伏"
+      ],
+      "evidence_region_note": "左下角 SIGLENT SPD3303X 电源屏幕右侧黄顶框 CH2 的 SET 区域首行黄色读数 1.000 V（与下方灰显 OUT 区分）。",
+      "grading_rule_note": "精确匹配 1.000 与单位 V；语音播报须保留三位小数尾零（一点零零零伏），不得与同栏设定电流 1.332 A 混淆；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-004",
+      "image_id": "IMG-LAB-02",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-02",
+      "review_status": "pending_review",
+      "reference_answer": "515.11 mA",
+      "acceptable_variants": [
+        "515.11 mA",
+        "515.11mA",
+        "五百一十五点一一毫安"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "mA",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "示波器",
+        "右侧",
+        "Meas",
+        "通道 4",
+        "电流",
+        "单位"
+      ],
+      "evidence_region_note": "KEYSIGHT DSOX4024A 示波器屏幕右侧 Meas 栏第 4 行 AC RMS - FS(4): 515.11mA。",
+      "grading_rule_note": "精确匹配 515.11 与单位前缀 mA（毫安），严禁误作 A 或 V；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-005",
+      "image_id": "IMG-LAB-02",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-02",
+      "review_status": "pending_review",
+      "reference_answer": "5.9999 kHz",
+      "acceptable_variants": [
+        "5.9999 kHz",
+        "5.9999kHz",
+        "五点九九九九千赫兹"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "kHz",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "示波器",
+        "右侧",
+        "Meas",
+        "通道 1",
+        "频率",
+        "单位"
+      ],
+      "evidence_region_note": "KEYSIGHT DSOX4024A 示波器屏幕右侧 Meas 栏第 1 行 Freq(1): 5.9999kHz。",
+      "grading_rule_note": "精确匹配小数点后连续四个 9（5.9999）与单位前缀 kHz（千赫兹），严禁四舍五入成 6 kHz 或漏写 k；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-006",
+      "image_id": "IMG-LAB-02",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-02",
+      "review_status": "pending_review",
+      "reference_answer": "12.004 V",
+      "acceptable_variants": [
+        "12.004 V",
+        "12.004V",
+        "十二点零零四伏"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "V",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "中下方",
+        "直流电源",
+        "左侧",
+        "2 号通道",
+        "实际输出",
+        "电压",
+        "伏"
+      ],
+      "evidence_region_note": "KEYSIGHT E36313A 电源屏幕左侧绿色通道 2 上方大号实测电压读数 12.004 V（区别于下方 Set 设定值 12.000 V）。",
+      "grading_rule_note": "精确匹配实测值 12.004 V（中间双零不可漏），不得与设定值 12.000 V 混淆；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-007",
+      "image_id": "IMG-LAB-03",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-03",
+      "review_status": "pending_review",
+      "reference_answer": "4 ns/div",
+      "acceptable_variants": [
+        "4 ns/div",
+        "4ns/div",
+        "4 ns",
+        "4 纳秒每格",
+        "四纳秒每格"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "ns/div",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "示波器",
+        "顶部",
+        "Horizontal",
+        "水平时基"
+      ],
+      "evidence_region_note": "ROHDE&SCHWARZ MXO44 示波器屏幕顶部蓝色状态栏中部 Horizontal 块显示 4 ns/div。",
+      "grading_rule_note": "必须准确识别纳秒级单位前缀 ns/div（纳秒每格），不得误作 us/div 或 ms/div；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-008",
+      "image_id": "IMG-LAB-03",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-03",
+      "review_status": "pending_review",
+      "reference_answer": "499.97 kpts",
+      "acceptable_variants": [
+        "499.97 kpts",
+        "499.97kpts",
+        "四百九十九点九七千点"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "kpts",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "偏右侧",
+        "Acquisition",
+        "采集栏",
+        "存储深度",
+        "千点"
+      ],
+      "evidence_region_note": "屏幕顶部蓝色状态栏偏右侧 Acquisition 块第 2 行显示 499.97 kpts。",
+      "grading_rule_note": "精确匹配两位小数 499.97 与单位 kpts（千点），不得四舍五入为 500 kpts；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-009",
+      "image_id": "IMG-LAB-03",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-03",
+      "review_status": "pending_review",
+      "reference_answer": "50 mV/div",
+      "acceptable_variants": [
+        "50 mV/div",
+        "50 mV/",
+        "50 mV",
+        "50mV/div",
+        "50mV",
+        "五十毫伏每格",
+        "五十毫伏"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "mV/div",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "左下角",
+        "C1",
+        "电压刻度",
+        "毫伏"
+      ],
+      "evidence_region_note": "屏幕最左下角 C1 黄顶蓝底参数卡片首行显示 50 mV/（旁边有 0 V、500 MHz、DC 50Ω）。",
+      "grading_rule_note": "精确匹配 50 与毫伏单位前缀 mV（或 mV/div），严禁误作 50 V；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-010",
+      "image_id": "IMG-LAB-04",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-04",
+      "review_status": "pending_review",
+      "reference_answer": "4.96 V",
+      "acceptable_variants": [
+        "4.96 V",
+        "4.96V",
+        "四点九六伏"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "V",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "右侧",
+        "万用表",
+        "电压读数",
+        "单位"
+      ],
+      "evidence_region_note": "画面右侧 UNI-T UT58A 万用表 LCD 屏幕中央显示 4.96，右上角显示单位 V（无负号）。",
+      "grading_rule_note": "精确匹配 4.96 与单位 V（伏），不得误读小数点或错加负号；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-011",
+      "image_id": "IMG-LAB-04",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-04",
+      "review_status": "pending_review",
+      "reference_answer": "直流电压 20V 档",
+      "acceptable_variants": [
+        "直流电压 20V 档",
+        "直流电压 20 档",
+        "直流 20V",
+        "DC 20V",
+        "V⎓ 20"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "万用表",
+        "旋钮",
+        "直流电压",
+        "电阻",
+        "档位"
+      ],
+      "evidence_region_note": "UNI-T UT58A 中央黑色旋钮右下端白色三角形箭头指向右下侧 V⎓（直流电压）区的 20 档（反端钝头朝向 20kΩ，切勿看反）。",
+      "grading_rule_note": "必须同时答对直流电压区（非电阻区/非交流区）与 20V 量程档；口径暂定待团队确认。"
+    },
+    {
+      "question_id": "Q-EVAL-012",
+      "image_id": "IMG-LAB-04",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-04",
+      "review_status": "pending_review",
+      "reference_answer": "IAP15W413AS",
+      "acceptable_variants": [
+        "IAP15W413AS",
+        "U2 IAP15W413AS"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "左侧",
+        "电路板",
+        "丝印",
+        "单片机",
+        "型号"
+      ],
+      "evidence_region_note": "画面左侧绿色 PCB 未反光区域、芯片插座正下方清晰白色丝印 U2 IAP15W413AS。",
+      "grading_rule_note": "逐字符匹配 11 位型号 IAP15W413AS（允许前置位号 U2）；重点验证微小板载丝印的局部裁剪识别。"
+    },
+    {
+      "question_id": "Q-EVAL-013",
+      "image_id": "IMG-LAB-05",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-05",
+      "review_status": "pending_review",
+      "reference_answer": "37.16",
+      "acceptable_variants": [
+        "37.16",
+        "37.16 V",
+        "37.16V",
+        "三十七点一六"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": null,
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "右侧",
+        "万用表",
+        "数字读数"
+      ],
+      "evidence_region_note": "画面右侧银黑外壳 DVM1100 手持万用表 LCD 屏幕中央四位数字读数 37.16（LCD 边缘微小单位符号过暗，本题仅考清晰数字）。",
+      "grading_rule_note": "精确匹配 37.16（允许补充合理推导单位 V，但不强制要求 LCD 暗淡小单位符）；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-014",
+      "image_id": "IMG-LAB-05",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-05",
+      "review_status": "pending_review",
+      "reference_answer": "DVM1100",
+      "acceptable_variants": [
+        "DVM1100"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "右侧",
+        "万用表",
+        "右边",
+        "型号"
+      ],
+      "evidence_region_note": "DVM1100 万用表屏幕下方、蓝色 SELECT 按键右侧白色丝印 DVM1100（不考其更右侧较虚的品牌词）。",
+      "grading_rule_note": "逐字符匹配 DVM1100（注意连续两个 1 与两个 0）。"
+    },
+    {
+      "question_id": "Q-EVAL-015",
+      "image_id": "IMG-LAB-05",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-05",
+      "review_status": "pending_review",
+      "reference_answer": "4.7 kΩ",
+      "acceptable_variants": [
+        "4.7 kΩ",
+        "4.7kΩ",
+        "4.7 k",
+        "4.7k",
+        "四点七千欧"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "kΩ",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "左上角",
+        "从右往左",
+        "抽屉",
+        "电阻阻值"
+      ],
+      "evidence_region_note": "左上角黑色零件抽屉柜最顶排共 5 格，最右格为 22 k，从右往左第 2 格（左起第 4 格）清晰手写 4.7 k。",
+      "grading_rule_note": "精确匹配 4.7 与千欧前缀 k（kΩ），不得误取最右格 22 k 或左邻格 1.5 k；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-016",
+      "image_id": "IMG-LAB-06",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-06",
+      "review_status": "pending_review",
+      "reference_answer": "3.23 V",
+      "acceptable_variants": [
+        "3.23 V",
+        "3.23V",
+        "三点二三伏"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "V",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "左侧",
+        "万用表",
+        "旋钮档位",
+        "直流电压",
+        "伏"
+      ],
+      "evidence_region_note": "左侧 YI-830D 黑色万用表 LCD 显示 3.23（无负号），中央旋钮三角形箭头明确指向“直流電壓”区 20v 档。",
+      "grading_rule_note": "精确匹配 3.23 与单位 V（伏），不得误作 mV 或负值；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-017",
+      "image_id": "IMG-LAB-06",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-06",
+      "review_status": "pending_review",
+      "reference_answer": "YI-830D",
+      "acceptable_variants": [
+        "YI-830D",
+        "YI830D"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "万用表",
+        "左下角",
+        "型号"
+      ],
+      "evidence_region_note": "黑色万用表左下角清晰白色丝印 YI-830D（其下为繁体字“數字顯示萬用錶”）。",
+      "grading_rule_note": "逐字符匹配 YI-830D（含连字符与尾字母 D，不区分连字符空格）。"
+    },
+    {
+      "question_id": "Q-EVAL-018",
+      "image_id": "IMG-LAB-06",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-06",
+      "review_status": "pending_review",
+      "reference_answer": "红色表笔",
+      "acceptable_variants": [
+        "红色表笔",
+        "红表笔",
+        "红色"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "右上方",
+        "左端",
+        "正极",
+        "红色表笔",
+        "黑色表笔"
+      ],
+      "evidence_region_note": "画面中上方圆柱形电池左端（+ 极）由红色表笔尖接触，右端（- 极）由手握的黑色表笔尖接触。",
+      "grading_rule_note": "明确答出红色表笔（与电池左端正极对应）；口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-019",
+      "image_id": "IMG-LAB-07",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-07",
+      "review_status": "pending_review",
+      "reference_answer": "0.0082 V",
+      "acceptable_variants": [
+        "0.0082 V",
+        ".0082 V",
+        "0.0082V",
+        ".0082V",
+        "零点零零八二伏"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "V",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_leading_zero_preferred": true
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "万用表",
+        "电压读数",
+        "单位"
+      ],
+      "evidence_region_note": "ANENG AN870 TRMS 液晶屏中央大号数码管显示 .0082，右下角单位符号清晰显示为 V（不是 mV）。",
+      "grading_rule_note": "高难度防幻觉题：小数点后双前导零 00 不可漏写，单位必须与屏显一致为 V（若答等价 8.2 mV 须团队确认是否按换算放行）；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-020",
+      "image_id": "IMG-LAB-07",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-07",
+      "review_status": "pending_review",
+      "reference_answer": "交流",
+      "acceptable_variants": [
+        "交流",
+        "AC",
+        "交流模式",
+        "交流电压"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "万用表",
+        "左侧",
+        "交流",
+        "直流"
+      ],
+      "evidence_region_note": "AN870 液晶屏中左侧清晰显示 AC 标识，且旋钮左侧白三角指向 V~ 交流电压档。",
+      "grading_rule_note": "精确匹配交流（AC），不得误答直流（DC）。"
+    },
+    {
+      "question_id": "Q-EVAL-021",
+      "image_id": "IMG-LAB-07",
+      "split": "eval_test",
+      "scene": "lab",
+      "scene_group_id": "SG-EVAL-LAB-07",
+      "review_status": "pending_review",
+      "reference_answer": "没有",
+      "acceptable_variants": [
+        "没有",
+        "未插",
+        "没有插表笔",
+        "空置",
+        "否"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "底部",
+        "最左侧",
+        "20A",
+        "电流插孔",
+        "有没有"
+      ],
+      "evidence_region_note": "万用表底部四联插孔自左向右依次为 20A（空）、mAμA（空）、COM（黑表笔）、VΩHz（红表笔）。",
+      "grading_rule_note": "精确匹配否定判断“没有”（空置未插表笔）；重点考察方位词与否定词准确识别。"
+    },
+    {
+      "question_id": "Q-EVAL-022",
+      "image_id": "IMG-PLT-01",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-01",
+      "review_status": "pending_review",
+      "reference_answer": "HYC_300",
+      "acceptable_variants": [
+        "HYC_300",
+        "HYC 300"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "充电桩铭牌",
+        "左上角",
+        "Typ",
+        "型号"
+      ],
+      "evidence_region_note": "白底黑字 Alpitronic 铭牌左上参数表第 1 行 Typ 右侧清晰印字 HYC_300。",
+      "grading_rule_note": "逐字符匹配 HYC_300（原文分隔符为下划线 _，是否允许空格待团队确认）。"
+    },
+    {
+      "question_id": "Q-EVAL-023",
+      "image_id": "IMG-PLT-01",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-01",
+      "review_status": "pending_review",
+      "reference_answer": "22BZ2218B",
+      "acceptable_variants": [
+        "22BZ2218B",
+        "SN:22BZ2218B"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "铭牌",
+        "右上角",
+        "二维码",
+        "序列号",
+        "SN"
+      ],
+      "evidence_region_note": "主铭牌右上角二维码正上方清晰印有 SN:22BZ2218B。",
+      "grading_rule_note": "逐字符精确匹配 9 位字母数字序列号 22BZ2218B（注意区分 2/Z 与 B/8）。"
+    },
+    {
+      "question_id": "Q-EVAL-024",
+      "image_id": "IMG-PLT-01",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-01",
+      "review_status": "pending_review",
+      "reference_answer": "0.25 A",
+      "acceptable_variants": [
+        "0.25 A",
+        "0.25A",
+        "零点二五安"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "A",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "铭牌",
+        "最右边",
+        "AC",
+        "最小充电电流",
+        "安"
+      ],
+      "evidence_region_note": "主铭牌中部 Ladeschnittstelle 下方三栏最右列 AC 接口中，Min./Max. Ladestrom 行显示 0.25 | 32 A（左中两栏 CCS2 为 6.5 | 500 A）。",
+      "grading_rule_note": "精确匹配右栏最小电流 0.25 与单位 A，不得与左/中栏的 6.5 A 或右栏最大电流 32 A 混淆；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-025",
+      "image_id": "IMG-PLT-02",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-02",
+      "review_status": "pending_review",
+      "reference_answer": "1450758-01-E",
+      "acceptable_variants": [
+        "1450758-01-E",
+        "(P) 1450758-01-E"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "铭牌",
+        "右侧",
+        "零件号"
+      ],
+      "evidence_region_note": "Tesla 超级充电桩黑底银字铭牌上部二维码右侧第 2 行 (P) 1450758-01-E。",
+      "grading_rule_note": "逐字符精确匹配 1450758-01-E（含前导零 01、两处连字符及尾字母 E）。"
+    },
+    {
+      "question_id": "Q-EVAL-026",
+      "image_id": "IMG-PLT-02",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-02",
+      "review_status": "pending_review",
+      "reference_answer": "631 A",
+      "acceptable_variants": [
+        "631 A",
+        "631A",
+        "六百三十一安"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "A",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "铭牌",
+        "右栏",
+        "POST DC Output",
+        "输出电流",
+        "安"
+      ],
+      "evidence_region_note": "黑底铭牌参数表右栏 POST DC Output 区块内 Output Current: 631 A（区分左栏 AC Input 430 A 与左下 DC Input/Output 640 A）。",
+      "grading_rule_note": "精确匹配 631 与单位 A，重点检验左右栏区分与防常识猜测能力；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-027",
+      "image_id": "IMG-PLT-02",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-02",
+      "review_status": "pending_review",
+      "reference_answer": "85 kA",
+      "acceptable_variants": [
+        "85 kA",
+        "85kA",
+        "八十五千安"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "kA",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "左栏",
+        "AC Input",
+        "短路电流",
+        "千安"
+      ],
+      "evidence_region_note": "黑底铭牌参数表左栏 AC Input 区块内 Short Circuit Current Rating: 85kA。",
+      "grading_rule_note": "精确匹配 85 与单位前缀 kA（千安），严禁漏掉前缀 k 写成 85 A；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-028",
+      "image_id": "IMG-PLT-03",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-03",
+      "review_status": "pending_review",
+      "reference_answer": "ZXAM1902A-4S",
+      "acceptable_variants": [
+        "ZXAM1902A-4S"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "电机铭牌",
+        "左列",
+        "型号"
+      ],
+      "evidence_region_note": "金属拉丝中文牵引电机铭牌左列第 1 行“型号：ZXAM1902A-4S”。",
+      "grading_rule_note": "逐字符精确匹配 ZXAM1902A-4S（注意字母顺序 ZXAM、连字符与末尾 4S 而非 45）。"
+    },
+    {
+      "question_id": "Q-EVAL-029",
+      "image_id": "IMG-PLT-03",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-03",
+      "review_status": "pending_review",
+      "reference_answer": "573 V",
+      "acceptable_variants": [
+        "573 V",
+        "573V",
+        "五百七十三伏"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "V",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "电机铭牌",
+        "左列",
+        "额定电压",
+        "伏"
+      ],
+      "evidence_region_note": "牵引电机铭牌左列第 3 行清晰刻字“额定电压：573 V”。",
+      "grading_rule_note": "精确匹配非常规牵引电压 573 与单位 V（防止先验猜 380 V）；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-030",
+      "image_id": "IMG-PLT-03",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-03",
+      "review_status": "pending_review",
+      "reference_answer": "F011C03",
+      "acceptable_variants": [
+        "F011C03"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "铭牌",
+        "右列",
+        "右侧",
+        "物料号"
+      ],
+      "evidence_region_note": "铭牌右列第 4 行“绝缘等级：200”右侧的高对比度激光刻字“物料号：F011C03”（明确区分于右列首行长物料号 M000004779792）。",
+      "grading_rule_note": "逐字符精确匹配 F011C03（注意两处前导零 011 与 03）。"
+    },
+    {
+      "question_id": "Q-EVAL-031",
+      "image_id": "IMG-PLT-04",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-04",
+      "review_status": "pending_review",
+      "reference_answer": "TS-520S",
+      "acceptable_variants": [
+        "TS-520S",
+        "TS520S"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "左中部",
+        "铭牌",
+        "型号",
+        "MODEL"
+      ],
+      "evidence_region_note": "机背散热风扇右侧黑底白字 TRIO 铭牌第 2 行 MODEL TS-520S（避开底部受损的 SERIAL NO.）。",
+      "grading_rule_note": "逐字符匹配 TS-520S（注意尾字母 S 不得漏读或误作 5）。"
+    },
+    {
+      "question_id": "Q-EVAL-032",
+      "image_id": "IMG-PLT-04",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-04",
+      "review_status": "pending_review",
+      "reference_answer": "13.8 V",
+      "acceptable_variants": [
+        "13.8 V",
+        "13.8V",
+        "DC 13.8V",
+        "十三点八伏"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "V",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "中下部",
+        "电源面板",
+        "右侧",
+        "直流电源电压",
+        "伏"
+      ],
+      "evidence_region_note": "机背中下部白底金属面板右侧、棕色多针插座正上方第 1 行黑字 DC 13.8V 20A。",
+      "grading_rule_note": "精确匹配小数 13.8 与单位 V，不得与下一行交流 220/240V 混淆；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-033",
+      "image_id": "IMG-PLT-04",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-04",
+      "review_status": "pending_review",
+      "reference_answer": "4 A",
+      "acceptable_variants": [
+        "4 A",
+        "4A",
+        "四安"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "A",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "电源面板",
+        "左侧",
+        "保险丝",
+        "额定电流",
+        "安"
+      ],
+      "evidence_region_note": "中下部白底电源面板左侧黑色旋钮式 FUSE 保险丝座正上方清晰黑字 4A（区别右侧 20A 与机壳冲压字）。",
+      "grading_rule_note": "精确匹配 4 与单位 A；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-034",
+      "image_id": "IMG-PLT-05",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-05",
+      "review_status": "pending_review",
+      "reference_answer": "PFL 660/47-300",
+      "acceptable_variants": [
+        "PFL 660/47-300",
+        "PFL660/47-300"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "铭牌",
+        "顶部",
+        "Type",
+        "型号"
+      ],
+      "evidence_region_note": "SIEMENS-SCHUCKERT 灰色铸造铭牌顶部第 2 行 Type 长栏内清晰钢印 PFL 660/47-300。",
+      "grading_rule_note": "逐字符匹配 PFL 660/47-300（注意字母顺序 PFL、斜杠与连字符）。"
+    },
+    {
+      "question_id": "Q-EVAL-035",
+      "image_id": "IMG-PLT-05",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-05",
+      "review_status": "pending_review",
+      "reference_answer": "2055 A",
+      "acceptable_variants": [
+        "2055 A",
+        "2055A",
+        "两千零五十五安",
+        "二零五五安"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "A",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "铭牌",
+        "工况",
+        "电压",
+        "额定电流",
+        "安"
+      ],
+      "evidence_region_note": "铭牌中部第 1 工况行（40000 kVA）左侧电压框三档为 10400/11250/12100 V，其右侧对应三档电流为 2220/2055/1905 A。",
+      "grading_rule_note": "精准考查多行三档矩阵垂直对齐，唯一答案为 2055 A；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-036",
+      "image_id": "IMG-PLT-05",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-05",
+      "review_status": "pending_review",
+      "reference_answer": "30000 kWm",
+      "acceptable_variants": [
+        "30000 kWm",
+        "30000kWm"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "kWm",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "铭牌",
+        "第三行",
+        "额定功率",
+        "单位"
+      ],
+      "evidence_region_note": "铭牌中部第 3 工况行（cos φ = 1, dauernd）中间功率列清晰刻字 30000 kWm（区别于前两行的 kVA）。",
+      "grading_rule_note": "精确匹配 30000 与德文原铭牌单位 kWm（不得擅自改成 kVA）；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-037",
+      "image_id": "IMG-PLT-06",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-06",
+      "review_status": "pending_review",
+      "reference_answer": "LZZBJ-11",
+      "acceptable_variants": [
+        "LZZBJ-11",
+        "LZZBJ11"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "互感器铭牌",
+        "顶部",
+        "左侧",
+        "型号"
+      ],
+      "evidence_region_note": "浙江三爱电流互感器白底黑字铭牌顶行左侧方框（浙互 ZH 标志右侧）清晰黑字 LZZBJ-11。",
+      "grading_rule_note": "逐字符匹配 5 位字母 LZZBJ（双 Z 不可漏）加连字符 -11。"
+    },
+    {
+      "question_id": "Q-EVAL-038",
+      "image_id": "IMG-PLT-06",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-06",
+      "review_status": "pending_review",
+      "reference_answer": "3.75 kA",
+      "acceptable_variants": [
+        "3.75 kA",
+        "3.75 KA",
+        "3.75kA",
+        "3.75KA",
+        "三点七五千安"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "kA",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "铭牌",
+        "右侧",
+        "动稳定电流",
+        "千安"
+      ],
+      "evidence_region_note": "铭牌第 5 行右侧 Rated dynamic stability current 格内清晰黑字 3.75 KA（区别左侧 1 秒热稳定电流 1.5 KA）。",
+      "grading_rule_note": "精确匹配两位小数 3.75 与单位千安 kA（原铭牌印大写 KA，大小写等价）；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-039",
+      "image_id": "IMG-PLT-06",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-06",
+      "review_status": "pending_review",
+      "reference_answer": "12/28/75 kV",
+      "acceptable_variants": [
+        "12/28/75 kV",
+        "12/28/75 KV",
+        "12/28/75kV",
+        "12/28/75KV"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "kV",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "铭牌",
+        "左侧",
+        "额定绝缘水平",
+        "千伏"
+      ],
+      "evidence_region_note": "铭牌第 4 行左侧 Rated insulation level 格内清晰黑字 12/28/75 KV。",
+      "grading_rule_note": "精确匹配三段电压数值 12/28/75 与单位前缀 kV（原铭牌印大写 KV，大小写等价）；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-040",
+      "image_id": "IMG-PLT-07",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-07",
+      "review_status": "pending_review",
+      "reference_answer": "470830",
+      "acceptable_variants": [
+        "470830",
+        "470830 N"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "主铜牌",
+        "右上角",
+        "编号"
+      ],
+      "evidence_region_note": "SIEMENS-SCHUCKERT WERKE 上方青铜主铭牌右上 MASCH.Nr. 主框内刀刻 470830（右侧独立小框为字母 N；严禁涉及磨损的 MODELL 末尾及下方锈蚀小牌）。",
+      "grading_rule_note": "精确匹配六位数字 470830（若附带右侧独立小框字母 N 亦暂定可接受）。"
+    },
+    {
+      "question_id": "Q-EVAL-041",
+      "image_id": "IMG-PLT-07",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-07",
+      "review_status": "pending_review",
+      "reference_answer": "1135 A",
+      "acceptable_variants": [
+        "1135 A",
+        "1135A",
+        "一千一百三十五安"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "A",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "主铜牌",
+        "AMPERE",
+        "下排",
+        "额定电流",
+        "安"
+      ],
+      "evidence_region_note": "主铜牌中行中间 AMPERE 框内上排刻 910（DAUER）、下排右下刻 1135（1/2 STUNDE）。",
+      "grading_rule_note": "精准区分上下双工况，匹配下排 1135 与单位 A（不得误取上排 910 A）；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-042",
+      "image_id": "IMG-PLT-07",
+      "split": "eval_test",
+      "scene": "nameplate",
+      "scene_group_id": "SG-EVAL-PLT-07",
+      "review_status": "pending_review",
+      "reference_answer": "625 kW",
+      "acceptable_variants": [
+        "625 kW",
+        "625kW",
+        "625 K.W.",
+        "六百二十五千瓦"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "kW",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "主铜牌",
+        "左下角",
+        "下排",
+        "额定功率",
+        "千瓦"
+      ],
+      "evidence_region_note": "主铜牌底行左侧 K.W. 框内上排刻 500（DAUER）、下排刻 625（1/2 STUNDE）。",
+      "grading_rule_note": "精准区分上下双工况，匹配下排 625 与单位 kW（不得误取上排 500 kW）；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-043",
+      "image_id": "IMG-PNL-01",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-01",
+      "review_status": "pending_review",
+      "reference_answer": "绿灯",
+      "acceptable_variants": [
+        "绿灯",
+        "绿色",
+        "亮绿灯"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "主面板",
+        "PHASE 3",
+        "指示灯",
+        "红灯",
+        "绿灯"
+      ],
+      "evidence_region_note": "黄色面板上半区左起第 4 列（PHASE 3，位于 SIGNAL/5 右侧）顶部竖排模拟交通灯，绿灯明亮发光（PHASE 1 与 PHASE 2 亮红灯）。",
+      "grading_rule_note": "精确匹配绿灯（绿色）；重点考察跨过空列 SIGNAL/5 的准确定位与亮灯颜色判断。"
+    },
+    {
+      "question_id": "Q-EVAL-044",
+      "image_id": "IMG-PNL-01",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-01",
+      "review_status": "pending_review",
+      "reference_answer": "35",
+      "acceptable_variants": [
+        "35",
+        "三十五"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": null,
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "主面板",
+        "PHASE 2",
+        "数码管",
+        "数字"
+      ],
+      "evidence_region_note": "黄色面板上半区左起第 2 列（PHASE 2）中部双位橙红色七段数码管显示 35（PHASE 1 为 45、PHASE 3 为 20）。",
+      "grading_rule_note": "精确匹配无单位设定值 35；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-045",
+      "image_id": "IMG-PNL-01",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-01",
+      "review_status": "pending_review",
+      "reference_answer": "005",
+      "acceptable_variants": [
+        "005",
+        "零零五"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "下部",
+        "SELECT",
+        "右侧",
+        "三位数字"
+      ],
+      "evidence_region_note": "黄色主面板下部 SELECT 按键组正上方红色点阵屏右侧清晰显示 005（仅考右侧 005，避开左侧字符）。",
+      "grading_rule_note": "必须保留两位前导零，精确匹配 005（不得简写为 5）。"
+    },
+    {
+      "question_id": "Q-EVAL-046",
+      "image_id": "IMG-PNL-02",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-02",
+      "review_status": "pending_review",
+      "reference_answer": "333.4 MW",
+      "acceptable_variants": [
+        "333.4 MW",
+        "333.4MW",
+        "三百三十三点四兆瓦"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "MW",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "模拟盘",
+        "右上方",
+        "MODULE OUTPUT",
+        "功率读数",
+        "单位"
+      ],
+      "evidence_region_note": "电气模拟盘右上方黑色大屏（左下 MODULE OUTPUT，右下 MW）红色七段数码管显示 333.4。",
+      "grading_rule_note": "精确匹配小数 333.4 与兆瓦单位 MW（严禁误作 kW 或 W）；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-047",
+      "image_id": "IMG-PNL-02",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-02",
+      "review_status": "pending_review",
+      "reference_answer": "2999 rpm",
+      "acceptable_variants": [
+        "2999 rpm",
+        "2999rpm",
+        "2999 r/min",
+        "两千九百九十九转每分钟"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "rpm",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "模拟盘",
+        "左侧",
+        "GT1",
+        "转速",
+        "转每分钟"
+      ],
+      "evidence_region_note": "模拟盘中上部左起第 2 列（ST 右侧）GT1 红色数码管转速表显示 2999，右侧印有 rpm（四列依次为 ST=2994, GT1=2999, GT2=2996, GT3=3000）。",
+      "grading_rule_note": "精确匹配 2999 与转速单位 rpm，不得与邻列 ST 2994 或 GT3 3000 混淆；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-048",
+      "image_id": "IMG-PNL-02",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-02",
+      "review_status": "pending_review",
+      "reference_answer": "绿灯",
+      "acceptable_variants": [
+        "绿灯",
+        "绿色",
+        "两颗绿灯",
+        "水平绿灯"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "右上方",
+        "紧左侧",
+        "左边",
+        "开关指示灯",
+        "红灯",
+        "绿灯"
+      ],
+      "evidence_region_note": "MODULE OUTPUT 功率大屏正左侧顶部 400kV 双母线模拟开关：左圆亮 2 颗水平绿灯，右圆亮 2 颗竖直红灯。",
+      "grading_rule_note": "精确匹配绿灯（绿色），不得与紧邻右侧圆形红灯混淆。"
+    },
+    {
+      "question_id": "Q-EVAL-049",
+      "image_id": "IMG-PNL-03",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-03",
+      "review_status": "pending_review",
+      "reference_answer": "SKAARHOJ",
+      "acceptable_variants": [
+        "SKAARHOJ",
+        "Skaarhoj"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "控制面板",
+        "左下角",
+        "品牌名称"
+      ],
+      "evidence_region_note": "蓝色阳极氧化铝面板最左下角白色清晰印刷品牌标识 SKAARHOJ。",
+      "grading_rule_note": "逐字母精确匹配 SKAARHOJ（含双 A 与末尾 J，不区分大小写）。"
+    },
+    {
+      "question_id": "Q-EVAL-050",
+      "image_id": "IMG-PNL-03",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-03",
+      "review_status": "pending_review",
+      "reference_answer": "Camera 3",
+      "acceptable_variants": [
+        "Camera 3",
+        "CAMERA 3"
+      ],
+      "answer_type": "short_text",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "下半区",
+        "最底下一排",
+        "左起第三个",
+        "绿灯",
+        "功能名称"
+      ],
+      "evidence_region_note": "下部 2x12 透明帽按键区第 2 行（整机第 4 行）左起第 3 列唯一亮绿灯按键，其正上方中部 OLED 屏下层清晰显示 Camera 3（上层为 Replay 3）。",
+      "grading_rule_note": "精确匹配 Camera 3（不得误取上层 Replay 3 或其他列编号）。"
+    },
+    {
+      "question_id": "Q-EVAL-051",
+      "image_id": "IMG-PNL-03",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-03",
+      "review_status": "pending_review",
+      "reference_answer": "没有",
+      "acceptable_variants": [
+        "没有",
+        "未点亮",
+        "全部熄灭",
+        "都没亮",
+        "否"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "左起第八列",
+        "下面三行",
+        "按键",
+        "有没有点亮"
+      ],
+      "evidence_region_note": "面板左起第 8 列（Camera 7 右侧紧邻列）第 2、3、4 行共 3 枚透明帽按键全部呈灰色熄灭状态（仅第 1 行 PIP 亮绿灯）。",
+      "grading_rule_note": "精确匹配否定状态“没有”（熄灭未亮）；重点考察列定位与否定词。"
+    },
+    {
+      "question_id": "Q-EVAL-052",
+      "image_id": "IMG-PNL-04",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-04",
+      "review_status": "pending_review",
+      "reference_answer": "-10",
+      "acceptable_variants": [
+        "-10",
+        "负十",
+        "10^-10 A"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": null,
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_sign": true
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "左侧",
+        "仪表盘",
+        "指针",
+        "刻度"
+      ],
+      "evidence_region_note": "面板中左侧蓝框 GENERAL ELECTRIC 大圆形指针表（刻度范围 -10 至 -4，单位 AMPERES POWERS OF TEN），指针精准指向最左下主刻度 -10。",
+      "grading_rule_note": "负号不可遗漏，精确匹配 -10（若答 10^-10 A 亦可视为等价，待团队确认）；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-053",
+      "image_id": "IMG-PNL-04",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-04",
+      "review_status": "pending_review",
+      "reference_answer": "RUN",
+      "acceptable_variants": [
+        "RUN",
+        "RUN 档"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "右侧",
+        "START-RUN",
+        "旋转开关",
+        "START",
+        "RUN"
+      ],
+      "evidence_region_note": "面板中右侧 START-RUN 铭牌下方蓝底手枪柄旋钮，上方圆头短鼻端竖直对准 12 点钟方向的 RUN 刻度与对准刻痕（START 在 10 点钟方向）。",
+      "grading_rule_note": "精确匹配 RUN 档位（不可因玻璃反光误评本图任何指示灯亮灭）。"
+    },
+    {
+      "question_id": "Q-EVAL-054",
+      "image_id": "IMG-PNL-04",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-04",
+      "review_status": "pending_review",
+      "reference_answer": "CHNL 7",
+      "acceptable_variants": [
+        "CHNL 7",
+        "CHNL7",
+        "7 通道"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "左侧",
+        "最右边",
+        "按钮",
+        "通道编号"
+      ],
+      "evidence_region_note": "蓝色方框大仪表正下方自左向右依次为 CHNL 5、CHNL 6、CHNL 7 三个金属按钮及黑底白字铭牌。",
+      "grading_rule_note": "精确匹配最右侧按钮通道编号 CHNL 7。"
+    },
+    {
+      "question_id": "Q-EVAL-055",
+      "image_id": "IMG-PNL-05",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-05",
+      "review_status": "pending_review",
+      "reference_answer": "没有",
+      "acceptable_variants": [
+        "没有",
+        "未亮",
+        "熄灭",
+        "没有亮",
+        "否"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "中右侧",
+        "GEN. 2",
+        "Breaker on",
+        "指示灯",
+        "有没有亮"
+      ],
+      "evidence_region_note": "中右侧 GEN. 2 柜体中部 DEIF Protection and Paralleling Unit 面板的 6 颗 LED：Alarm 红亮、Power 绿亮、Self check ok 绿亮，而中上 Breaker on 明显熄灭。",
+      "grading_rule_note": "精确匹配否定判断“没有”（熄灭）；自发光 LED 对比鲜明无反光干扰。"
+    },
+    {
+      "question_id": "Q-EVAL-056",
+      "image_id": "IMG-PNL-05",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-05",
+      "review_status": "pending_review",
+      "reference_answer": "1160",
+      "acceptable_variants": [
+        "1160",
+        "1160 Gen low-freq 1"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "GEN. 2",
+        "绿色液晶屏",
+        "故障报警代码"
+      ],
+      "evidence_region_note": "GEN. 2 控制器中央绿色背光 LCD 屏第 2 行清晰显示 1160 Gen low-freq 1（严禁考斜拍模糊的 GEN. 1 屏幕）。",
+      "grading_rule_note": "精确匹配四位故障码 1160（允许附带完整英文描述 Gen low-freq 1）；极佳 10KB 局部裁剪考题。"
+    },
+    {
+      "question_id": "Q-EVAL-057",
+      "image_id": "IMG-PNL-05",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-05",
+      "review_status": "pending_review",
+      "reference_answer": "AUTO",
+      "acceptable_variants": [
+        "AUTO",
+        "AUTO 档",
+        "自动档"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "GEN. 2",
+        "最左侧",
+        "AUTO",
+        "MAN",
+        "DELOAD",
+        "旋钮"
+      ],
+      "evidence_region_note": "GEN. 2 黑色控制器正下方左一黑色旋钮，白线清晰指向左侧的 AUTO 档。",
+      "grading_rule_note": "精确匹配 AUTO（自动档），不得误答 MAN 或 DELOAD。"
+    },
+    {
+      "question_id": "Q-EVAL-058",
+      "image_id": "IMG-PNL-06",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-06",
+      "review_status": "pending_review",
+      "reference_answer": "9004",
+      "acceptable_variants": [
+        "9004"
+      ],
+      "answer_type": "model_or_code",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "右侧",
+        "红色机身",
+        "机身编号"
+      ],
+      "evidence_region_note": "画面右侧红色钢结构侧壁上部清晰印有黑色大号数字 9004。",
+      "grading_rule_note": "逐位精确匹配四位编号 9004（含中间双零 00）。"
+    },
+    {
+      "question_id": "Q-EVAL-059",
+      "image_id": "IMG-PNL-06",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-06",
+      "review_status": "pending_review",
+      "reference_answer": "151 kW",
+      "acceptable_variants": [
+        "151 kW",
+        "151kW",
+        "一百五十一千瓦"
+      ],
+      "answer_type": "numeric_with_unit",
+      "expected_unit": "kW",
+      "numeric_tolerance": {
+        "abs": 0.0,
+        "rel": null,
+        "preserve_trailing_zero_in_tts": false
+      },
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "控制台",
+        "右侧",
+        "SANDVIK",
+        "铭牌",
+        "发动机功率",
+        "千瓦"
+      ],
+      "evidence_region_note": "深灰色控制台右侧斜面（内嵌仪表盘紧右侧）SANDVIK 金属铭牌上 ENGINE POWER 栏清晰标为 151 kW（避开受损的 SERIAL 栏）。",
+      "grading_rule_note": "精确匹配 151 与单位 kW（千瓦），重点验证微小铭牌 10KB 局部裁剪识别；容差口径暂定。"
+    },
+    {
+      "question_id": "Q-EVAL-060",
+      "image_id": "IMG-PNL-06",
+      "split": "eval_test",
+      "scene": "panel",
+      "scene_group_id": "SG-EVAL-PNL-06",
+      "review_status": "pending_review",
+      "reference_answer": "2",
+      "acceptable_variants": [
+        "2",
+        "2档",
+        "二档",
+        "数字 2"
+      ],
+      "answer_type": "state_boolean_or_enum",
+      "expected_unit": null,
+      "numeric_tolerance": null,
+      "abstention_expected": false,
+      "key_terms_for_cer": [
+        "仪表盘",
+        "最右边",
+        "S2",
+        "旋钮",
+        "指向"
+      ],
+      "evidence_region_note": "中央内嵌黑色仪表盘最底排 6 个旋钮中最右侧第 6 个大旋钮（左下印 S2，上方 1、右上 2），白色手柄清晰指向右上方的 2。",
+      "grading_rule_note": "精确匹配档位数字 2（区别于上方 1 及左侧多个指在 0 档的旋钮）。"
+    }
+  ]
+}

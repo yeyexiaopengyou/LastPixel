@@ -1,0 +1,157 @@
+﻿{
+    "generated_at_utc":  "2026-12-25T16:03:53.9271264Z",
+    "root":  "D:\\我的保存\\香江黑客松——正式项目",
+    "file_count":  25,
+    "files":  [
+                  {
+                      "path":  "datasets/audio_samples/audio_manifest.template.csv",
+                      "sha256":  "bf0377611bc8b5f90121d9dc71dab794bb99166a61dbb05c099aa4baf94b1b51",
+                      "bytes":  298,
+                      "mtime_utc":  "2026-12-25T15:37:04.9206474Z"
+                  },
+                  {
+                      "path":  "datasets/audio_samples/audio_manifest.template.json",
+                      "sha256":  "e03b3b65adefc9c4d179c62371541bcac828e8edc73ac8bb331f2be7be518c14",
+                      "bytes":  2624,
+                      "mtime_utc":  "2026-12-25T15:37:04.9196487Z"
+                  },
+                  {
+                      "path":  "datasets/audio_samples/README.md",
+                      "sha256":  "29c0c385711b225cc85df8d93b503f45d5c886a16326bac462ec4f7bc768f4af",
+                      "bytes":  4105,
+                      "mtime_utc":  "2026-12-25T15:37:04.9176481Z"
+                  },
+                  {
+                      "path":  "datasets/audio_samples/recording_checklist.md",
+                      "sha256":  "583fc60ad8f01131f0b5b9cfdc7e14878519b8a8c3f1663e21ebf2f5bee0a5e0",
+                      "bytes":  9413,
+                      "mtime_utc":  "2026-12-25T15:37:04.9216472Z"
+                  },
+                  {
+                      "path":  "datasets/audio_samples/speech_vendor_notes.md",
+                      "sha256":  "c7744d10717d269d6688f6b9f0125841edbf2c57e8d66574c8539d22845ae28b",
+                      "bytes":  6238,
+                      "mtime_utc":  "2026-12-25T15:37:04.9231515Z"
+                  },
+                  {
+                      "path":  "datasets/audio_samples/dev/human_recorded/.keep",
+                      "sha256":  "b16775c8da80b4802ada910d2a9b02cec38f35eab9650e5d25ff44c316c31764",
+                      "bytes":  114,
+                      "mtime_utc":  "2026-12-25T15:37:04.9268214Z"
+                  },
+                  {
+                      "path":  "datasets/audio_samples/dev/tts_synthetic_non_eval/.keep",
+                      "sha256":  "69975c85135584425d782dacd5b69805e428f33d17763c3f823c99d5e434a7a2",
+                      "bytes":  128,
+                      "mtime_utc":  "2026-12-25T15:37:04.9278268Z"
+                  },
+                  {
+                      "path":  "datasets/audio_samples/eval_test/human_recorded/.keep",
+                      "sha256":  "057d0c6560a35269a6dc83f4fee54158769c33b9a20ca4bca8de74dc9f46f59d",
+                      "bytes":  168,
+                      "mtime_utc":  "2026-12-25T15:37:04.9251562Z"
+                  },
+                  {
+                      "path":  "datasets/images/manifest.template.csv",
+                      "sha256":  "a00b4322be98a0df2521a97e3e449ad0902a9703071805b2066a3245293c00ee",
+                      "bytes":  184,
+                      "mtime_utc":  "2026-12-25T15:35:46.3250941Z"
+                  },
+                  {
+                      "path":  "datasets/images/manifest.template.json",
+                      "sha256":  "2fc7b6862daa780d68b09e3d55e7450b53ca04c2c5d8c0564c2a90d3dd571bf2",
+                      "bytes":  2677,
+                      "mtime_utc":  "2026-12-25T15:35:46.3240942Z"
+                  },
+                  {
+                      "path":  "datasets/images/questions.template.csv",
+                      "sha256":  "fe01bd39bc1357469e9a84179915638590c2e12141117fe3550fc4a886de7ea9",
+                      "bytes":  288,
+                      "mtime_utc":  "2026-12-25T15:35:46.3280941Z"
+                  },
+                  {
+                      "path":  "datasets/images/questions.template.json",
+                      "sha256":  "7a6b87fe46266347bb069c5445b1a53de2202cf69f125217d8bd24e68f8f6118",
+                      "bytes":  4158,
+                      "mtime_utc":  "2026-12-25T15:35:46.3270943Z"
+                  },
+                  {
+                      "path":  "datasets/images/README.md",
+                      "sha256":  "05937295a8425e11f85d624d228a32b4b854bce4ef0b06ef7bd7175316b8e63f",
+                      "bytes":  7239,
+                      "mtime_utc":  "2026-12-25T15:35:46.3230862Z"
+                  },
+                  {
+                      "path":  "datasets/images/dev/annotations_offline_only/.keep",
+                      "sha256":  "db1fa9ba6e9d3662b24033ea0fda7d1dfbebcbcdc5664d1c3dcaddf8de79f6b4",
+                      "bytes":  128,
+                      "mtime_utc":  "2026-12-25T15:35:46.3386913Z"
+                  },
+                  {
+                      "path":  "datasets/images/dev/prompts_inference_only/.keep",
+                      "sha256":  "2465adf1a2bc3fcd4b467b86c4bd7fc8e92c78c9d5950f68b0b39857a665520f",
+                      "bytes":  131,
+                      "mtime_utc":  "2026-12-25T15:35:46.3371199Z"
+                  },
+                  {
+                      "path":  "datasets/images/dev/raw_images_sender_only/.keep",
+                      "sha256":  "cd2b092bb47b463b62107e2872c0739e4e9e58ec26399bd4c75ee4715aa1ac39",
+                      "bytes":  141,
+                      "mtime_utc":  "2026-12-25T15:35:46.3351150Z"
+                  },
+                  {
+                      "path":  "datasets/images/eval_test/annotations_offline_only/.keep",
+                      "sha256":  "531dc6129e178f55f6f4d5e907fb978e813681be8c438eadc788c2a6aa6f6259",
+                      "bytes":  143,
+                      "mtime_utc":  "2026-12-25T15:35:46.3336090Z"
+                  },
+                  {
+                      "path":  "datasets/images/eval_test/prompts_inference_only/.keep",
+                      "sha256":  "fff825504bb6ac7b5e87d89755064b7f8a530e3b45f9f5c514ac390df83b132a",
+                      "bytes":  146,
+                      "mtime_utc":  "2026-12-25T15:35:46.3326003Z"
+                  },
+                  {
+                      "path":  "datasets/images/eval_test/raw_images_sender_only/.keep",
+                      "sha256":  "327b8eb87ac394358c9556a6151e6cf98e4ad516213cc5057883d9481336c14e",
+                      "bytes":  173,
+                      "mtime_utc":  "2026-12-25T15:35:46.3316073Z"
+                  },
+                  {
+                      "path":  "receiver/speech/adapters.py",
+                      "sha256":  "923fac2a5f4d40a7d7ca5c7bd081186783c7aab44d768f7a0ca7f8fae17a3a39",
+                      "bytes":  2607,
+                      "mtime_utc":  "2026-12-25T15:44:15.0634797Z"
+                  },
+                  {
+                      "path":  "receiver/speech/README.md",
+                      "sha256":  "9c392f5bcb38009093d6c95d4edcd87c0517242d2fab6cd119ec4336348c22f2",
+                      "bytes":  2804,
+                      "mtime_utc":  "2026-12-25T15:44:40.1146819Z"
+                  },
+                  {
+                      "path":  "receiver/speech/test_speech.py",
+                      "sha256":  "b04452603c5d39e5b18f8e6b05c7e1a614a23928e383ade930a31224721877d3",
+                      "bytes":  13963,
+                      "mtime_utc":  "2026-12-25T16:03:42.2024695Z"
+                  },
+                  {
+                      "path":  "receiver/speech/turns.py",
+                      "sha256":  "c4f90f806616db69cfb391b7ea0586d8730950855465999d2f696d05fb772469",
+                      "bytes":  7570,
+                      "mtime_utc":  "2026-12-25T15:44:15.0634797Z"
+                  },
+                  {
+                      "path":  "receiver/speech/wording.py",
+                      "sha256":  "f34bc2f88c9e08fbded42775490c85a183d87c13b7cef6b24b3e5dee82bec1a2",
+                      "bytes":  2703,
+                      "mtime_utc":  "2026-12-25T15:42:27.7105244Z"
+                  },
+                  {
+                      "path":  "receiver/speech/__init__.py",
+                      "sha256":  "531911f1c8c763207bc580643c619466030c4633daace50aaa081613ed4eef82",
+                      "bytes":  38,
+                      "mtime_utc":  "2026-12-25T15:42:27.7095240Z"
+                  }
+              ]
+}

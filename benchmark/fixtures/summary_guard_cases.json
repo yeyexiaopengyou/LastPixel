@@ -1,0 +1,4816 @@
+{
+  "synthetic_fixture": true,
+  "non_formal": true,
+  "notice": "summarize.py 回归反例夹具（#106 + #174；文件级 synthetic_fixture/non_formal=true）。内部 base rows 故意写成 formal-looking（non_formal=false / split=eval_test / included_in_formal_stats=true 等）来测试正式模式严格白名单；这些仍是夹具构造，不是实测，不得引用为成绩。 #271 追加：碰撞展示串 (A::B,Q)/(A,B::Q) 的预算二元组 key 回归。",
+  "defect_ref": "#106; #174; #271",
+  "base_formal_plan": {
+    "synthetic_fixture": false,
+    "non_formal": false,
+    "run_batch": "SYN-FIXTURE-GUARD-v1",
+    "data_version": "synthetic-fixture-guard-0.1",
+    "condition_id": "D-Voice",
+    "question_id": "Q-GUARD-01",
+    "input_mode": "voice",
+    "budget_bytes": 10240,
+    "included_in_evaluation": true,
+    "split": "eval_test",
+    "included_in_formal_stats": true,
+    "counts_as_formal": true,
+    "counts_in_formal_stats": true
+  },
+  "base_formal_looking_record": {
+    "synthetic_fixture": false,
+    "non_formal": false,
+    "run_batch": "SYN-FIXTURE-GUARD-v1",
+    "data_version": "synthetic-fixture-guard-0.1",
+    "condition_id": "D-Voice",
+    "question_id": "Q-GUARD-01",
+    "input_mode": "voice",
+    "split": "eval_test",
+    "attempt_no": 1,
+    "final_attempt": true,
+    "execution_mode": "live",
+    "record_kind": "live_measurement",
+    "is_synthetic": false,
+    "input_audio_source": "human_recorded",
+    "outcome": "correct",
+    "timings": {
+      "tts_request_to_first_valid_chunk_ms": 800,
+      "answer_complete_to_first_audible_ms": 1200,
+      "end_to_end_total_ms": 5000
+    },
+    "tts": {
+      "requested": true,
+      "first_valid_chunk_received": true
+    },
+    "ledger": {
+      "source": "gateway_ledger",
+      "image_charged_bytes": 2048,
+      "speech_charged_bytes": 1000
+    },
+    "interaction": {
+      "manual_edit": false,
+      "manual_confirm": false,
+      "manual_box_select": false,
+      "keyboard_typed": false,
+      "human_takeover": false,
+      "voice_only_clarification_events": 0,
+      "text_fallback": false,
+      "browser_tts_fallback": false
+    },
+    "included_in_formal_stats": true,
+    "counts_as_formal": true,
+    "counts_in_formal_stats": true
+  },
+  "cases": [
+    {
+      "case_id": "WF-POSITIVE-FORMAL-BASE",
+      "group": "formal_whitelist",
+      "covers": "正式白名单正控：显式 formal 字段齐备才计入",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "included": true,
+        "correct": 1
+      }
+    },
+    {
+      "case_id": "WF-POSITIVE-AUDIO-SOURCE-ALIAS",
+      "group": "formal_whitelist",
+      "covers": "P2 字段映射正控：只写 audio_source=human_recorded 可统一映射为 input_audio_source",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "audio_source": "human_recorded",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "included": true,
+        "correct": 1
+      }
+    },
+    {
+      "case_id": "WF-POSITIVE-BOTH-AUDIO-SOURCE-FIELDS-AGREE",
+      "group": "formal_whitelist",
+      "covers": "P2 字段映射正控：两字段同值不冲突",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "audio_source": "human_recorded",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "included": true,
+        "correct": 1
+      }
+    },
+    {
+      "case_id": "WF-POSITIVE-SPLIT-TEST",
+      "group": "formal_whitelist",
+      "covers": "正式集 test 写法同样接受",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "included": true,
+        "correct": 1
+      }
+    },
+    {
+      "case_id": "WF-NON-FORMAL-TRUE",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → non_formal_not_false",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": true,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "non_formal_not_false"
+      }
+    },
+    {
+      "case_id": "WF-NON-FORMAL-MISSING",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → non_formal_not_false",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "non_formal_not_false"
+      }
+    },
+    {
+      "case_id": "WF-NON-FORMAL-STRING-FALSE",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → non_formal_not_false",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": "false",
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "non_formal_not_false"
+      }
+    },
+    {
+      "case_id": "WF-SPLIT-DEV",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → split_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "dev",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "split_not_formal"
+      }
+    },
+    {
+      "case_id": "WF-SPLIT-MISSING",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → split_missing",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "split_missing"
+      }
+    },
+    {
+      "case_id": "WF-SYNTHETIC-FIXTURE-MISSING",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → synthetic_fixture_not_false",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "synthetic_fixture_not_false"
+      }
+    },
+    {
+      "case_id": "WF-IS-SYNTHETIC-MISSING",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → is_synthetic_not_false",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "is_synthetic_not_false"
+      }
+    },
+    {
+      "case_id": "WF-IS-SYNTHETIC-TRUE",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → synthetic_source",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": true,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "synthetic_source"
+      }
+    },
+    {
+      "case_id": "WF-IS-SYNTHETIC-STRING-FALSE",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → is_synthetic_not_false",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": "false",
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "is_synthetic_not_false"
+      }
+    },
+    {
+      "case_id": "WF-AUDIO-SOURCE-CONFLICT",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → audio_source_conflict",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "audio_source": "tts_synthetic",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "audio_source_conflict"
+      }
+    },
+    {
+      "case_id": "WF-AUDIO-SOURCE-ALIAS-SYNTHETIC",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → synthetic_source",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "audio_source": "tts_synthetic",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "synthetic_source"
+      }
+    },
+    {
+      "case_id": "WF-INPUT-AUDIO-SOURCE-MISSING",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → non_human_input_audio",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "non_human_input_audio"
+      }
+    },
+    {
+      "case_id": "WF-MOCK-EXECUTION",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → mock_execution",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "mock",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "mock_execution"
+      }
+    },
+    {
+      "case_id": "WF-NOT-LIVE-MEASUREMENT",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → not_live_measurement",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "synthetic_fixture",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "not_live_measurement"
+      }
+    },
+    {
+      "case_id": "WF-MARKED-NOT-FORMAL",
+      "group": "formal_whitelist",
+      "covers": "P1 正式白名单反例 → marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "counts_as_formal": false,
+          "included_in_formal_stats": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "marked_not_formal"
+      }
+    },
+    {
+      "case_id": "WF-SYNTHETIC-FIXTURE-TRUE-REJECTED-BATCH",
+      "group": "formal_whitelist_reject",
+      "covers": "P1 任一记录 synthetic_fixture=true 仍整批拒绝 exit2",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": true,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "input_problem": true
+      }
+    },
+    {
+      "case_id": "WF-PLAN-SPLIT-DEV",
+      "group": "formal_plan",
+      "covers": "P1 正式白名单：plan.split=dev 整题排除",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "dev",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_split_not_formal",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "WF-PLAN-SPLIT-MISSING",
+      "group": "formal_plan",
+      "covers": "P1 正式白名单：plan 缺 split 整题排除",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_split_missing",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "WF-PLAN-NON-FORMAL-TRUE",
+      "group": "formal_plan",
+      "covers": "P1 正式白名单：plan.non_formal=true 整题排除",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": true,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_non_formal_not_false",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "WF-PLAN-NON-FORMAL-MISSING",
+      "group": "formal_plan",
+      "covers": "P1 正式白名单：plan 缺 non_formal 整题排除",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_non_formal_not_false",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "WF-PLAN-SYNTHETIC-FIXTURE-MISSING",
+      "group": "formal_plan",
+      "covers": "P1 正式白名单：plan 缺 synthetic_fixture 整题排除",
+      "plan": [
+        {
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_synthetic_fixture_not_false",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "WF-PLAN-SYNTHETIC-FIXTURE-TRUE-REJECTED-BATCH",
+      "group": "formal_whitelist_reject",
+      "covers": "P1 任一 plan 行 synthetic_fixture=true 整批拒绝 exit2",
+      "plan": [
+        {
+          "synthetic_fixture": true,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "input_problem": true
+      }
+    },
+    {
+      "case_id": "LG-NO-FIRST-CHUNK-ZERO-MS",
+      "group": "latency",
+      "covers": "P1 无首包却填 0ms：首包状态 false → 三个耗时全部不计",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "wrong",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 0,
+            "answer_complete_to_first_audible_ms": 0,
+            "end_to_end_total_ms": 0
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": false
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "observed_n_all": 0,
+        "missing_reason": "no_first_chunk",
+        "no_first_chunk_n": 1,
+        "anomaly_code": "TIMING_IGNORED_NO_VALID_FIRST_CHUNK",
+        "timing_anomaly_count": 3
+      }
+    },
+    {
+      "case_id": "LG-FIRST-CHUNK-FLAG-MISSING-ZERO-MS",
+      "group": "latency",
+      "covers": "P1 首包标记缺失且填 0ms：不默认 true → 全部不计",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "wrong",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 0,
+            "answer_complete_to_first_audible_ms": 0,
+            "end_to_end_total_ms": 0
+          },
+          "tts": {
+            "requested": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "observed_n_all": 0,
+        "missing_reason": "first_chunk_state_missing",
+        "no_first_chunk_n": 0,
+        "anomaly_code": "TIMING_IGNORED_NO_VALID_FIRST_CHUNK",
+        "timing_anomaly_count": 3
+      }
+    },
+    {
+      "case_id": "LG-TTS-STATE-MISSING-ZERO-MS",
+      "group": "latency",
+      "covers": "P1 tts 整块缺失且填 0ms：不计有效耗时",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "wrong",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 0,
+            "answer_complete_to_first_audible_ms": 0,
+            "end_to_end_total_ms": 0
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "observed_n_all": 0,
+        "missing_reason": "tts_state_missing",
+        "no_first_chunk_n": 0,
+        "anomaly_code": "TIMING_IGNORED_NO_VALID_FIRST_CHUNK",
+        "timing_anomaly_count": 3
+      }
+    },
+    {
+      "case_id": "LG-TIMEOUT-ZERO-MS",
+      "group": "latency",
+      "covers": "P1 失败记录 timeout 填 0ms：即使首包标记 true 也不计有效耗时",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "timeout",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 0,
+            "answer_complete_to_first_audible_ms": 0,
+            "end_to_end_total_ms": 0
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "observed_n_all": 0,
+        "missing_reason": "terminal_timeout_no_latency",
+        "no_first_chunk_n": 0,
+        "anomaly_code": "TIMING_IGNORED_TERMINAL_FAILURE",
+        "timing_anomaly_count": 3
+      }
+    },
+    {
+      "case_id": "LG-POSITIVE-VALID-TIMINGS",
+      "group": "latency",
+      "covers": "正控：首包 true 且非 timeout 才计 800/1200/5000ms",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "observed": {
+          "ttfa_tts_request_to_first_valid_chunk": [
+            1,
+            800
+          ],
+          "ttfa_answer_complete_to_first_audible": [
+            1,
+            1200
+          ],
+          "end_to_end_total": [
+            1,
+            5000
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "LG-POSITIVE-ZERO-WITH-VALID-FIRST-CHUNK",
+      "group": "latency",
+      "covers": "边界正控：首包显式 true 时 0ms 才可作为观测值（不是无条件禁 0）",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 0,
+            "answer_complete_to_first_audible_ms": 0,
+            "end_to_end_total_ms": 0
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "observed": {
+          "ttfa_tts_request_to_first_valid_chunk": [
+            1,
+            0
+          ],
+          "ttfa_answer_complete_to_first_audible": [
+            1,
+            0
+          ],
+          "end_to_end_total": [
+            1,
+            0
+          ]
+        }
+      }
+    },
+    {
+      "case_id": "BG-UNSCORED-OVER-BUDGET",
+      "group": "budget",
+      "covers": "P1 无终态但账本实扣 10241B：独立于终态检出超预算",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": null,
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10241,
+            "speech_charged_bytes": 500
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "over_budget_n": 1,
+        "over_budget_task_ids": [
+          "D-Voice::Q-GUARD-01"
+        ],
+        "independent_over_budget_attempts_n": 1,
+        "independent_over_budget_task_ids": [
+          "D-Voice::Q-GUARD-01"
+        ],
+        "image_bytes_sum": null,
+        "image_bytes_observed_n": 0,
+        "image_missing_detail": {
+          "attempted_without_terminal_outcome": 1
+        },
+        "anomaly_codes_include": [
+          "MISSING_TERMINAL_OUTCOME",
+          "OVER_BUDGET_IMAGE_BYTES"
+        ]
+      }
+    },
+    {
+      "case_id": "BG-UNSCORED-EXACT-LIMIT-10240",
+      "group": "budget",
+      "covers": "边界正控：无终态但恰为 10240B 不报超预算",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": null,
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10240,
+            "speech_charged_bytes": 500
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "over_budget_n": 0,
+        "over_budget_task_ids": [],
+        "exactly_at_limit_n": 1,
+        "independent_over_budget_attempts_n": 0,
+        "image_bytes_sum": null,
+        "image_bytes_observed_n": 0
+      }
+    },
+    {
+      "case_id": "BG-NONFINAL-OVER-BUDGET",
+      "group": "budget",
+      "covers": "P1 被重试替代的非最终尝试实扣 10241B：主预算统计按最终尝试为 0，但独立审计必须检出",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": false,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "timeout",
+          "timings": {},
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": false
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10241,
+            "speech_charged_bytes": null
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        },
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 2,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10240,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "over_budget_n": 0,
+        "over_budget_task_ids": [],
+        "exactly_at_limit_n": 1,
+        "independent_over_budget_attempts_n": 1,
+        "independent_over_budget_task_ids": [
+          "D-Voice::Q-GUARD-01"
+        ],
+        "image_bytes_sum": 10240,
+        "image_bytes_observed_n": 1,
+        "anomaly_codes_include": [
+          "OVER_BUDGET_IMAGE_BYTES"
+        ]
+      }
+    },
+    {
+      "case_id": "BG-POSITIVE-BASE-NO-VIOLATION",
+      "group": "budget",
+      "covers": "正控：2048B 不超预算，无 OVER_BUDGET 异常",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "over_budget_n": 0,
+        "over_budget_task_ids": [],
+        "exactly_at_limit_n": 0,
+        "independent_over_budget_attempts_n": 0,
+        "image_bytes_sum": 2048,
+        "image_bytes_observed_n": 1,
+        "anomaly_codes_exclude": [
+          "OVER_BUDGET_IMAGE_BYTES"
+        ]
+      }
+    },
+    {
+      "case_id": "BG-OVER-CAP-WITH-INFLATED-PLAN-BUDGET",
+      "group": "budget",
+      "covers": "P1 预算硬上限：即使 plan.budget_bytes 被填成 999999，视觉实扣 10241B>10240B 仍必须检出（独立于终态）",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 999999,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": null,
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10241,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "over_budget_n": 1,
+        "over_budget_task_ids": [
+          "D-Voice::Q-GUARD-01"
+        ],
+        "independent_over_budget_attempts_n": 1,
+        "independent_over_budget_task_ids": [
+          "D-Voice::Q-GUARD-01"
+        ],
+        "image_bytes_sum": null,
+        "image_bytes_observed_n": 0,
+        "anomaly_codes_include": [
+          "MISSING_TERMINAL_OUTCOME",
+          "OVER_BUDGET_IMAGE_BYTES"
+        ]
+      }
+    },
+    {
+      "case_id": "WF174-REC-INCLUDED-FALSE",
+      "group": "formal_whitelist",
+      "covers": "P1 #174｜record.included_in_formal_stats=false → excluded_by_reason.marked_not_formal，不计分",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": false,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "marked_not_formal"
+      }
+    },
+    {
+      "case_id": "WF174-REC-INCLUDED-MISSING",
+      "group": "formal_whitelist",
+      "covers": "P1 #174｜record 缺 included_in_formal_stats（!=true）→ marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "marked_not_formal"
+      }
+    },
+    {
+      "case_id": "WF174-REC-INCLUDED-STRING-TRUE",
+      "group": "formal_whitelist",
+      "covers": "P1 #174｜record.included_in_formal_stats 字符串 \"true\" 冒充 → marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": "true",
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "marked_not_formal"
+      }
+    },
+    {
+      "case_id": "WF174-REC-INCLUDED-STRING-FALSE",
+      "group": "formal_whitelist",
+      "covers": "P1 #174｜record.included_in_formal_stats 字符串 \"false\" 冒充 → marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": "false",
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "marked_not_formal"
+      }
+    },
+    {
+      "case_id": "WF174-REC-COUNTS-AS-FORMAL-FALSE",
+      "group": "formal_whitelist",
+      "covers": "P1 #174｜record.counts_as_formal=false 与 included=true 冲突 → marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": false,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "marked_not_formal"
+      }
+    },
+    {
+      "case_id": "WF174-REC-COUNTS-AS-FORMAL-STRING-TRUE",
+      "group": "formal_whitelist",
+      "covers": "P1 #174｜record.counts_as_formal 字符串 \"true\" 伪布尔 → marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": "true",
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "marked_not_formal"
+      }
+    },
+    {
+      "case_id": "WF174-REC-COUNTS-IN-FORMAL-STATS-STRING-FALSE",
+      "group": "formal_whitelist",
+      "covers": "P1 #174｜record.counts_in_formal_stats 字符串 \"false\" 伪布尔 → marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": "false"
+        }
+      ],
+      "expect": {
+        "excluded_reason": "marked_not_formal"
+      }
+    },
+    {
+      "case_id": "WF174-REC-SYNTHETIC-AUDIO-STRING-TRUE",
+      "group": "formal_whitelist",
+      "covers": "P1 #174｜record.synthetic_audio 字符串 \"true\" 冒充合成标记 → synthetic_source 排除",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true,
+          "synthetic_audio": "true"
+        }
+      ],
+      "expect": {
+        "excluded_reason": "synthetic_source"
+      }
+    },
+    {
+      "case_id": "WF174-REC-INPUT-MODE-CONFLICT",
+      "group": "formal_whitelist",
+      "covers": "P1 #174｜plan.input_mode=voice 但 record.input_mode=text → excluded_by_reason.input_mode_conflict，不再只记异常仍计分",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "text",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "input_mode_conflict"
+      }
+    },
+    {
+      "case_id": "WF174-REC-INPUT-MODE-MISSING",
+      "group": "formal_whitelist",
+      "covers": "P1 #174｜record 缺 input_mode（与 plan 不一致）→ input_mode_conflict 排除",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "excluded_reason": "input_mode_conflict"
+      }
+    },
+    {
+      "case_id": "WF174-PLAN-INCLUDED-FALSE",
+      "group": "formal_plan",
+      "covers": "P1 #174｜plan.included_in_formal_stats=false → 整题排除 plan_marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": false,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_marked_not_formal",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "WF174-PLAN-INCLUDED-MISSING",
+      "group": "formal_plan",
+      "covers": "P1 #174｜plan 缺 included_in_formal_stats（!=true）→ plan_marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_marked_not_formal",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "WF174-PLAN-INCLUDED-STRING-TRUE",
+      "group": "formal_plan",
+      "covers": "P1 #174｜plan.included_in_formal_stats 字符串 \"true\" 冒充 → plan_marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": "true",
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_marked_not_formal",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "WF174-PLAN-COUNTS-AS-FORMAL-FALSE",
+      "group": "formal_plan",
+      "covers": "P1 #174｜plan.counts_as_formal=false 与 included=true 冲突 → plan_marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": false,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_marked_not_formal",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "WF174-PLAN-COUNTS-IN-FORMAL-STATS-STRING-TRUE",
+      "group": "formal_plan",
+      "covers": "P1 #174｜plan.counts_in_formal_stats 字符串 \"true\" 伪布尔 → plan_marked_not_formal",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": "true"
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_marked_not_formal",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "WF174-PLAN-IS-SYNTHETIC-STRING-TRUE",
+      "group": "formal_plan",
+      "covers": "P1 #174｜plan.is_synthetic 字符串 \"true\" 冒充合成标记 → plan_invalid_boolean 排除",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true,
+          "is_synthetic": "true"
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_invalid_boolean",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "WF174-PLAN-SYNTHETIC-AUDIO-STRING-TRUE",
+      "group": "formal_plan",
+      "covers": "P1 #174｜plan.synthetic_audio 字符串 \"true\" 冒充合成标记 → plan_invalid_boolean 排除",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true,
+          "synthetic_audio": "true"
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "D-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 2048,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "plan_excluded_reason": "plan_invalid_boolean",
+        "planned": 0,
+        "records_for_excluded_plan_tasks": 1
+      }
+    },
+    {
+      "case_id": "BG174-AB-BOTH-OVER-BUDGET-10241",
+      "group": "budget",
+      "covers": "P1 #174｜同一道题 Q-GUARD-01 在 A、B 两条件均实扣 10241B：超预算=2（不是 1），合规=0（不是 1），审计=2",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        },
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "B-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10241,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        },
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "B-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10241,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "over_budget_n": 2,
+        "over_budget_task_ids": [
+          "A-Voice::Q-GUARD-01",
+          "B-Voice::Q-GUARD-01"
+        ],
+        "exactly_at_limit_n": 0,
+        "exactly_at_limit_task_ids": [],
+        "at_or_below_limit_n": 0,
+        "independent_over_budget_attempts_n": 2,
+        "independent_over_budget_task_ids": [
+          "A-Voice::Q-GUARD-01",
+          "B-Voice::Q-GUARD-01"
+        ],
+        "image_bytes_sum": 20482,
+        "image_bytes_observed_n": 2,
+        "anomaly_codes_include": [
+          "OVER_BUDGET_IMAGE_BYTES"
+        ]
+      }
+    },
+    {
+      "case_id": "BG174-AB-ONE-OVER-ONE-AT-LIMIT",
+      "group": "budget",
+      "covers": "P1 #174｜A 条件 10241B 超预算、B 条件 10240B 恰好触限：超预算=1、恰好触限=1、合规=1，任务 id 带 condition",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        },
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "B-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10241,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        },
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "B-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10240,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "over_budget_n": 1,
+        "over_budget_task_ids": [
+          "A-Voice::Q-GUARD-01"
+        ],
+        "exactly_at_limit_n": 1,
+        "exactly_at_limit_task_ids": [
+          "B-Voice::Q-GUARD-01"
+        ],
+        "at_or_below_limit_n": 1,
+        "independent_over_budget_attempts_n": 1,
+        "independent_over_budget_task_ids": [
+          "A-Voice::Q-GUARD-01"
+        ],
+        "image_bytes_sum": 20481,
+        "image_bytes_observed_n": 2,
+        "anomaly_codes_include": [
+          "OVER_BUDGET_IMAGE_BYTES"
+        ]
+      }
+    },
+    {
+      "case_id": "BG174-AB-BOTH-EXACTLY-AT-LIMIT-10240",
+      "group": "budget",
+      "covers": "P1 #174｜A、B 两条件均实扣 10240B：恰好触限=2、合规=2（按 (condition_id, question_id) 计数，不按 question_id 去重）",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        },
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "B-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10240,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        },
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "B-Voice",
+          "question_id": "Q-GUARD-01",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10240,
+            "speech_charged_bytes": 1000
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "over_budget_n": 0,
+        "over_budget_task_ids": [],
+        "exactly_at_limit_n": 2,
+        "exactly_at_limit_task_ids": [
+          "A-Voice::Q-GUARD-01",
+          "B-Voice::Q-GUARD-01"
+        ],
+        "at_or_below_limit_n": 2,
+        "independent_over_budget_attempts_n": 0,
+        "independent_over_budget_task_ids": [],
+        "image_bytes_sum": 20480,
+        "image_bytes_observed_n": 2,
+        "anomaly_codes_exclude": [
+          "OVER_BUDGET_IMAGE_BYTES"
+        ]
+      }
+    },
+    {
+      "case_id": "BG271-DELIMITER-COLLISION-BOTH-OVER-BUDGET",
+      "group": "budget",
+      "covers": "P1 #271｜(A::B,Q) 与 (A,B::Q) 拼接展示串相同；两者都实扣 10241B 时仍必须按二元组 key 计超预算 2、合规 0",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A::B",
+          "question_id": "Q",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        },
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A",
+          "question_id": "B::Q",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A::B",
+          "question_id": "Q",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10241,
+            "speech_charged_bytes": 0
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        },
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A",
+          "question_id": "B::Q",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10241,
+            "speech_charged_bytes": 0
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "over_budget_n": 2,
+        "over_budget_task_ids": [
+          "A::B::Q",
+          "A::B::Q"
+        ],
+        "over_budget_task_keys": [
+          [
+            "A::B",
+            "Q"
+          ],
+          [
+            "A",
+            "B::Q"
+          ]
+        ],
+        "exactly_at_limit_n": 0,
+        "exactly_at_limit_task_ids": [],
+        "at_or_below_limit_n": 0,
+        "observed_image_tasks": 2,
+        "independent_over_budget_attempts_n": 2,
+        "independent_over_budget_task_ids": [
+          "A::B::Q",
+          "A::B::Q"
+        ],
+        "independent_over_budget_task_keys": [
+          [
+            "A",
+            "B::Q"
+          ],
+          [
+            "A::B",
+            "Q"
+          ]
+        ],
+        "image_bytes_sum": 20482,
+        "image_bytes_observed_n": 2,
+        "anomaly_codes_include": [
+          "OVER_BUDGET_IMAGE_BYTES"
+        ]
+      }
+    },
+    {
+      "case_id": "BG271-DELIMITER-COLLISION-BOTH-AT-LIMIT",
+      "group": "budget",
+      "covers": "P1 #271｜同样发生展示串碰撞，但两者均实扣 10240B：恰好触限 2、合规 2，不能因字符串相同去重",
+      "plan": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A::B",
+          "question_id": "Q",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        },
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A",
+          "question_id": "B::Q",
+          "input_mode": "voice",
+          "budget_bytes": 10240,
+          "included_in_evaluation": true,
+          "split": "eval_test",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "records": [
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A::B",
+          "question_id": "Q",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10240,
+            "speech_charged_bytes": 0
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        },
+        {
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "run_batch": "SYN-FIXTURE-GUARD-v1",
+          "data_version": "synthetic-fixture-guard-0.1",
+          "condition_id": "A",
+          "question_id": "B::Q",
+          "input_mode": "voice",
+          "split": "eval_test",
+          "attempt_no": 1,
+          "final_attempt": true,
+          "execution_mode": "live",
+          "record_kind": "live_measurement",
+          "is_synthetic": false,
+          "input_audio_source": "human_recorded",
+          "outcome": "correct",
+          "timings": {
+            "tts_request_to_first_valid_chunk_ms": 800,
+            "answer_complete_to_first_audible_ms": 1200,
+            "end_to_end_total_ms": 5000
+          },
+          "tts": {
+            "requested": true,
+            "first_valid_chunk_received": true
+          },
+          "ledger": {
+            "source": "gateway_ledger",
+            "image_charged_bytes": 10240,
+            "speech_charged_bytes": 0
+          },
+          "interaction": {
+            "manual_edit": false,
+            "manual_confirm": false,
+            "manual_box_select": false,
+            "keyboard_typed": false,
+            "human_takeover": false,
+            "voice_only_clarification_events": 0,
+            "text_fallback": false,
+            "browser_tts_fallback": false
+          },
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect": {
+        "over_budget_n": 0,
+        "over_budget_task_ids": [],
+        "over_budget_task_keys": [],
+        "exactly_at_limit_n": 2,
+        "exactly_at_limit_task_ids": [
+          "A::B::Q",
+          "A::B::Q"
+        ],
+        "exactly_at_limit_task_keys": [
+          [
+            "A::B",
+            "Q"
+          ],
+          [
+            "A",
+            "B::Q"
+          ]
+        ],
+        "at_or_below_limit_n": 2,
+        "observed_image_tasks": 2,
+        "independent_over_budget_attempts_n": 0,
+        "independent_over_budget_task_ids": [],
+        "independent_over_budget_task_keys": [],
+        "image_bytes_sum": 20480,
+        "image_bytes_observed_n": 2,
+        "anomaly_codes_exclude": [
+          "OVER_BUDGET_IMAGE_BYTES"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0.0-draft",
+  "dataset_name": "LastPixel-Questions-And-Annotations",
+  "template_status": "blank_template_only_no_real_data",
+  "notes": "空白题目与离线评分标注模板。正式测试集（eval_test）目标 60 题（对应 20 图），调试集（dev）另计。导出推理输入时必须仅保留 inference_safe_fields 并写入 prompts_inference_only/；含参考答案与容差的字段仅存 annotations_offline_only/，严禁接收端读取。",
+  "summary": {
+    "eval_test_target_questions": 60,
+    "eval_test_real_covered": 0,
+    "eval_test_verified": 0,
+    "eval_test_pending_review": 0,
+    "eval_test_pending_record": 0,
+    "dev_real_covered": 0,
+    "human_recorded_audio_covered": 0,
+    "tts_synthetic_audio_count": 0,
+    "real_covered_total": 0
+  },
+  "physical_isolation_policy": {
+    "inference_safe_fields": [
+      "question_id",
+      "image_id",
+      "split",
+      "scene",
+      "scene_group_id",
+      "turn_order",
+      "depends_on_question_id",
+      "prompt_text",
+      "audio_id",
+      "audio_source",
+      "review_status"
+    ],
+    "offline_grading_only_fields": [
+      "reference_answer",
+      "acceptable_variants",
+      "answer_type",
+      "expected_unit",
+      "numeric_tolerance",
+      "abstention_expected",
+      "key_terms_for_cer",
+      "evidence_region_note",
+      "grading_rule_note"
+    ],
+    "receiver_access_to_offline_fields_forbidden": true,
+    "tts_synthetic_excluded_from_official_metrics": true
+  },
+  "allowed_enums": {
+    "split": [
+      "eval_test",
+      "dev"
+    ],
+    "scene": [
+      "lab",
+      "nameplate",
+      "panel"
+    ],
+    "answer_type": [
+      "numeric_with_unit",
+      "model_or_code",
+      "state_boolean_or_enum",
+      "short_text",
+      "abstain"
+    ],
+    "audio_source": [
+      "human_recorded",
+      "tts_synthetic",
+      "none_yet"
+    ],
+    "review_status": [
+      "pending_record",
+      "pending_review",
+      "verified"
+    ]
+  },
+  "item_schema": {
+    "question_id": "无语义编号，如 Q-EVAL-001（正式）或 Q-DEV-001（调试）",
+    "image_id": "对应图片无语义 ID，如 IMG-LAB-01",
+    "split": "eval_test | dev（必须与对应 image_id 的 split 一致）",
+    "scene": "lab | nameplate | panel",
+    "scene_group_id": "同源场景组 ID（必须与对应 image_id 一致，防跨集泄漏）",
+    "turn_order": "整数 1/2/3（单轮填 1；用于多轮缓存/追问实验 RQ5 时标记轮次）",
+    "depends_on_question_id": "前置题号或 null（多轮追问时填写，便于保持同组不拆分）",
+    "prompt_text": "标准中文提问文本（供文本评测及真人照读录音使用）",
+    "audio_id": "对应录音无语义 ID，如 AUD-EVAL-001（未录填 null）",
+    "audio_source": "human_recorded | tts_synthetic | none_yet（tts_synthetic 严禁进正式统计）",
+    "review_status": "pending_record | pending_review | verified",
+    "reference_answer": "【仅离线评分】标准参考答案（含符号、小数尾零与单位，如适用）",
+    "acceptable_variants": "【仅离线评分】字符串数组，允许的等价表述或换算写法（待团队确认口径）",
+    "answer_type": "【仅离线评分】numeric_with_unit | model_or_code | state_boolean_or_enum | short_text | abstain",
+    "expected_unit": "【仅离线评分】标准单位（如 V、mV、A、mA、W 等，无单位填 null）",
+    "numeric_tolerance": "【仅离线评分】数值容差规则对象或 null（如 {\"abs\": 0.01, \"rel\": null, \"preserve_trailing_zero_in_tts\": true}，口径暂定待团队确认）",
+    "abstention_expected": "【仅离线评分】布尔值：该题是否预期在证据不足时拒答",
+    "key_terms_for_cer": "【仅离线评分】字符串数组，用于计算术语 CER 的预标术语范围（如方位词、设备名、单位）",
+    "evidence_region_note": "【仅离线评分】人工复核时的目标区域文字描述（严禁传入推理端或硬编码坐标）",
+    "grading_rule_note": "【仅离线评分】评分补充说明与复核记录（口径暂定项须显式注明）"
+  },
+  "items": []
+}

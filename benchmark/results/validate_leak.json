@@ -1,0 +1,633 @@
+{
+  "report_schema": "lastpixel.benchmark.data_validation.v0.1",
+  "generated_by": "benchmark/validate_data.py",
+  "checked_at_utc": "2026-12-27T13:35:12Z",
+  "synthetic_fixture": true,
+  "non_formal": true,
+  "notice": "输入带 synthetic_fixture 标记：本报告仅证明夹具上的校验逻辑，不是正式数据验收结论，也不是实验统计。",
+  "metric_status": "暂定，待团队确认",
+  "ok": false,
+  "error_count": 27,
+  "warning_count": 1,
+  "errors": [
+    {
+      "code": "E_SYNTHETIC_IN_FORMAL",
+      "where": "audio[7](IMG-LEAK-04)",
+      "detail": "合成来源 ['is_synthetic=true', 'source=tts_synthetic'] 出现在 split='test' 或自标正式统计；正式测试集/正式统计只能用真人来源；合成只可留在 dev 调试或夹具并显式排除"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "images[1](IMG-LEAK-01)",
+      "detail": "images.filename 文件名不在无语义编号白名单内: 'IMG-LEAK-01.jpg'；只允许 (?:DEV-)?IMG-(?:LAB|PLT|PNL)-[0-9]{2,4} + ['.jpg', '.jpeg', '.png', '.webp', '.bmp']（如 IMG-LAB-01.jpg / DEV-IMG-LAB-01.jpg）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "images[2](IMG-LEAK-02)",
+      "detail": "images.filename 文件名不在无语义编号白名单内: 'IMG-LEAK-02.jpg'；只允许 (?:DEV-)?IMG-(?:LAB|PLT|PNL)-[0-9]{2,4} + ['.jpg', '.jpeg', '.png', '.webp', '.bmp']（如 IMG-LAB-01.jpg / DEV-IMG-LAB-01.jpg）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_SENSITIVE_TOKEN",
+      "where": "images[3](IMG-LEAK-03)",
+      "detail": "filename 含敏感词 ['12.36']: 'IMG-LEAK-03-12.36V.jpg'；请改用无语义编号（如 IMG-LAB-01.jpg）"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "images[3](IMG-LEAK-03)",
+      "detail": "images.filename 文件名不在无语义编号白名单内: 'IMG-LEAK-03-12.36V.jpg'；只允许 (?:DEV-)?IMG-(?:LAB|PLT|PNL)-[0-9]{2,4} + ['.jpg', '.jpeg', '.png', '.webp', '.bmp']（如 IMG-LAB-01.jpg / DEV-IMG-LAB-01.jpg）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "images[4](IMG-LEAK-04)",
+      "detail": "images.filename 文件名不在无语义编号白名单内: 'IMG-LEAK-04.jpg'；只允许 (?:DEV-)?IMG-(?:LAB|PLT|PNL)-[0-9]{2,4} + ['.jpg', '.jpeg', '.png', '.webp', '.bmp']（如 IMG-LAB-01.jpg / DEV-IMG-LAB-01.jpg）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "images[5](IMG-LEAK-05)",
+      "detail": "images.filename 文件名不在无语义编号白名单内: 'IMG-LEAK-05.jpg'；只允许 (?:DEV-)?IMG-(?:LAB|PLT|PNL)-[0-9]{2,4} + ['.jpg', '.jpeg', '.png', '.webp', '.bmp']（如 IMG-LAB-01.jpg / DEV-IMG-LAB-01.jpg）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_SENSITIVE_TOKEN",
+      "where": "images[6](IMG-LEAK-06)",
+      "detail": "filename 含敏感词 ['stm32', 'stm32f103']: 'IMG-LEAK-06-STM32F103.jpg'；请改用无语义编号（如 IMG-LAB-01.jpg）"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "images[6](IMG-LEAK-06)",
+      "detail": "images.filename 文件名不在无语义编号白名单内: 'IMG-LEAK-06-STM32F103.jpg'；只允许 (?:DEV-)?IMG-(?:LAB|PLT|PNL)-[0-9]{2,4} + ['.jpg', '.jpeg', '.png', '.webp', '.bmp']（如 IMG-LAB-01.jpg / DEV-IMG-LAB-01.jpg）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "audio[1](IMG-LEAK-01)",
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-01-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "audio[2](IMG-LEAK-02)",
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-02-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_SENSITIVE_TOKEN",
+      "where": "audio[3](IMG-LEAK-03)",
+      "detail": "filename 含敏感词 ['left']: 'AUD-LEAK-03-01-left.wav'；请改用无语义编号（如 IMG-LAB-01.jpg）"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "audio[3](IMG-LEAK-03)",
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-03-01-left.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "audio[4](IMG-LEAK-04)",
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-04-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_SENSITIVE_TOKEN",
+      "where": "audio[5](IMG-LEAK-05)",
+      "detail": "filename 含敏感词 ['答案']: 'AUD-LEAK-05-01-答案.wav'；请改用无语义编号（如 IMG-LAB-01.jpg）"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "audio[5](IMG-LEAK-05)",
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-05-01-答案.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "audio[6](IMG-LEAK-06)",
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-06-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_FILENAME_NOT_ALLOWLISTED",
+      "where": "audio[7](IMG-LEAK-04)",
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-07-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+    },
+    {
+      "code": "E_GROUP_OVERLAP",
+      "where": "source_group_id=SG-LEAK-01",
+      "detail": "同源场景组同时出现在 dev 与 test: ['dev', 'test']；同图裁剪/近重复图/关联题不得跨集"
+    },
+    {
+      "code": "E_QUESTION_SPLIT_MISMATCH",
+      "where": "questions[2](IMG-LEAK-02)",
+      "detail": "question.split='dev' 与 image(IMG-LEAK-02).split='test' 不一致"
+    },
+    {
+      "code": "E_AUDIO_SPLIT_MISMATCH",
+      "where": "questions[2](IMG-LEAK-02)",
+      "detail": "question.split='dev' 与其 audio(AUD-LEAK-02-01).split='test' 不一致"
+    },
+    {
+      "code": "E_AUDIO_SPLIT_MISMATCH",
+      "where": "questions[8](IMG-LEAK-04)",
+      "detail": "question.split='test' 与其 audio(AUD-LEAK-03-01).split='dev' 不一致"
+    },
+    {
+      "code": "E_AUDIO_QUESTION_MISMATCH",
+      "where": "questions[8](IMG-LEAK-04)",
+      "detail": "question(Q-LEAK-04-02).audio_id='AUD-LEAK-03-01'，但 audio(AUD-LEAK-03-01).question_id='Q-LEAK-03-01'（录音挂错题）"
+    },
+    {
+      "code": "E_AUDIO_IMAGE_MISMATCH",
+      "where": "questions[8](IMG-LEAK-04)",
+      "detail": "question(Q-LEAK-04-02).image_id='IMG-LEAK-04'，但 audio(AUD-LEAK-03-01).image_id='IMG-LEAK-03'"
+    },
+    {
+      "code": "E_UNKNOWN_IMAGE",
+      "where": "questions[9](IMG-NOT-EXIST)",
+      "detail": "question 引用了不存在的 image_id: IMG-NOT-EXIST"
+    },
+    {
+      "code": "E_AUDIO_SHARED_CROSS_SPLIT",
+      "where": "audio_id=AUD-LEAK-03-01",
+      "detail": "同一 audio_id 被 dev 与 test 题目共用（使用题: ['Q-LEAK-03-01', 'Q-LEAK-04-02']）"
+    },
+    {
+      "code": "E_AUDIO_SHARED_BY_MULTIPLE_QUESTIONS",
+      "where": "audio_id=AUD-LEAK-03-01",
+      "detail": "同一 audio_id 被多道题共用（1:1 禁止；使用题: ['Q-LEAK-03-01', 'Q-LEAK-04-02']）"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "W_QUESTION_WITHOUT_AUDIO",
+      "where": "questions[9](IMG-NOT-EXIST)",
+      "detail": "dev/test 题目尚未挂 audio_id（可能待录）"
+    }
+  ],
+  "checks": {
+    "input_structure_valid": {
+      "ok": true,
+      "violations": 0,
+      "codes": [
+        "E_MISSING_FIELD",
+        "E_INVALID_SPLIT",
+        "E_DUPLICATE_IMAGE_ID",
+        "E_DUPLICATE_QUESTION_ID",
+        "E_DUPLICATE_AUDIO_ID",
+        "E_BAD_ROW",
+        "E_INVALID_BOOLEAN"
+      ]
+    },
+    "referential_integrity": {
+      "ok": false,
+      "violations": 1,
+      "codes": [
+        "E_UNKNOWN_IMAGE",
+        "E_UNKNOWN_AUDIO"
+      ]
+    },
+    "dev_test_source_group_disjoint": {
+      "ok": false,
+      "violations": 1,
+      "codes": [
+        "E_GROUP_OVERLAP"
+      ]
+    },
+    "dev_test_image_id_disjoint": {
+      "ok": true,
+      "violations": 0,
+      "codes": [
+        "E_IMAGE_ID_CROSS_SPLIT"
+      ]
+    },
+    "question_image_split_aligned": {
+      "ok": false,
+      "violations": 1,
+      "codes": [
+        "E_QUESTION_SPLIT_MISMATCH",
+        "E_QUESTION_GROUP_MISMATCH"
+      ]
+    },
+    "audio_question_split_aligned": {
+      "ok": false,
+      "violations": 2,
+      "codes": [
+        "E_AUDIO_SPLIT_MISMATCH"
+      ]
+    },
+    "audio_not_shared_across_splits": {
+      "ok": false,
+      "violations": 1,
+      "codes": [
+        "E_AUDIO_SHARED_CROSS_SPLIT"
+      ]
+    },
+    "question_audio_one_to_one": {
+      "ok": false,
+      "violations": 3,
+      "codes": [
+        "E_AUDIO_QUESTION_MISSING",
+        "E_AUDIO_QUESTION_MISMATCH",
+        "E_AUDIO_IMAGE_MISMATCH",
+        "E_AUDIO_GROUP_MISMATCH",
+        "E_AUDIO_UNREFERENCED",
+        "E_AUDIO_SHARED_BY_MULTIPLE_QUESTIONS",
+        "E_QUESTION_SHARED_BY_MULTIPLE_AUDIO",
+        "E_AUDIO_SOURCE_CONFLICT"
+      ]
+    },
+    "audio_path_split_aligned": {
+      "ok": true,
+      "violations": 0,
+      "codes": [
+        "E_AUDIO_PATH_SPLIT_MISMATCH",
+        "E_AUDIO_PATH_SOURCE_MISMATCH"
+      ]
+    },
+    "audio_path_layout_allowed": {
+      "ok": true,
+      "violations": 0,
+      "codes": [
+        "E_AUDIO_PATH_NOT_ALLOWED"
+      ]
+    },
+    "image_path_layout_allowed": {
+      "ok": true,
+      "violations": 0,
+      "codes": [
+        "E_IMAGE_PATH_NOT_ALLOWED"
+      ]
+    },
+    "audio_files_unique": {
+      "ok": true,
+      "violations": 0,
+      "codes": [
+        "E_AUDIO_FILE_DUPLICATE",
+        "E_AUDIO_CONTENT_DUPLICATE",
+        "E_AUDIO_SHA256_INVALID",
+        "E_AUDIO_SHA256_MISMATCH"
+      ]
+    },
+    "dev_test_image_sha256_disjoint": {
+      "ok": true,
+      "violations": 0,
+      "codes": [
+        "E_IMAGE_SHA256_INVALID",
+        "E_IMAGE_SHA256_CROSS_SPLIT"
+      ]
+    },
+    "filenames_safe_and_nonsemantic": {
+      "ok": false,
+      "violations": 17,
+      "codes": [
+        "E_FILENAME_UNSAFE_PATH",
+        "E_FILENAME_SENSITIVE_TOKEN",
+        "E_FILENAME_NOT_ALLOWLISTED",
+        "E_FILENAME_ALIAS_CONFLICT",
+        "E_FILENAME_ALIAS_INVALID_TYPE"
+      ]
+    },
+    "synthetic_not_in_formal": {
+      "ok": false,
+      "violations": 1,
+      "codes": [
+        "E_SYNTHETIC_IN_FORMAL"
+      ]
+    },
+    "formal_marker_consistent": {
+      "ok": true,
+      "violations": 0,
+      "codes": [
+        "E_FORMAL_MARKER_CONFLICT"
+      ]
+    },
+    "fixture_not_marked_formal": {
+      "ok": true,
+      "violations": 0,
+      "codes": [
+        "E_FIXTURE_MARKED_FORMAL"
+      ]
+    }
+  },
+  "stats": {
+    "images_total": 6,
+    "questions_total": 9,
+    "audio_total": 7,
+    "images_structurally_valid": 6,
+    "questions_structurally_valid": 9,
+    "splits": {
+      "images": {
+        "dev": 2,
+        "test": 3,
+        "debug": 1
+      },
+      "questions": {
+        "dev": 4,
+        "test": 4,
+        "debug": 1
+      },
+      "audio": {
+        "dev": 2,
+        "test": 4,
+        "debug": 1
+      }
+    },
+    "source_groups": {
+      "dev": [
+        "SG-LEAK-01",
+        "SG-LEAK-03"
+      ],
+      "test": [
+        "SG-LEAK-01",
+        "SG-LEAK-02",
+        "SG-LEAK-04"
+      ],
+      "dev_test_intersection": [
+        "SG-LEAK-01"
+      ]
+    },
+    "filenames_checked": 13,
+    "filename_sensitive_hits": [
+      {
+        "where": "images[3](IMG-LEAK-03)",
+        "field": "filename",
+        "filename": "IMG-LEAK-03-12.36V.jpg",
+        "hits": [
+          "12.36"
+        ]
+      },
+      {
+        "where": "images[6](IMG-LEAK-06)",
+        "field": "filename",
+        "filename": "IMG-LEAK-06-STM32F103.jpg",
+        "hits": [
+          "stm32",
+          "stm32f103"
+        ]
+      },
+      {
+        "where": "audio[3](IMG-LEAK-03)",
+        "field": "filename",
+        "filename": "AUD-LEAK-03-01-left.wav",
+        "hits": [
+          "left"
+        ]
+      },
+      {
+        "where": "audio[5](IMG-LEAK-05)",
+        "field": "filename",
+        "filename": "AUD-LEAK-05-01-答案.wav",
+        "hits": [
+          "答案"
+        ]
+      }
+    ],
+    "filename_not_allowlisted_hits": [
+      {
+        "where": "images[1](IMG-LEAK-01)",
+        "field": "filename",
+        "filename": "IMG-LEAK-01.jpg",
+        "role": "images"
+      },
+      {
+        "where": "images[2](IMG-LEAK-02)",
+        "field": "filename",
+        "filename": "IMG-LEAK-02.jpg",
+        "role": "images"
+      },
+      {
+        "where": "images[3](IMG-LEAK-03)",
+        "field": "filename",
+        "filename": "IMG-LEAK-03-12.36V.jpg",
+        "role": "images"
+      },
+      {
+        "where": "images[4](IMG-LEAK-04)",
+        "field": "filename",
+        "filename": "IMG-LEAK-04.jpg",
+        "role": "images"
+      },
+      {
+        "where": "images[5](IMG-LEAK-05)",
+        "field": "filename",
+        "filename": "IMG-LEAK-05.jpg",
+        "role": "images"
+      },
+      {
+        "where": "images[6](IMG-LEAK-06)",
+        "field": "filename",
+        "filename": "IMG-LEAK-06-STM32F103.jpg",
+        "role": "images"
+      },
+      {
+        "where": "audio[1](IMG-LEAK-01)",
+        "field": "filename",
+        "filename": "AUD-LEAK-01-01.wav",
+        "role": "audio"
+      },
+      {
+        "where": "audio[2](IMG-LEAK-02)",
+        "field": "filename",
+        "filename": "AUD-LEAK-02-01.wav",
+        "role": "audio"
+      },
+      {
+        "where": "audio[3](IMG-LEAK-03)",
+        "field": "filename",
+        "filename": "AUD-LEAK-03-01-left.wav",
+        "role": "audio"
+      },
+      {
+        "where": "audio[4](IMG-LEAK-04)",
+        "field": "filename",
+        "filename": "AUD-LEAK-04-01.wav",
+        "role": "audio"
+      },
+      {
+        "where": "audio[5](IMG-LEAK-05)",
+        "field": "filename",
+        "filename": "AUD-LEAK-05-01-答案.wav",
+        "role": "audio"
+      },
+      {
+        "where": "audio[6](IMG-LEAK-06)",
+        "field": "filename",
+        "filename": "AUD-LEAK-06-01.wav",
+        "role": "audio"
+      },
+      {
+        "where": "audio[7](IMG-LEAK-04)",
+        "field": "filename",
+        "filename": "AUD-LEAK-07-01.wav",
+        "role": "audio"
+      }
+    ],
+    "filename_alias_conflict_count": 0,
+    "filename_alias_invalid_type_count": 0,
+    "filename_alias_invalid_type_hits": [],
+    "audio_paths_checked": 7,
+    "audio_file_duplicate_count": 0,
+    "audio_sha256_checked": 0,
+    "audio_disk_files_hashed": 0,
+    "audio_disk_files_skipped_unsafe_path": 7,
+    "audio_disk_files_skipped_outside_root": 0,
+    "audio_content_duplicate_count": 0,
+    "invalid_boolean_count": 0,
+    "formal_marker_conflict_count": 0,
+    "image_sha256_checked": 0,
+    "image_sha256_cross_split_n": 0,
+    "audios_referenced_by_questions": 7,
+    "synthetic_rows_in_formal": 1,
+    "synthetic_rows_in_dev_warned": 0,
+    "fixture_rows_marked_formal": 0
+  },
+  "rules": {
+    "allowed_splits": [
+      "dev",
+      "test",
+      "debug"
+    ],
+    "split_aliases_accepted": {
+      "eval_test": "test",
+      "test": "test",
+      "dev": "dev",
+      "debug": "debug"
+    },
+    "formal_splits_checked_for_synthetic": [
+      "test"
+    ],
+    "synthetic_sources": [
+      "synthetic",
+      "synthetic_or_placeholder",
+      "synthetic_tts",
+      "tts_synthetic"
+    ],
+    "filename_tokens_checked": 46,
+    "filename_whitelist": {
+      "images": "(?:DEV-)?IMG-(?:LAB|PLT|PNL)-[0-9]{2,4}",
+      "image_extensions": [
+        ".jpg",
+        ".jpeg",
+        ".png",
+        ".webp",
+        ".bmp"
+      ],
+      "image_scene_codes": [
+        "LAB",
+        "PLT",
+        "PNL"
+      ],
+      "audio": "AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3}",
+      "audio_extensions": [
+        ".wav",
+        ".mp3",
+        ".ogg",
+        ".flac",
+        ".m4a"
+      ],
+      "audio_scene_codes": [
+        "EVAL",
+        "DEV",
+        "DEV-SYN"
+      ],
+      "note": "白名单之外一律 E_FILENAME_NOT_ALLOWLISTED；敏感词表只是额外防线"
+    },
+    "filename_aliases_checked": [
+      "filename",
+      "raw_filename_sender_only",
+      "relative_path"
+    ],
+    "filename_aliases_must_agree": true,
+    "filename_aliases_strict_string_types": "文件别名字段必须是字符串或 null；list/dict/int/float/bool 等非空非字符串 -> E_FILENAME_ALIAS_INVALID_TYPE",
+    "audio_path_layouts_allowed": {
+      "test": [
+        [
+          "eval_test",
+          "human_recorded"
+        ],
+        [
+          "test",
+          "human_recorded"
+        ]
+      ],
+      "dev": [
+        [
+          "dev",
+          "human_recorded"
+        ],
+        [
+          "dev",
+          "tts_synthetic_non_eval"
+        ]
+      ],
+      "debug": [
+        [
+          "debug",
+          "human_recorded"
+        ],
+        [
+          "debug",
+          "tts_synthetic_non_eval"
+        ]
+      ]
+    },
+    "image_path_layouts_allowed": {
+      "test": [
+        [
+          "eval_test",
+          "raw_images_sender_only"
+        ],
+        [
+          "test",
+          "raw_images_sender_only"
+        ]
+      ],
+      "dev": [
+        [
+          "dev",
+          "raw_images_sender_only"
+        ]
+      ],
+      "debug": [
+        [
+          "debug",
+          "raw_images_sender_only"
+        ]
+      ]
+    },
+    "audio_file_path_uniqueness": "规范化录音路径（分隔符/./../大小写，相对/绝对可比较）后不同 audio_id 不得指向同一文件",
+    "audio_content_hash_uniqueness": "清单 sha256 与磁盘真实文件 sha256 都参与内容查重；相同内容不同编号 -> E_AUDIO_CONTENT_DUPLICATE",
+    "audio_disk_hash_requires_valid_path_and_root_boundary": "先完成路径格式/目录布局/别名校验；任一非法路径或解析后越出 audio_base_dir 的路径一律跳过且不读取磁盘（stats.audio_disk_files_skipped_unsafe_path / audio_disk_files_skipped_outside_root）",
+    "strict_boolean_fields": [
+      "abstention_expected",
+      "counts_as_formal",
+      "counts_in_formal_stats",
+      "included_in_formal_stats",
+      "is_synthetic",
+      "non_formal",
+      "qc_decodable",
+      "qc_no_clipping",
+      "qc_no_excess_silence",
+      "qc_no_truncation",
+      "qc_text_exact_match",
+      "synthetic_audio",
+      "synthetic_fixture"
+    ],
+    "formal_marker_conflict_check": "included_in_formal_stats/counts_as_formal/counts_in_formal_stats 与 non_formal/synthetic_fixture/is_synthetic/synthetic_audio 冲突 -> E_FORMAL_MARKER_CONFLICT",
+    "audio_relative_path_first_dir_must_match_split": true,
+    "audio_question_link_must_be_bidirectional_one_to_one": true,
+    "image_sha256_cross_dev_test_forbidden": true,
+    "synthetic_fixture_meanings": "synthetic_fixture 是夹具容器标记，不等于样本来源为合成；样本来源由 is_synthetic/source/input_audio_source 标明。",
+    "engineer_template_aliases": {
+      "split": "eval_test -> test",
+      "images": "scene_group_id -> source_group_id; raw_filename_sender_only -> filename",
+      "audio": "relative_path -> filename（相对路径；目录布局必须在 AUDIO_PATH_LAYOUTS 白名单内；敏感词查整条路径，白名单查末段文件名）",
+      "questions": "audio_source -> input_audio_source（统一来源字段；两者冲突报 E_AUDIO_SOURCE_CONFLICT）",
+      "formats": "CSV 首行表头；bool/int/JSON 单元格按模板字段类型还原；仅表头 = 空白模板"
+    }
+  },
+  "inputs": {
+    "images": {
+      "path": "benchmark/fixtures/dataset_leak/images.jsonl",
+      "sha256": "ef0ae99284ea74a6a1dad3887346c98e45c73174b5f320eba42a69674156ebaa"
+    },
+    "questions": {
+      "path": "benchmark/fixtures/dataset_leak/questions.jsonl",
+      "sha256": "a59f002b1b16731ff483a2d1dd7b23c9797d4fe835ec9debfbb51af928522d8a"
+    },
+    "audio": {
+      "path": "benchmark/fixtures/dataset_leak/audio.jsonl",
+      "sha256": "82e6e911aacd9c4470e37c72b44f4d31747d87acd6dafbaf3b5182698b066ba2"
+    },
+    "banned_tokens_path": null
+  }
+}

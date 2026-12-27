@@ -1,0 +1,6 @@
+image_id,split,scene,scene_group_id,source,review_status,sender_handoff_status,raw_filename_sender_only,width_px,height_px,file_size_bytes,sha256,capture_origin_note,captured_at,notes,synthetic_fixture,non_formal,included_in_formal_stats
+IMG-LAB-01,dev,lab,SG-LAB-01,human_captured,pending_review,not_captured,IMG-LAB-01.jpg,,,,7c0ef6a1d61159dcdf470cf634139a2cb86ac386c462e9e45b01ef6cf02b951c,synthetic_fixture 占位，不是真实照片,,,true,true,false
+IMG-LAB-02,dev,lab,SG-LAB-02,human_captured,pending_review,not_captured,IMG-LAB-02.jpg,,,,3acdfc520619db05151bce6636480fd43de130978dba6bdb59819f311238a09f,synthetic_fixture 占位，不是真实照片,,,true,true,false
+IMG-LAB-03,test,lab,SG-LAB-03,human_captured,pending_review,not_captured,IMG-LAB-03.jpg,,,,81b9dd1ff6d523b05b4e2b339fc237d8c2e64a237e9de4e57974efc6bed5a988,synthetic_fixture 占位，不是真实照片,,,true,true,false
+IMG-LAB-04,test,lab,SG-LAB-04,human_captured,pending_review,not_captured,IMG-LAB-04.jpg,,,,5460fd5636a6a014c42d89551cf520eb98d6bd662cbd716b3f656f79071c2f61,synthetic_fixture 占位，不是真实照片,,,true,true,false
+IMG-PNL-99,debug,lab,SG-DBG-01,human_captured,pending_review,not_captured,IMG-PNL-99.jpg,,,,f1a7277ec6755650f0b22a7fa66d81f773ea49522b5bf710701836212579017c,synthetic_fixture 占位，不是真实照片,,,true,true,false

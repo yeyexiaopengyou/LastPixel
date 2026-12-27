@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.0.0-draft",
+  "dataset_name": "LastPixel-Audio-Samples-Manifest",
+  "template_status": "blank_template_only_no_real_data",
+  "audio_format_status": "provisional_pending_role1_role3_contract",
+  "notes": "空白录音清单模板。正式集目标 60 条真人录音（human_recorded），调试集另计。合成语音（tts_synthetic）严禁进入正式统计。音频容器与编码暂定 16kHz/16-bit/mono WAV，最终流式封装待一号位与三号位契约确认。",
+  "summary": {
+    "eval_test_target_audio": 60,
+    "eval_test_human_recorded_covered": 0,
+    "eval_test_verified": 0,
+    "eval_test_pending_review": 0,
+    "eval_test_pending_record": 0,
+    "dev_human_recorded_covered": 0,
+    "dev_tts_synthetic_count": 0,
+    "real_covered_total": 0
+  },
+  "allowed_enums": {
+    "split": [
+      "eval_test",
+      "dev"
+    ],
+    "source": [
+      "human_recorded",
+      "tts_synthetic"
+    ],
+    "review_status": [
+      "pending_record",
+      "pending_review",
+      "verified"
+    ]
+  },
+  "item_schema": {
+    "audio_id": "无语义编号，如 AUD-EVAL-001（正式）或 AUD-DEV-001（调试）",
+    "question_id": "对应题号，如 Q-EVAL-001（与 datasets/images/questions 清单一致）",
+    "image_id": "对应图片无语义 ID，如 IMG-LAB-01",
+    "scene_group_id": "同源场景组 ID，如 SG-EVAL-LAB-01（用于校验不跨集泄漏）",
+    "split": "eval_test | dev",
+    "source": "human_recorded | tts_synthetic（tts_synthetic 仅限 dev，严禁进入正式统计）",
+    "review_status": "pending_record | pending_review | verified",
+    "relative_path": "相对路径，如 eval_test/human_recorded/AUD-EVAL-001.wav（文件名严禁含答案）",
+    "container_format_provisional": "如 wav_pcm_16k_16bit_mono（暂定，待契约确认）",
+    "sample_rate_hz": "整数或 null（未实测填 null，禁填 0）",
+    "channels": "整数（如 1）或 null",
+    "bit_depth": "整数（如 16）或 null",
+    "duration_ms": "音频时长毫秒数或 null（未实测填 null）",
+    "transcript_reference": "标准照读问句文本（与对应 prompt_text 完全一致）",
+    "qc_decodable": "true | false | null",
+    "qc_no_truncation": "true | false | null",
+    "qc_no_excess_silence": "true | false | null",
+    "qc_no_clipping": "true | false | null",
+    "qc_text_exact_match": "true | false | null",
+    "speaker_tag": "匿名录音人代号，如 SPK-01（不写敏感个人信息）",
+    "recorded_at": "ISO-8601 日期时间或 null",
+    "notes": "补录原因或环境备注（不含参考答案）"
+  },
+  "items": []
+}

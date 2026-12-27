@@ -1,0 +1,312 @@
+{
+  "synthetic_fixture": true,
+  "non_formal": true,
+  "defect_ref": "#174",
+  "notice": "eval_inputs.py 桥接回归夹具（synthetic_fixture/non_formal 容器）。内部 formal-looking 行是故意构造的白名单/冲突反例，不是正式数据、不是实测、不得引用为成绩。",
+  "cases": [
+    {
+      "case_id": "BRIDGE174-POSITIVE-FULL-FORMAL-MANIFEST",
+      "covers": "P1 #174 桥接正控：三行都显式 formal 标记（included/counts=true）时导出 1 行且逐字段保留 true",
+      "images": [
+        {
+          "image_id": "IMG-LAB-76",
+          "filename": "IMG-LAB-76.jpg",
+          "split": "eval_test",
+          "source_group_id": "SG-EVAL-LAB-76",
+          "source": "human_captured",
+          "review_status": "pending_review",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": false,
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-EVAL-076",
+          "image_id": "IMG-LAB-76",
+          "split": "eval_test",
+          "scene_group_id": "SG-EVAL-LAB-76",
+          "audio_id": "AUD-EVAL-076",
+          "audio_source": "human_recorded",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": false,
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-EVAL-076",
+          "question_id": "Q-EVAL-076",
+          "image_id": "IMG-LAB-76",
+          "scene_group_id": "SG-EVAL-LAB-76",
+          "split": "eval_test",
+          "source": "human_recorded",
+          "relative_path": "eval_test/human_recorded/AUD-EVAL-076.wav",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": false,
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect_build_ok": true,
+      "expect_export_markers": {
+        "included_in_formal_stats": true,
+        "counts_as_formal": true,
+        "counts_in_formal_stats": true,
+        "non_formal": false,
+        "synthetic_fixture": false,
+        "is_synthetic": false
+      }
+    },
+    {
+      "case_id": "BRIDGE174-CROSS-COMPONENT-MARKER-CONFLICT",
+      "covers": "P1 #174 跨组成行标记冲突：question/image included=true 但 audio included=false → 拒绝导出",
+      "images": [
+        {
+          "image_id": "IMG-LAB-76",
+          "filename": "IMG-LAB-76.jpg",
+          "split": "eval_test",
+          "source_group_id": "SG-EVAL-LAB-76",
+          "source": "human_captured",
+          "review_status": "pending_review",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": false,
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-EVAL-076",
+          "image_id": "IMG-LAB-76",
+          "split": "eval_test",
+          "scene_group_id": "SG-EVAL-LAB-76",
+          "audio_id": "AUD-EVAL-076",
+          "audio_source": "human_recorded",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": false,
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-EVAL-076",
+          "question_id": "Q-EVAL-076",
+          "image_id": "IMG-LAB-76",
+          "scene_group_id": "SG-EVAL-LAB-76",
+          "split": "eval_test",
+          "source": "human_recorded",
+          "relative_path": "eval_test/human_recorded/AUD-EVAL-076.wav",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": false,
+          "included_in_formal_stats": false,
+          "counts_as_formal": false,
+          "counts_in_formal_stats": false
+        }
+      ],
+      "expect_build_ok": false,
+      "expect_error_codes": [
+        "E_FORMAL_MARKER_CONFLICT"
+      ]
+    },
+    {
+      "case_id": "BRIDGE174-PSEUDO-BOOL-SYNTHETIC-REJECTED",
+      "covers": "P1 #174 字符串 \"true\" 冒充合成标记：清单校验 E_INVALID_BOOLEAN，拒绝导出",
+      "images": [
+        {
+          "image_id": "IMG-LAB-76",
+          "filename": "IMG-LAB-76.jpg",
+          "split": "eval_test",
+          "source_group_id": "SG-EVAL-LAB-76",
+          "source": "human_captured",
+          "review_status": "pending_review",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": false,
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-EVAL-076",
+          "image_id": "IMG-LAB-76",
+          "split": "eval_test",
+          "scene_group_id": "SG-EVAL-LAB-76",
+          "audio_id": "AUD-EVAL-076",
+          "audio_source": "human_recorded",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": false,
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-EVAL-076",
+          "question_id": "Q-EVAL-076",
+          "image_id": "IMG-LAB-76",
+          "scene_group_id": "SG-EVAL-LAB-76",
+          "split": "eval_test",
+          "source": "human_recorded",
+          "relative_path": "eval_test/human_recorded/AUD-EVAL-076.wav",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": "true",
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect_build_ok": false,
+      "expect_error_codes": [
+        "E_INVALID_BOOLEAN"
+      ]
+    },
+    {
+      "case_id": "BRIDGE174-PSEUDO-BOOL-INCLUDED-REJECTED",
+      "covers": "P1 #174 字符串 \"false\" 冒充 included_in_formal_stats：清单校验 E_INVALID_BOOLEAN，拒绝导出",
+      "images": [
+        {
+          "image_id": "IMG-LAB-76",
+          "filename": "IMG-LAB-76.jpg",
+          "split": "eval_test",
+          "source_group_id": "SG-EVAL-LAB-76",
+          "source": "human_captured",
+          "review_status": "pending_review",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": false,
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-EVAL-076",
+          "image_id": "IMG-LAB-76",
+          "split": "eval_test",
+          "scene_group_id": "SG-EVAL-LAB-76",
+          "audio_id": "AUD-EVAL-076",
+          "audio_source": "human_recorded",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": false,
+          "included_in_formal_stats": true,
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-EVAL-076",
+          "question_id": "Q-EVAL-076",
+          "image_id": "IMG-LAB-76",
+          "scene_group_id": "SG-EVAL-LAB-76",
+          "split": "eval_test",
+          "source": "human_recorded",
+          "relative_path": "eval_test/human_recorded/AUD-EVAL-076.wav",
+          "synthetic_fixture": false,
+          "non_formal": false,
+          "is_synthetic": false,
+          "included_in_formal_stats": "false",
+          "counts_as_formal": true,
+          "counts_in_formal_stats": true
+        }
+      ],
+      "expect_build_ok": false,
+      "expect_error_codes": [
+        "E_INVALID_BOOLEAN"
+      ]
+    },
+    {
+      "case_id": "BRIDGE174-SYNTHETIC-AUDIO-TRUE-PRESERVED",
+      "covers": "P1 #174｜audio.synthetic_audio=true 也必须作为排除标记完整保留到 eval input（并令 is_synthetic=true）",
+      "images": [
+        {
+          "image_id": "IMG-LAB-75",
+          "filename": "IMG-LAB-75.jpg",
+          "split": "dev",
+          "source_group_id": "SG-EVAL-LAB-75",
+          "source": "human_captured",
+          "review_status": "pending_review",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "is_synthetic": false,
+          "included_in_formal_stats": false,
+          "counts_as_formal": false,
+          "counts_in_formal_stats": false
+        }
+      ],
+      "questions": [
+        {
+          "question_id": "Q-DEV-075",
+          "image_id": "IMG-LAB-75",
+          "split": "dev",
+          "scene_group_id": "SG-EVAL-LAB-75",
+          "audio_id": "AUD-DEV-075",
+          "audio_source": "human_recorded",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "is_synthetic": false,
+          "included_in_formal_stats": false,
+          "counts_as_formal": false,
+          "counts_in_formal_stats": false
+        }
+      ],
+      "audio": [
+        {
+          "audio_id": "AUD-DEV-075",
+          "question_id": "Q-DEV-075",
+          "image_id": "IMG-LAB-75",
+          "scene_group_id": "SG-EVAL-LAB-75",
+          "split": "dev",
+          "source": "human_recorded",
+          "relative_path": "dev/human_recorded/AUD-DEV-075.wav",
+          "synthetic_fixture": true,
+          "non_formal": true,
+          "is_synthetic": false,
+          "synthetic_audio": true,
+          "included_in_formal_stats": false,
+          "counts_as_formal": false,
+          "counts_in_formal_stats": false
+        }
+      ],
+      "expect_build_ok": true,
+      "expect_export_markers": {
+        "synthetic_audio": true,
+        "is_synthetic": true,
+        "non_formal": true,
+        "synthetic_fixture": true,
+        "included_in_formal_stats": false,
+        "counts_as_formal": false,
+        "counts_in_formal_stats": false
+      },
+      "expect_exclusion_markers_include": [
+        "synthetic_audio=true",
+        "non_formal=true",
+        "synthetic_fixture=true",
+        "is_synthetic=true",
+        "included_in_formal_stats=false"
+      ]
+    }
+  ]
+}

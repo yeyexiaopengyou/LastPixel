@@ -1,0 +1,6 @@
+{"image_id":"IMG-LEAK-01","filename":"IMG-LEAK-01.jpg","split":"dev","source_group_id":"SG-LEAK-01","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"image_id":"IMG-LEAK-02","filename":"IMG-LEAK-02.jpg","split":"test","source_group_id":"SG-LEAK-02","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"image_id":"IMG-LEAK-03","filename":"IMG-LEAK-03-12.36V.jpg","split":"dev","source_group_id":"SG-LEAK-03","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"image_id":"IMG-LEAK-04","filename":"IMG-LEAK-04.jpg","split":"test","source_group_id":"SG-LEAK-04","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"image_id":"IMG-LEAK-05","filename":"IMG-LEAK-05.jpg","split":"test","source_group_id":"SG-LEAK-01","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"image_id":"IMG-LEAK-06","filename":"IMG-LEAK-06-STM32F103.jpg","split":"debug","source_group_id":"SG-LEAK-06","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}

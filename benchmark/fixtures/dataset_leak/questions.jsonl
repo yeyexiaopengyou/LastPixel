@@ -1,0 +1,9 @@
+{"question_id":"Q-LEAK-01-01","image_id":"IMG-LEAK-01","split":"dev","audio_id":"AUD-LEAK-01-01","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"question_id":"Q-LEAK-02-01","image_id":"IMG-LEAK-02","split":"dev","audio_id":"AUD-LEAK-02-01","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"question_id":"Q-LEAK-03-01","image_id":"IMG-LEAK-03","split":"dev","audio_id":"AUD-LEAK-03-01","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"question_id":"Q-LEAK-04-01","image_id":"IMG-LEAK-04","split":"test","audio_id":"AUD-LEAK-04-01","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"question_id":"Q-LEAK-05-01","image_id":"IMG-LEAK-05","split":"test","audio_id":"AUD-LEAK-05-01","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"question_id":"Q-LEAK-06-01","image_id":"IMG-LEAK-06","split":"debug","audio_id":"AUD-LEAK-06-01","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"question_id":"Q-LEAK-07-01","image_id":"IMG-LEAK-04","split":"test","audio_id":"AUD-LEAK-07-01","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"question_id":"Q-LEAK-04-02","image_id":"IMG-LEAK-04","split":"test","audio_id":"AUD-LEAK-03-01","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}
+{"question_id":"Q-LEAK-90-01","image_id":"IMG-NOT-EXIST","split":"dev","synthetic_fixture":true,"non_formal":true,"included_in_formal_stats":false}

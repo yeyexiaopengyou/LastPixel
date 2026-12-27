@@ -1,0 +1,924 @@
+{
+  "report_schema": "lastpixel.benchmark.selftest.v0.1",
+  "generated_by": "benchmark/selftest.py",
+  "generated_at_utc": "2026-12-27T13:35:15Z",
+  "synthetic_fixture": true,
+  "non_formal": true,
+  "notice": "全部基于 synthetic_fixture 合成夹具的离线自测；不是正式统计、不是真实语音服务实测、未验证生产代码。",
+  "python_version": "3.14.3",
+  "python_executable": "D:\\msys64\\ucrt64\\bin\\python.exe",
+  "command": "python benchmark/selftest.py",
+  "total_checks": 163,
+  "passed": 163,
+  "failed": 0,
+  "all_passed": true,
+  "checks": [
+    {
+      "id": "all_fixture_files_marked_synthetic_nonformal",
+      "ok": true,
+      "detail": "8 个 JSON + 14 个 JSONL 全部带 synthetic_fixture/non_formal；坏文件=[]"
+    },
+    {
+      "id": "reading_gold_exact_five_inputs",
+      "ok": true,
+      "detail": "五类输入字面量=['12.36V', '-0.05 A', '3.30 V', 'STM32F103', 'CH02']"
+    },
+    {
+      "id": "reading_gold_fixture_shape_ok",
+      "ok": true,
+      "detail": "每条均有暂定读法、原答案保留要求、不变量与禁止示例"
+    },
+    {
+      "id": "reading_gold_critical_invariants_present",
+      "ok": true,
+      "detail": "负号/前导零/尾零/型号字符顺序与前导零均在暂定读法中体现（仅文本金标，不是听感验收）"
+    },
+    {
+      "id": "miscorrection_three_groups_guarded",
+      "ok": true,
+      "detail": "三组=['左/右', '有/没有', '伏/毫伏']，每组的期望=原文未改动且禁止改成易混词；反例共 6 条"
+    },
+    {
+      "id": "anomaly_checklist_required_categories_present",
+      "ok": true,
+      "detail": "覆盖必列 10 类；清单共 11 条，额外含 ['stale_audio_after_cancel']"
+    },
+    {
+      "id": "anomaly_checklist_is_only_checklist_not_results",
+      "ok": true,
+      "detail": "所有用例 status=checklist_only_not_executed，无伪造 passed/actual_result；尚未对生产代码执行"
+    },
+    {
+      "id": "validate_clean_exit_0",
+      "ok": true,
+      "detail": "exit=0 stderr=''"
+    },
+    {
+      "id": "validate_clean_ok_and_counts",
+      "ok": true,
+      "detail": "ok=True errors=0 counts=5/5/5"
+    },
+    {
+      "id": "validate_clean_group_intersection_zero",
+      "ok": true,
+      "detail": "dev/test 同源组交集=[]"
+    },
+    {
+      "id": "validate_clean_filename_check_ran_and_passed",
+      "ok": true,
+      "detail": "检查了 10 个文件名，敏感命中 0"
+    },
+    {
+      "id": "validate_clean_synthetic_debug_allowed_but_not_formal",
+      "ok": true,
+      "detail": "clean 夹具的 debug 合成音频被允许；dev/test 未见合成样本；整份报告仍标非正式夹具"
+    },
+    {
+      "id": "validate_leak_exit_1_and_not_ok",
+      "ok": true,
+      "detail": "exit=1 ok=False error_count=27"
+    },
+    {
+      "id": "validate_leak_caught_expected_codes",
+      "ok": true,
+      "detail": "命中码=['E_AUDIO_IMAGE_MISMATCH', 'E_AUDIO_QUESTION_MISMATCH', 'E_AUDIO_SHARED_BY_MULTIPLE_QUESTIONS', 'E_AUDIO_SHARED_CROSS_SPLIT', 'E_AUDIO_SPLIT_MISMATCH', 'E_FILENAME_NOT_ALLOWLISTED', 'E_FILENAME_SENSITIVE_TOKEN', 'E_GROUP_OVERLAP', 'E_QUESTION_SPLIT_MISMATCH', 'E_SYNTHETIC_IN_FORMAL', 'E_UNKNOWN_IMAGE']"
+    },
+    {
+      "id": "validate_leak_required_three_checks_failed",
+      "ok": true,
+      "detail": "同源组跨 dev/test、敏感文件名、合成样本进 test 三项均被拦下"
+    },
+    {
+      "id": "validator_base_clean_passes_and_extra_negative_branches",
+      "ok": true,
+      "detail": "最小干净样例通过=True；额外负分支缺失=[]"
+    },
+    {
+      "id": "validator_engineer_draft_aliases_and_dev_synthetic_policy",
+      "ok": true,
+      "detail": "兼容 eval_test→test、scene_group_id、raw_filename_sender_only、relative_path；dev 的 tts_synthetic 仅暂定允许调试并告警、不计正式；eval_test 中合成仍被拦"
+    },
+    {
+      "id": "validate_csv_clean_exit_0_and_same_counts_as_jsonl",
+      "ok": true,
+      "detail": "CSV（含 bool/int/JSON 单元格与 relative_path）exit=0 ok=True counts=5/5/5"
+    },
+    {
+      "id": "validate_datasets_blank_templates_json_csv_all_pass",
+      "ok": true,
+      "detail": "现存 datasets/ 空白模板 JSON/CSV 均 exit0、0 错误、3 条预期空清单警告： json:exit=0,ok=True,err=0,warn=3；csv:exit=0,ok=True,err=0,warn=3"
+    },
+    {
+      "id": "validate_datasets_images_manifest_json_csv_still_zero_errors",
+      "ok": true,
+      "detail": "#174 收紧文件名白名单/别名/路径后，只读校验当前 datasets/images/manifest.json 与 manifest.csv：json:images=26,ok=True,err=0,warn=2；csv:images=26,ok=True,err=0,warn=2"
+    },
+    {
+      "id": "validator_regressions_base_clean_passes",
+      "ok": true,
+      "detail": "一一对应（含 audio.question_id 回指）的最小干净夹具应通过；errors=[]"
+    },
+    {
+      "id": "validator_regression__V-P1-AUDIO-WRONG-QUESTION",
+      "ok": true,
+      "detail": "P1 validate_data｜录音挂错题：audio.question_id 不回指当前题；必需错误码=['E_AUDIO_QUESTION_MISMATCH']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P1-AUDIO-WRONG-IMAGE",
+      "ok": true,
+      "detail": "P1 validate_data｜录音挂错题：audio.image_id 与题图不一致；必需错误码=['E_AUDIO_IMAGE_MISMATCH']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P1-AUDIO-SHARED-BY-TWO-QUESTIONS-SAME-SPLIT",
+      "ok": true,
+      "detail": "P1 validate_data｜同集两题共用一条录音；必需错误码=['E_AUDIO_SHARED_BY_MULTIPLE_QUESTIONS', 'E_AUDIO_QUESTION_MISMATCH']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P1-AUDIO-MISSING-QUESTION-ID",
+      "ok": true,
+      "detail": "P1 validate_data｜audio 不写 question_id（无法双向回指）；必需错误码=['E_AUDIO_QUESTION_MISSING']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P1-AUDIO-ORPHAN",
+      "ok": true,
+      "detail": "P1 validate_data｜孤儿录音：题不引用它，它却声称属于该题；必需错误码=['E_AUDIO_UNREFERENCED', 'E_AUDIO_QUESTION_MISMATCH']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P1-AUDIO-DEV-PATH-IN-TEST",
+      "ok": true,
+      "detail": "P1 validate_data｜正式集（test）引用 dev/tts_synthetic 路径录音，字段却谎称 human_recorded/test；必需错误码=['E_AUDIO_PATH_SPLIT_MISMATCH', 'E_AUDIO_PATH_SOURCE_MISMATCH']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P1-AUDIO-DEV-HUMAN-PATH-IN-TEST",
+      "ok": true,
+      "detail": "P1 validate_data｜relative_path 首段 dev 与 split=test 归属不一致（单独路径归属反例）；必需错误码=['E_AUDIO_PATH_SPLIT_MISMATCH']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P1-AUDIO-DEBUG-SPLIT-USED-BY-TEST",
+      "ok": true,
+      "detail": "P1 validate_data｜test 题引用 split=debug 的调试录音；必需错误码=['E_AUDIO_SPLIT_MISMATCH']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P1-IMAGE-SHA256-CROSS-SPLIT",
+      "ok": true,
+      "detail": "P1 validate_data｜同一图片 SHA256 跨 dev/test 集；必需错误码=['E_IMAGE_SHA256_CROSS_SPLIT']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P1-IMAGE-SHA256-INVALID",
+      "ok": true,
+      "detail": "P1 validate_data｜sha256 非 64 位十六进制；必需错误码=['E_IMAGE_SHA256_INVALID']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P2-FILENAME-NUMERIC-UNIT-48.75V",
+      "ok": true,
+      "detail": "P2 validate_data｜48.75V.jpg 带读数单位文件名绕过敏感词（旧表无 V 词条）；必需错误码=['E_FILENAME_NOT_ALLOWLISTED']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P2-FILENAME-CHINESE-DESCRIPTOR",
+      "ok": true,
+      "detail": "P2 validate_data｜中文描述性文件名不在无语义编号白名单；必需错误码=['E_FILENAME_NOT_ALLOWLISTED']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P2-AUDIO-SOURCE-ALIAS-CONFLICT-QUESTION",
+      "ok": true,
+      "detail": "P2 字段映射｜question.audio_source 与 audio.source 冲突；必需错误码=['E_AUDIO_SOURCE_CONFLICT']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V-P2-AUDIO-SOURCE-ALIAS-CONFLICT-AUDIO",
+      "ok": true,
+      "detail": "P2 字段映射｜audio 行 source 与 audio_source 两个别名互相冲突；必需错误码=['E_AUDIO_SOURCE_CONFLICT']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P1-AUDIO-FILE-REUSE-SAME-PATH",
+      "ok": true,
+      "detail": "P1 #174｜两道不同题、两个不同 audio_id 指向同一条 relative_path（同一 WAV 路径）；必需错误码=['E_AUDIO_FILE_DUPLICATE']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P1-AUDIO-FILE-REUSE-CASE-NORMALIZED",
+      "ok": true,
+      "detail": "P1 #174｜两个 audio_id 的 relative_path 仅大小写不同（.wav/.WAV），规范化后仍应判同一文件；必需错误码=['E_AUDIO_FILE_DUPLICATE']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P1-AUDIO-FILE-REUSE-ABS-VS-REL",
+      "ok": true,
+      "detail": "P1 #174｜一个相对路径一个绝对路径，规范化后指向同一 WAV：仍判复用（绝对路径另报不安全）；必需错误码=['E_AUDIO_FILE_DUPLICATE', 'E_FILENAME_UNSAFE_PATH']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P1-AUDIO-FILE-REUSE-BASENAME-VS-PATH",
+      "ok": true,
+      "detail": "P1 #174｜一条只写纯文件名、另一条写 relative_path，末段同名即同一录音，仍判复用；必需错误码=['E_AUDIO_FILE_DUPLICATE']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P1-AUDIO-CONTENT-HASH-REUSE-MANIFEST",
+      "ok": true,
+      "detail": "P1 #174｜两条不同路径/不同 audio_id 的录音清单 sha256 相同（内容哈希查重）；必需错误码=['E_AUDIO_CONTENT_DUPLICATE']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P1-BOOL-STRING-IS-SYNTHETIC-TRUE",
+      "ok": true,
+      "detail": "P1 #174｜字符串 \"true\" 冒充合成标记 is_synthetic：严格布尔校验拒绝；必需错误码=['E_INVALID_BOOLEAN']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P1-BOOL-STRING-INCLUDED-FALSE",
+      "ok": true,
+      "detail": "P1 #174｜字符串 \"false\" 冒充正式统计开关 included_in_formal_stats：严格布尔校验拒绝；必需错误码=['E_INVALID_BOOLEAN']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P1-FORMAL-MARKER-CONFLICT",
+      "ok": true,
+      "detail": "P1 #174｜同一行 included_in_formal_stats=true 与 counts_as_formal=false 冲突；必需错误码=['E_FORMAL_MARKER_CONFLICT']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P2-FILENAME-IMG-ON-01",
+      "ok": true,
+      "detail": "P2 #174｜图片自造状态代码文件名 IMG-ON-01.jpg 不在 LAB/PLT/PNL 白名单内；必需错误码=['E_FILENAME_NOT_ALLOWLISTED']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P2-FILENAME-IMG-OFF-02",
+      "ok": true,
+      "detail": "P2 #174｜图片自造状态代码文件名 IMG-OFF-02.jpg 不在 LAB/PLT/PNL 白名单内；必需错误码=['E_FILENAME_NOT_ALLOWLISTED']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P2-FILENAME-AUDIO-OFF-01",
+      "ok": true,
+      "detail": "P2 #174｜录音自造状态代码文件名 AUD-OFF-01.wav 不在 EVAL/DEV/DEV-SYN 标准编号结构内；必需错误码=['E_FILENAME_NOT_ALLOWLISTED']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P2-RAW-ALIAS-MASKED-ANSWER",
+      "ok": true,
+      "detail": "P2 #174｜安全的 filename 掩盖含答案的 raw_filename_sender_only（IMG-LAB-91-left.jpg）；必需错误码=['E_FILENAME_SENSITIVE_TOKEN', 'E_FILENAME_NOT_ALLOWLISTED', 'E_FILENAME_ALIAS_CONFLICT']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P2-RAW-ALIAS-MASKED-UNSAFE-PATH",
+      "ok": true,
+      "detail": "P2 #174｜安全的 filename 掩盖含 ../ 的 raw_filename_sender_only；必需错误码=['E_FILENAME_UNSAFE_PATH', 'E_FILENAME_ALIAS_CONFLICT']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P2-ALIAS-CONFLICT-IMAGE-VALID-NAMES",
+      "ok": true,
+      "detail": "P2 #174｜filename 与 raw_filename_sender_only 各自都在白名单，但彼此冲突；必需错误码=['E_FILENAME_ALIAS_CONFLICT']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P2-ALIAS-CONFLICT-AUDIO-REL-VS-FILENAME",
+      "ok": true,
+      "detail": "P2 #174｜audio.relative_path 与 audio.filename 末段文件名不一致（彼此冲突）；必需错误码=['E_FILENAME_ALIAS_CONFLICT']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P2-AUDIO-PATH-EXTRA-DEV-DIR",
+      "ok": true,
+      "detail": "P2 #174｜正式 test 的 relative_path 夹带越界子目录 eval_test/dev/human_recorded/...；必需错误码=['E_AUDIO_PATH_NOT_ALLOWED']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P2-AUDIO-PATH-ANSWER-SUBDIR",
+      "ok": true,
+      "detail": "P2 #174｜正式 test 的 relative_path 夹带含答案子目录 eval_test/answer-42/...；必需错误码=['E_AUDIO_PATH_NOT_ALLOWED', 'E_FILENAME_SENSITIVE_TOKEN']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P2-AUDIO-PATH-NESTED-EXTRA-DIR",
+      "ok": true,
+      "detail": "P2 #174｜正式 test 的 relative_path 在 human_recorded 下多夹一层 extra 目录；必需错误码=['E_AUDIO_PATH_NOT_ALLOWED']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V174-P2-IMAGE-PATH-ANSWER-SUBDIR",
+      "ok": true,
+      "detail": "P2 #174｜images.relative_path 别名夹带含答案子目录 dev/answer-42/...；必需错误码=['E_IMAGE_PATH_NOT_ALLOWED', 'E_FILENAME_SENSITIVE_TOKEN']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V271-P2-ALIAS-TYPE-LIST-AUDIO-FILENAME",
+      "ok": true,
+      "detail": "P2 #271｜audio.filename 为 list（同时有合法 relative_path，旧逻辑会忽略并放行）；必需错误码=['E_FILENAME_ALIAS_INVALID_TYPE']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V271-P2-ALIAS-TYPE-INT-IMAGE-RAW",
+      "ok": true,
+      "detail": "P2 #271｜images.raw_filename_sender_only 为 int 123（安全的 filename 依旧存在，旧逻辑忽略）；必需错误码=['E_FILENAME_ALIAS_INVALID_TYPE']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V271-P2-ALIAS-TYPE-BOOL-AUDIO-RELATIVE-PATH",
+      "ok": true,
+      "detail": "P2 #271｜audio.relative_path 为 bool true（同时有合法 filename，旧逻辑忽略）；必需错误码=['E_FILENAME_ALIAS_INVALID_TYPE']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V271-P2-ALIAS-TYPE-DICT-IMAGE-RAW",
+      "ok": true,
+      "detail": "P2 #271｜images.raw_filename_sender_only 为 dict（非空非字符串别名必须拒绝）；必需错误码=['E_FILENAME_ALIAS_INVALID_TYPE']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V271-P2-ALIAS-TYPE-FLOAT-AUDIO-FILENAME",
+      "ok": true,
+      "detail": "P2 #271｜audio.filename 为 float 1.5（同时有合法 relative_path）；必需错误码=['E_FILENAME_ALIAS_INVALID_TYPE']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V271-P2-ALIAS-TYPE-EMPTY-LIST-IMAGE-RAW",
+      "ok": true,
+      "detail": "P2 #271｜images.raw_filename_sender_only 为空 list 也必须按类型错误拒绝，不能 Truthy 判断忽略；必需错误码=['E_FILENAME_ALIAS_INVALID_TYPE']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V271-P2-FILENAME-FULLWIDTH-DIGITS-AUDIO",
+      "ok": true,
+      "detail": "P2 #271｜录音编号用全角数字 AUD-DEV-１２３.wav：白名单只认 ASCII 0-9；必需错误码=['E_FILENAME_NOT_ALLOWLISTED']；缺失=[]"
+    },
+    {
+      "id": "validator_regression__V271-P2-AUDIO-PATH-TRAVERSAL-OUTSIDE",
+      "ok": true,
+      "detail": "P2 #271｜audio.relative_path=../outside/... 越界路径：报不安全/布局失败（有基准目录时也不得读盘）；必需错误码=['E_FILENAME_UNSAFE_PATH', 'E_AUDIO_PATH_NOT_ALLOWED', 'E_AUDIO_PATH_SPLIT_MISMATCH']；缺失=[]"
+    },
+    {
+      "id": "validator_regression_positive_controls_still_pass",
+      "ok": true,
+      "detail": "DEV-IMG-LAB-01.jpg 这类白名单无语义编号仍通过；不是一刀切拒绝所有文件名"
+    },
+    {
+      "id": "validator_174_new_counterexamples_blocked_and_export_refused",
+      "ok": true,
+      "detail": "#174 新增校验反例 19 条（原 14 条→共 41 条）：每条 ok=False、必需错误码齐、build_eval_inputs 全部拒绝导出；坏条目=[]"
+    },
+    {
+      "id": "validator_174_file_reuse_and_content_hash_counters",
+      "ok": true,
+      "detail": "同一路径复用计数=1；清单 sha256 查重计数=1（检查 2 条 sha256）"
+    },
+    {
+      "id": "validator_174_disk_sha256_duplicate_detected",
+      "ok": true,
+      "detail": "磁盘占位录音文件哈希：hashed=2 manifest_sha_checked=0 content_duplicate=1 codes=['E_AUDIO_CONTENT_DUPLICATE'] exit=1"
+    },
+    {
+      "id": "validator_174_disk_sha256_single_file_positive",
+      "ok": true,
+      "detail": "拆成单条 audio 后磁盘哈希检查 ran=1 且通过（不是见 sha 就报错）；同一夹具的另一半才构成内容重复"
+    },
+    {
+      "id": "bridge174_included_in_formal_stats_false_preserved_json_and_csv",
+      "ok": true,
+      "detail": "audio 行 included_in_formal_stats=false：JSON/CSV 清单均校验通过，导出的 1 条 eval input 完全一致，保留 excluded_in_formal_stats=False / markers=['included_in_formal_stats=false', 'counts_as_formal=missing', 'counts_in_formal_stats=missing']"
+    },
+    {
+      "id": "bridge174_included_false_cannot_count_in_formal_accuracy_json_csv",
+      "ok": true,
+      "detail": "#174 原始反例：audio included_in_formal_stats=false 经 eval_inputs→to_plan_row/to_record_base 后进 summarize 正式模式，JSON/CSV 都 planned=0 correct=0，plan 与 record 排除原因分别可见；json:planned=0,correct=0,excluded={'marked_not_formal': 1}；csv:planned=0,correct=0,excluded={'marked_not_formal': 1}"
+    },
+    {
+      "id": "bridge174_record_included_false_excluded_by_reason_when_plan_true",
+      "ok": true,
+      "detail": "plan 就算被判为可纳入，record 的 included_in_formal_stats=false 仍直接排除：attempted=0 correct=0 并写入 record_accounting.excluded_by_reason：json:{'marked_not_formal': 1}；csv:{'marked_not_formal': 1}"
+    },
+    {
+      "id": "bridge_guard__BRIDGE174-POSITIVE-FULL-FORMAL-MANIFEST",
+      "ok": true,
+      "detail": "P1 #174 桥接正控：三行都显式 formal 标记（included/counts=true）时导出 1 行且逐字段保留 true；ok=True row_count=1 error_codes=[]"
+    },
+    {
+      "id": "bridge_guard__BRIDGE174-CROSS-COMPONENT-MARKER-CONFLICT",
+      "ok": true,
+      "detail": "P1 #174 跨组成行标记冲突：question/image included=true 但 audio included=false → 拒绝导出；ok=False row_count=0 error_codes=['E_FORMAL_MARKER_CONFLICT']"
+    },
+    {
+      "id": "bridge_guard__BRIDGE174-PSEUDO-BOOL-SYNTHETIC-REJECTED",
+      "ok": true,
+      "detail": "P1 #174 字符串 \"true\" 冒充合成标记：清单校验 E_INVALID_BOOLEAN，拒绝导出；ok=False row_count=0 error_codes=['E_INVALID_BOOLEAN']"
+    },
+    {
+      "id": "bridge_guard__BRIDGE174-PSEUDO-BOOL-INCLUDED-REJECTED",
+      "ok": true,
+      "detail": "P1 #174 字符串 \"false\" 冒充 included_in_formal_stats：清单校验 E_INVALID_BOOLEAN，拒绝导出；ok=False row_count=0 error_codes=['E_INVALID_BOOLEAN']"
+    },
+    {
+      "id": "bridge_guard__BRIDGE174-SYNTHETIC-AUDIO-TRUE-PRESERVED",
+      "ok": true,
+      "detail": "P1 #174｜audio.synthetic_audio=true 也必须作为排除标记完整保留到 eval input（并令 is_synthetic=true）；ok=True row_count=1 error_codes=[]"
+    },
+    {
+      "id": "validator_271_alias_types_unicode_digits_and_traversal_blocked",
+      "ok": true,
+      "detail": "#271 新增校验反例 8 条（共 41 条）：list/int/bool/dict/float/空 list 别名、全角数字编号、../ 越界路径全部拒绝且 build_eval_inputs 拒绝导出；坏条目=[]"
+    },
+    {
+      "id": "validator_271_alias_invalid_type_reports_field_and_type",
+      "ok": true,
+      "detail": "类型错误计数=1，命中=[{'where': 'images[1](IMG-LAB-91)', 'role': 'images', 'field': 'raw_filename_sender_only', 'type': 'int', 'value': '123'}]"
+    },
+    {
+      "id": "validator_271_invalid_or_nonstandard_paths_skipped_without_disk_read",
+      "ok": true,
+      "detail": "越界 ../outside/... 与非标准 extra/ 子目录两条违规路径：hashed=1（仅合法 AUD-DEV-083 被哈希），skipped_unsafe_path=2，content_duplicate=0，codes=['E_AUDIO_PATH_NOT_ALLOWED', 'E_AUDIO_PATH_SPLIT_MISMATCH', 'E_FILENAME_UNSAFE_PATH']"
+    },
+    {
+      "id": "validator_271_root_boundary_junction_escape_never_hashed",
+      "ok": true,
+      "detail": "格式/目录布局合法的 dev/human_recorded/AUD-DEV-084.wav 经 junction 解析到根外：ok=True hashed=0 skipped_outside_root=1"
+    },
+    {
+      "id": "eval_inputs_271_cli_and_api_block_disk_hash_duplicate_export",
+      "ok": true,
+      "detail": "#271 P1 原始反例：两个不同文件名但内容相同的合法占位 WAV，validate_data.py 报 E_AUDIO_CONTENT_DUPLICATE；eval_inputs.py CLI 现在 exit=1、未生成导出文件=True、API ok=False row_count=0 errors=['E_AUDIO_CONTENT_DUPLICATE']"
+    },
+    {
+      "id": "eval_inputs_json_csv_bridge_unifies_audio_source_and_hides_grading_fields",
+      "ok": true,
+      "detail": "JSONL 与 CSV 夹具导出 5 条评测输入完全一致；audio_source 统一成 input_audio_source；无 reference_answer 等离线评分字段；split/来源/is_synthetic 正确"
+    },
+    {
+      "id": "eval_inputs_cli_exports_inference_safe_rows",
+      "ok": true,
+      "detail": "eval_inputs.py exit=0，导出 5 条且与函数导出逐字段一致（无答案字段）"
+    },
+    {
+      "id": "eval_inputs_blank_templates_json_csv_export_zero_rows",
+      "ok": true,
+      "detail": "空白模板 JSON/CSV 经桥接层均校验通过并导出 0 条；0 条不代表已覆盖：json:ok=True,rows=0；csv:ok=True,rows=0"
+    },
+    {
+      "id": "eval_inputs_bridge_feeds_summarize_plan_records_schema",
+      "ok": true,
+      "detail": "评测输入经 to_plan_row/to_record_base 接入 summarize（夹具模式）：planned=5 attempted=1 correct=1，清单侧 input_audio_source/split 直接贯通到记录"
+    },
+    {
+      "id": "summary_fixture_exit_0",
+      "ok": true,
+      "detail": "exit=0 stderr=''"
+    },
+    {
+      "id": "summary_fixture_labeled_nonformal",
+      "ok": true,
+      "detail": "mode=fixture_selftest_simulated_scenario synthetic_fixture=True non_formal=True"
+    },
+    {
+      "id": "all_metric_status_provisional",
+      "ok": true,
+      "detail": "9 处口径/模块状态均为「暂定，待团队确认」"
+    },
+    {
+      "id": "record_accounting_retry_and_nonformal_isolation",
+      "ok": true,
+      "detail": "12 条尝试→10 条纳入场景（含 1 条被重试替代）→9 个最终尝试；2 条合成/mock 被隔离；Q-SYN-09 只剩被排除记录"
+    },
+    {
+      "id": "task_accuracy_counts_and_denominators",
+      "ok": true,
+      "detail": "planned=10 attempted=9 correct=5 wrong=1 abstain=1 timeout=1 missing=2；accuracy_all_planned=0.5 / attempted=5/9 / scored=0.625"
+    },
+    {
+      "id": "task_accuracy_missing_ids_and_retry_dedup",
+      "ok": true,
+      "detail": "重试 Q-SYN-08 只按最终尝试算正确 1 次；Q-SYN-09 未被合成记录填成正确；Q-SYN-10 有记录无终态算缺失"
+    },
+    {
+      "id": "term_cer_recomputed_s_d_i_and_missing",
+      "ok": true,
+      "detail": "CER=5/28：S=2 D=1 I=2，参考术语共 28 字符；8 个术语有观测、1 个缺失观测、1 条无术语标注；仅取人工改写前 ASR 文本"
+    },
+    {
+      "id": "latency_ttfa_tts_request_to_first_valid_chunk",
+      "ok": true,
+      "detail": "n=7 missing=3 median=850 p95=950 no_first_chunk_n=1"
+    },
+    {
+      "id": "latency_ttfa_answer_complete_to_first_audible",
+      "ok": true,
+      "detail": "n=7 missing=3 median=1250 p95=1400"
+    },
+    {
+      "id": "latency_end_to_end_total",
+      "ok": true,
+      "detail": "n=7 missing=3 median=5100 p95=5600"
+    },
+    {
+      "id": "latency_three_conventions_not_mixed",
+      "ok": true,
+      "detail": "TTFA①/答案完成→发声/端到端各自取自己的字段；无首包只归口径①；中位数 850/1250/5100 互不相同"
+    },
+    {
+      "id": "hands_free_two_definitions_separate",
+      "ok": true,
+      "detail": "严格免手操=3/10（排除了手改/确认/框选/键盘/接管/文本降级）；无需键盘=4/10（框选的 Q-SYN-03 可计）"
+    },
+    {
+      "id": "hands_free_interaction_event_counts",
+      "ok": true,
+      "detail": "手改/确认/框选/接管/纯语音澄清/文本降级/浏览器 TTS 兜底均已分列计数: {'manual_edit_tasks': 1, 'manual_confirm_tasks': 1, 'manual_box_select_tasks': 1, 'keyboard_typed_tasks': 2, 'human_takeover_tasks': 1, 'voice_only_clarification_tasks': 1, 'text_fallback_tasks': 1, 'browser_tts_fallback_tasks': 1}"
+    },
+    {
+      "id": "ledger_image_bytes_only_gateway_actual",
+      "ok": true,
+      "detail": "视觉实扣合计=58128B（n=7, missing=3）；Q-SYN-07 的 file_size_estimate 估算 2048B 被忽略，不冒充账本"
+    },
+    {
+      "id": "ledger_speech_bytes_separate",
+      "ok": true,
+      "detail": "语音实扣=323000B（n=7, missing=3），单列，不计入 10KB 视觉预算"
+    },
+    {
+      "id": "ledger_budget_boundary_counts",
+      "ok": true,
+      "detail": "预算上限 10240B：0 条超预算、2 条恰好等于上限（Q-SYN-01/Q-SYN-03）、3 条缺账本观测（不填 0）"
+    },
+    {
+      "id": "summary_anomalies_match_fixture_traps",
+      "ok": true,
+      "detail": "预期数据质量异常: ['MISSING_TERMINAL_OUTCOME', 'LEDGER_SOURCE_NOT_GATEWAY']"
+    },
+    {
+      "id": "summary_guard__WF-POSITIVE-FORMAL-BASE",
+      "ok": true,
+      "detail": "正式白名单正控：显式 formal 字段齐备才计入；correct=1 attempted=1 excluded={}"
+    },
+    {
+      "id": "summary_guard__WF-POSITIVE-AUDIO-SOURCE-ALIAS",
+      "ok": true,
+      "detail": "P2 字段映射正控：只写 audio_source=human_recorded 可统一映射为 input_audio_source；correct=1 attempted=1 excluded={}"
+    },
+    {
+      "id": "summary_guard__WF-POSITIVE-BOTH-AUDIO-SOURCE-FIELDS-AGREE",
+      "ok": true,
+      "detail": "P2 字段映射正控：两字段同值不冲突；correct=1 attempted=1 excluded={}"
+    },
+    {
+      "id": "summary_guard__WF-POSITIVE-SPLIT-TEST",
+      "ok": true,
+      "detail": "正式集 test 写法同样接受；correct=1 attempted=1 excluded={}"
+    },
+    {
+      "id": "summary_guard__WF-NON-FORMAL-TRUE",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → non_formal_not_false；excluded_by_reason={'non_formal_not_false': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-NON-FORMAL-MISSING",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → non_formal_not_false；excluded_by_reason={'non_formal_not_false': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-NON-FORMAL-STRING-FALSE",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → non_formal_not_false；excluded_by_reason={'non_formal_not_false': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-SPLIT-DEV",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → split_not_formal；excluded_by_reason={'split_not_formal': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-SPLIT-MISSING",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → split_missing；excluded_by_reason={'split_missing': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-SYNTHETIC-FIXTURE-MISSING",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → synthetic_fixture_not_false；excluded_by_reason={'synthetic_fixture_not_false': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-IS-SYNTHETIC-MISSING",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → is_synthetic_not_false；excluded_by_reason={'is_synthetic_not_false': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-IS-SYNTHETIC-TRUE",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → synthetic_source；excluded_by_reason={'synthetic_source': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-IS-SYNTHETIC-STRING-FALSE",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → is_synthetic_not_false；excluded_by_reason={'is_synthetic_not_false': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-AUDIO-SOURCE-CONFLICT",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → audio_source_conflict；excluded_by_reason={'audio_source_conflict': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-AUDIO-SOURCE-ALIAS-SYNTHETIC",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → synthetic_source；excluded_by_reason={'synthetic_source': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-INPUT-AUDIO-SOURCE-MISSING",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → non_human_input_audio；excluded_by_reason={'non_human_input_audio': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-MOCK-EXECUTION",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → mock_execution；excluded_by_reason={'mock_execution': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-NOT-LIVE-MEASUREMENT",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → not_live_measurement；excluded_by_reason={'not_live_measurement': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-MARKED-NOT-FORMAL",
+      "ok": true,
+      "detail": "P1 正式白名单反例 → marked_not_formal；excluded_by_reason={'marked_not_formal': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF-SYNTHETIC-FIXTURE-TRUE-REJECTED-BATCH",
+      "ok": true,
+      "detail": "P1 任一记录 synthetic_fixture=true 仍整批拒绝 exit2；正式模式整批拒绝（InputProblem）"
+    },
+    {
+      "id": "summary_guard__WF-PLAN-SPLIT-DEV",
+      "ok": true,
+      "detail": "P1 正式白名单：plan.split=dev 整题排除；plan_excluded={'plan_split_not_formal': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__WF-PLAN-SPLIT-MISSING",
+      "ok": true,
+      "detail": "P1 正式白名单：plan 缺 split 整题排除；plan_excluded={'plan_split_missing': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__WF-PLAN-NON-FORMAL-TRUE",
+      "ok": true,
+      "detail": "P1 正式白名单：plan.non_formal=true 整题排除；plan_excluded={'plan_non_formal_not_false': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__WF-PLAN-NON-FORMAL-MISSING",
+      "ok": true,
+      "detail": "P1 正式白名单：plan 缺 non_formal 整题排除；plan_excluded={'plan_non_formal_not_false': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__WF-PLAN-SYNTHETIC-FIXTURE-MISSING",
+      "ok": true,
+      "detail": "P1 正式白名单：plan 缺 synthetic_fixture 整题排除；plan_excluded={'plan_synthetic_fixture_not_false': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__WF-PLAN-SYNTHETIC-FIXTURE-TRUE-REJECTED-BATCH",
+      "ok": true,
+      "detail": "P1 任一 plan 行 synthetic_fixture=true 整批拒绝 exit2；正式模式整批拒绝（InputProblem）"
+    },
+    {
+      "id": "summary_guard__LG-NO-FIRST-CHUNK-ZERO-MS",
+      "ok": true,
+      "detail": "P1 无首包却填 0ms：首包状态 false → 三个耗时全部不计；ttfa_tts_request_to_first_valid_chunk:n=0,missing={'no_first_chunk': 1}；ttfa_answer_complete_to_first_audible:n=0,missing={'no_first_chunk': 1}；end_to_end_total:n=0,missing={'no_first_chunk': 1}；anomaly=TIMING_IGNORED_NO_VALID_FIRST_CHUNK×3"
+    },
+    {
+      "id": "summary_guard__LG-FIRST-CHUNK-FLAG-MISSING-ZERO-MS",
+      "ok": true,
+      "detail": "P1 首包标记缺失且填 0ms：不默认 true → 全部不计；ttfa_tts_request_to_first_valid_chunk:n=0,missing={'first_chunk_state_missing': 1}；ttfa_answer_complete_to_first_audible:n=0,missing={'first_chunk_state_missing': 1}；end_to_end_total:n=0,missing={'first_chunk_state_missing': 1}；anomaly=TIMING_IGNORED_NO_VALID_FIRST_CHUNK×3"
+    },
+    {
+      "id": "summary_guard__LG-TTS-STATE-MISSING-ZERO-MS",
+      "ok": true,
+      "detail": "P1 tts 整块缺失且填 0ms：不计有效耗时；ttfa_tts_request_to_first_valid_chunk:n=0,missing={'tts_state_missing': 1}；ttfa_answer_complete_to_first_audible:n=0,missing={'tts_state_missing': 1}；end_to_end_total:n=0,missing={'tts_state_missing': 1}；anomaly=TIMING_IGNORED_NO_VALID_FIRST_CHUNK×3"
+    },
+    {
+      "id": "summary_guard__LG-TIMEOUT-ZERO-MS",
+      "ok": true,
+      "detail": "P1 失败记录 timeout 填 0ms：即使首包标记 true 也不计有效耗时；ttfa_tts_request_to_first_valid_chunk:n=0,missing={'terminal_timeout_no_latency': 1}；ttfa_answer_complete_to_first_audible:n=0,missing={'terminal_timeout_no_latency': 1}；end_to_end_total:n=0,missing={'terminal_timeout_no_latency': 1}；anomaly=TIMING_IGNORED_TERMINAL_FAILURE×3"
+    },
+    {
+      "id": "summary_guard__LG-POSITIVE-VALID-TIMINGS",
+      "ok": true,
+      "detail": "正控：首包 true 且非 timeout 才计 800/1200/5000ms；observed=ttfa_tts_request_to_first_valid_chunk:n=1,median=800, ttfa_answer_complete_to_first_audible:n=1,median=1200, end_to_end_total:n=1,median=5000"
+    },
+    {
+      "id": "summary_guard__LG-POSITIVE-ZERO-WITH-VALID-FIRST-CHUNK",
+      "ok": true,
+      "detail": "边界正控：首包显式 true 时 0ms 才可作为观测值（不是无条件禁 0）；observed=ttfa_tts_request_to_first_valid_chunk:n=1,median=0, ttfa_answer_complete_to_first_audible:n=1,median=0, end_to_end_total:n=1,median=0"
+    },
+    {
+      "id": "summary_guard__BG-UNSCORED-OVER-BUDGET",
+      "ok": true,
+      "detail": "P1 无终态但账本实扣 10241B：独立于终态检出超预算；over_budget_n=1 independent_audit_over=1 image_sum=None anomalies=['MISSING_TERMINAL_OUTCOME', 'OVER_BUDGET_IMAGE_BYTES']"
+    },
+    {
+      "id": "summary_guard__BG-UNSCORED-EXACT-LIMIT-10240",
+      "ok": true,
+      "detail": "边界正控：无终态但恰为 10240B 不报超预算；over_budget_n=0 independent_audit_over=0 image_sum=None anomalies=['MISSING_TERMINAL_OUTCOME']"
+    },
+    {
+      "id": "summary_guard__BG-NONFINAL-OVER-BUDGET",
+      "ok": true,
+      "detail": "P1 被重试替代的非最终尝试实扣 10241B：主预算统计按最终尝试为 0，但独立审计必须检出；over_budget_n=0 independent_audit_over=1 image_sum=10240 anomalies=['OVER_BUDGET_IMAGE_BYTES']"
+    },
+    {
+      "id": "summary_guard__BG-POSITIVE-BASE-NO-VIOLATION",
+      "ok": true,
+      "detail": "正控：2048B 不超预算，无 OVER_BUDGET 异常；over_budget_n=0 independent_audit_over=0 image_sum=2048 anomalies=[]"
+    },
+    {
+      "id": "summary_guard__BG-OVER-CAP-WITH-INFLATED-PLAN-BUDGET",
+      "ok": true,
+      "detail": "P1 预算硬上限：即使 plan.budget_bytes 被填成 999999，视觉实扣 10241B>10240B 仍必须检出（独立于终态）；over_budget_n=1 independent_audit_over=1 image_sum=None anomalies=['MISSING_TERMINAL_OUTCOME', 'OVER_BUDGET_IMAGE_BYTES']"
+    },
+    {
+      "id": "summary_guard__WF174-REC-INCLUDED-FALSE",
+      "ok": true,
+      "detail": "P1 #174｜record.included_in_formal_stats=false → excluded_by_reason.marked_not_formal，不计分；excluded_by_reason={'marked_not_formal': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF174-REC-INCLUDED-MISSING",
+      "ok": true,
+      "detail": "P1 #174｜record 缺 included_in_formal_stats（!=true）→ marked_not_formal；excluded_by_reason={'marked_not_formal': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF174-REC-INCLUDED-STRING-TRUE",
+      "ok": true,
+      "detail": "P1 #174｜record.included_in_formal_stats 字符串 \"true\" 冒充 → marked_not_formal；excluded_by_reason={'marked_not_formal': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF174-REC-INCLUDED-STRING-FALSE",
+      "ok": true,
+      "detail": "P1 #174｜record.included_in_formal_stats 字符串 \"false\" 冒充 → marked_not_formal；excluded_by_reason={'marked_not_formal': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF174-REC-COUNTS-AS-FORMAL-FALSE",
+      "ok": true,
+      "detail": "P1 #174｜record.counts_as_formal=false 与 included=true 冲突 → marked_not_formal；excluded_by_reason={'marked_not_formal': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF174-REC-COUNTS-AS-FORMAL-STRING-TRUE",
+      "ok": true,
+      "detail": "P1 #174｜record.counts_as_formal 字符串 \"true\" 伪布尔 → marked_not_formal；excluded_by_reason={'marked_not_formal': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF174-REC-COUNTS-IN-FORMAL-STATS-STRING-FALSE",
+      "ok": true,
+      "detail": "P1 #174｜record.counts_in_formal_stats 字符串 \"false\" 伪布尔 → marked_not_formal；excluded_by_reason={'marked_not_formal': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF174-REC-SYNTHETIC-AUDIO-STRING-TRUE",
+      "ok": true,
+      "detail": "P1 #174｜record.synthetic_audio 字符串 \"true\" 冒充合成标记 → synthetic_source 排除；excluded_by_reason={'synthetic_source': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF174-REC-INPUT-MODE-CONFLICT",
+      "ok": true,
+      "detail": "P1 #174｜plan.input_mode=voice 但 record.input_mode=text → excluded_by_reason.input_mode_conflict，不再只记异常仍计分；excluded_by_reason={'input_mode_conflict': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF174-REC-INPUT-MODE-MISSING",
+      "ok": true,
+      "detail": "P1 #174｜record 缺 input_mode（与 plan 不一致）→ input_mode_conflict 排除；excluded_by_reason={'input_mode_conflict': 1} correct=0 attempted=0"
+    },
+    {
+      "id": "summary_guard__WF174-PLAN-INCLUDED-FALSE",
+      "ok": true,
+      "detail": "P1 #174｜plan.included_in_formal_stats=false → 整题排除 plan_marked_not_formal；plan_excluded={'plan_marked_not_formal': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__WF174-PLAN-INCLUDED-MISSING",
+      "ok": true,
+      "detail": "P1 #174｜plan 缺 included_in_formal_stats（!=true）→ plan_marked_not_formal；plan_excluded={'plan_marked_not_formal': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__WF174-PLAN-INCLUDED-STRING-TRUE",
+      "ok": true,
+      "detail": "P1 #174｜plan.included_in_formal_stats 字符串 \"true\" 冒充 → plan_marked_not_formal；plan_excluded={'plan_marked_not_formal': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__WF174-PLAN-COUNTS-AS-FORMAL-FALSE",
+      "ok": true,
+      "detail": "P1 #174｜plan.counts_as_formal=false 与 included=true 冲突 → plan_marked_not_formal；plan_excluded={'plan_marked_not_formal': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__WF174-PLAN-COUNTS-IN-FORMAL-STATS-STRING-TRUE",
+      "ok": true,
+      "detail": "P1 #174｜plan.counts_in_formal_stats 字符串 \"true\" 伪布尔 → plan_marked_not_formal；plan_excluded={'plan_marked_not_formal': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__WF174-PLAN-IS-SYNTHETIC-STRING-TRUE",
+      "ok": true,
+      "detail": "P1 #174｜plan.is_synthetic 字符串 \"true\" 冒充合成标记 → plan_invalid_boolean 排除；plan_excluded={'plan_invalid_boolean': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__WF174-PLAN-SYNTHETIC-AUDIO-STRING-TRUE",
+      "ok": true,
+      "detail": "P1 #174｜plan.synthetic_audio 字符串 \"true\" 冒充合成标记 → plan_invalid_boolean 排除；plan_excluded={'plan_invalid_boolean': 1} planned=0 records_for_excluded_plan=1"
+    },
+    {
+      "id": "summary_guard__BG174-AB-BOTH-OVER-BUDGET-10241",
+      "ok": true,
+      "detail": "P1 #174｜同一道题 Q-GUARD-01 在 A、B 两条件均实扣 10241B：超预算=2（不是 1），合规=0（不是 1），审计=2；over_budget_n=2 independent_audit_over=2 image_sum=20482 anomalies=['OVER_BUDGET_IMAGE_BYTES', 'OVER_BUDGET_IMAGE_BYTES']"
+    },
+    {
+      "id": "summary_guard__BG174-AB-ONE-OVER-ONE-AT-LIMIT",
+      "ok": true,
+      "detail": "P1 #174｜A 条件 10241B 超预算、B 条件 10240B 恰好触限：超预算=1、恰好触限=1、合规=1，任务 id 带 condition；over_budget_n=1 independent_audit_over=1 image_sum=20481 anomalies=['OVER_BUDGET_IMAGE_BYTES']"
+    },
+    {
+      "id": "summary_guard__BG174-AB-BOTH-EXACTLY-AT-LIMIT-10240",
+      "ok": true,
+      "detail": "P1 #174｜A、B 两条件均实扣 10240B：恰好触限=2、合规=2（按 (condition_id, question_id) 计数，不按 question_id 去重）；over_budget_n=0 independent_audit_over=0 image_sum=20480 anomalies=[]"
+    },
+    {
+      "id": "summary_guard__BG271-DELIMITER-COLLISION-BOTH-OVER-BUDGET",
+      "ok": true,
+      "detail": "P1 #271｜(A::B,Q) 与 (A,B::Q) 拼接展示串相同；两者都实扣 10241B 时仍必须按二元组 key 计超预算 2、合规 0；over_budget_n=2 independent_audit_over=2 image_sum=20482 anomalies=['OVER_BUDGET_IMAGE_BYTES', 'OVER_BUDGET_IMAGE_BYTES']"
+    },
+    {
+      "id": "summary_guard__BG271-DELIMITER-COLLISION-BOTH-AT-LIMIT",
+      "ok": true,
+      "detail": "P1 #271｜同样发生展示串碰撞，但两者均实扣 10240B：恰好触限 2、合规 2，不能因字符串相同去重；over_budget_n=0 independent_audit_over=0 image_sum=20480 anomalies=[]"
+    },
+    {
+      "id": "summarizer_formal_mode_refuses_fixture_input",
+      "ok": true,
+      "detail": "未加 --fixture-selftest 时 exit=2，拒绝把夹具计入正式统计；stderr 含 synthetic_fixture"
+    },
+    {
+      "id": "summarizer_empty_input_stays_null_never_zero",
+      "ok": true,
+      "detail": "0 计划题时准确率/CER/中位/P95/免手操率/账本合计均为 null，不是 0 或 0.0"
+    },
+    {
+      "id": "edit_operation_alignment_known_cases",
+      "ok": true,
+      "detail": "S/D/I 回溯已知小例：毫伏→毫福=S1；直流电源→直流电=D1；有→没有=I1"
+    }
+  ],
+  "subprocess_runs": [
+    {
+      "label": "validate_clean",
+      "command": "benchmark/validate_data.py --images benchmark/fixtures/dataset_clean/images.jsonl --questions benchmark/fixtures/dataset_clean/questions.jsonl --audio benchmark/fixtures/dataset_clean/audio.jsonl --out benchmark/results/validate_clean.json",
+      "returncode": 0
+    },
+    {
+      "label": "validate_leak",
+      "command": "benchmark/validate_data.py --images benchmark/fixtures/dataset_leak/images.jsonl --questions benchmark/fixtures/dataset_leak/questions.jsonl --audio benchmark/fixtures/dataset_leak/audio.jsonl --out benchmark/results/validate_leak.json",
+      "returncode": 1
+    },
+    {
+      "label": "validate_csv_clean",
+      "command": "benchmark/validate_data.py --images benchmark/fixtures/dataset_csv_clean/images.csv --questions benchmark/fixtures/dataset_csv_clean/questions.csv --audio benchmark/fixtures/dataset_csv_clean/audio.csv --out benchmark/results/validate_csv_clean.json",
+      "returncode": 0
+    },
+    {
+      "label": "validate_datasets_blank_json",
+      "command": "benchmark/validate_data.py --images datasets/images/manifest.template.json --questions datasets/images/questions.template.json --audio datasets/audio_samples/audio_manifest.template.json --out benchmark/results/validate_datasets_blank_json.json",
+      "returncode": 0
+    },
+    {
+      "label": "validate_datasets_blank_csv",
+      "command": "benchmark/validate_data.py --images datasets/images/manifest.template.csv --questions datasets/images/questions.template.csv --audio datasets/audio_samples/audio_manifest.template.csv --out benchmark/results/validate_datasets_blank_csv.json",
+      "returncode": 0
+    },
+    {
+      "label": "validate_datasets_images_json",
+      "command": "benchmark/validate_data.py --images datasets/images/manifest.json --questions datasets/images/questions.template.json --audio datasets/audio_samples/audio_manifest.template.json --out benchmark/results/validate_datasets_images_json.json",
+      "returncode": 0
+    },
+    {
+      "label": "validate_datasets_images_csv",
+      "command": "benchmark/validate_data.py --images datasets/images/manifest.csv --questions datasets/images/questions.template.csv --audio datasets/audio_samples/audio_manifest.template.csv --out benchmark/results/validate_datasets_images_csv.json",
+      "returncode": 0
+    },
+    {
+      "label": "validate_audio_disk_duplicate",
+      "command": "benchmark/validate_data.py --images benchmark/fixtures/audio_disk_duplicate/images.jsonl --questions benchmark/fixtures/audio_disk_duplicate/questions.jsonl --audio benchmark/fixtures/audio_disk_duplicate/audio.jsonl --out benchmark/results/validate_audio_disk_duplicate.json",
+      "returncode": 1
+    },
+    {
+      "label": "validate_audio_path_escape",
+      "command": "benchmark/validate_data.py --images benchmark/fixtures/audio_path_escape/inner/images.jsonl --questions benchmark/fixtures/audio_path_escape/inner/questions.jsonl --audio benchmark/fixtures/audio_path_escape/inner/audio.jsonl --out benchmark/results/validate_audio_path_escape.json",
+      "returncode": 1
+    },
+    {
+      "label": "eval_inputs_cli_disk_duplicate_blocked",
+      "command": "benchmark/eval_inputs.py --images benchmark/fixtures/audio_disk_duplicate/images.jsonl --questions benchmark/fixtures/audio_disk_duplicate/questions.jsonl --audio benchmark/fixtures/audio_disk_duplicate/audio.jsonl --out benchmark/results/eval_inputs_disk_duplicate_should_be_empty.jsonl",
+      "returncode": 1
+    },
+    {
+      "label": "eval_inputs_cli_clean",
+      "command": "benchmark/eval_inputs.py --images benchmark/fixtures/dataset_clean/images.jsonl --questions benchmark/fixtures/dataset_clean/questions.jsonl --audio benchmark/fixtures/dataset_clean/audio.jsonl --out benchmark/results/eval_inputs_fixture.jsonl",
+      "returncode": 0
+    },
+    {
+      "label": "summarize_fixture_selftest",
+      "command": "benchmark/summarize.py --plan benchmark/fixtures/stats_plan.jsonl --records benchmark/fixtures/stats_records.jsonl --fixture-selftest --out benchmark/results/summary_fixture_selftest.json",
+      "returncode": 0
+    },
+    {
+      "label": "summarize_formal_guard",
+      "command": "benchmark/summarize.py --plan benchmark/fixtures/stats_plan.jsonl --records benchmark/fixtures/stats_records.jsonl",
+      "returncode": 2
+    }
+  ],
+  "artifacts": [
+    "benchmark/results/validate_clean.json",
+    "benchmark/results/validate_leak.json",
+    "benchmark/results/validate_csv_clean.json",
+    "benchmark/results/validate_datasets_blank_json.json",
+    "benchmark/results/validate_datasets_blank_csv.json",
+    "benchmark/results/validate_datasets_images_json.json",
+    "benchmark/results/validate_datasets_images_csv.json",
+    "benchmark/results/validate_audio_disk_duplicate.json",
+    "benchmark/results/validate_audio_path_escape.json",
+    "benchmark/results/summary_fixture_selftest.json",
+    "benchmark/results/eval_inputs_fixture.jsonl",
+    "benchmark/results/selftest_report.json"
+  ],
+  "boundary_notes": [
+    "没有调用任何付费或免费语音 API；没有写入密钥。",
+    "全部统计夹具均为 synthetic_fixture。当前 datasets/images/manifest.json 与 manifest.csv 的 26 张图片清单（6 dev + 20 eval_test，pending_review）仅以只读方式参与收紧白名单后的回归（26 张、0 错误）；没有修改 datasets/ 或 receiver/，题目/录音仍为空白模板、真实覆盖量 0，没有真实 TTS 音频参与。",
+    "异常与并发清单只是待执行清单（checklist_only_not_executed），不是回归通过证据。",
+    "读法金标只约束送入 TTS 的文本与保护原答案，未做听感验收。",
+    "summary_guard_cases.json 文件级标 synthetic_fixture/non_formal=true；内部 formal-looking 行（non_formal=false、split=eval_test、included_in_formal_stats=true 等）是故意构造的白名单反例，用于验证非正式/缺字段/冲突行绝不能计入正式统计，不代表任何真实实验或成绩。",
+    "#174 新增：validator_regressions.json 的 V174-* 19 条；summary_guard_cases.json 的 WF174-*/BG174-* 20 条；bridge_guard_cases.json 5 条；formal_exclusion/ 的 JSON+CSV 双格式清单；audio_disk_duplicate/ 的磁盘哈希占位夹具。全部是合成夹具或反例构造，不代表真实成绩。",
+    "audio_disk_duplicate/ 的两个 .wav 是相同字节的合成占位文件，不是可播放录音，只用于磁盘 SHA256 查重回归。",
+    "#271 新增：validator_regressions.json 的 V271-* 8 条（别名类型 list/int/bool/dict/float/空 list、全角数字编号、../ 越界路径）；summary_guard_cases.json 的 BG271-* 2 条（展示串碰撞的二元组预算 key）；audio_path_escape/ 的越界与非标准目录占位夹具；selftest 在 results/ 下临时创建 junction 验证根目录边界（跳过且不哈希，随后清理，不读取越界目标文件）。全部是合成夹具或反例构造，不代表真实成绩。",
+    "#271 P1：eval_inputs.py CLI 与 build_eval_inputs(..., audio_base_dir=...) 会把录音清单所在目录传入校验器，对 audio_disk_duplicate/ 的磁盘同内容 WAV 拒绝导出；测试先删除同名旧输出并断言失败后不生成 eval_inputs_disk_duplicate_should_be_empty.jsonl。"
+  ]
+}
