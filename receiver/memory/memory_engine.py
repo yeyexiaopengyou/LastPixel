@@ -12,6 +12,12 @@ from typing import Any, Mapping, Optional, Sequence
 
 from ..decision.models import validate_session_init
 from ..perception.input_validation import validate_region_packet
+from ..perception.reveal import (
+    ABSTAINED,
+    ANSWERED,
+    abstention_message,
+    spoken_script,
+)
 from ..perception.schemas import PerceptionResult
 
 
@@ -321,26 +327,31 @@ class MemoryEngine:
         state = (status or "unknown").strip()
         if any(isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in (used_bytes, remaining_bytes)):
             raise MemoryInputError("byte counts must be non-negative integers")
-        return f"{answer}。当前状态：{state}。已用{used_bytes}字节，剩余{remaining_bytes}字节。"
+        return spoken_script(answer, state, used_bytes, remaining_bytes)
 
     def make_final_reveal_from_perception(self, *, session_id: str, result: Any,
                                           used_bytes: int, remaining_bytes: int,
                                           request_count: int = 0, total_latency_ms: int = 0,
                                           audio_base64: Optional[str] = None,
                                           ttfa_ms: Optional[int] = None) -> dict[str, Any]:
-        """Explicitly map an internal PerceptionResult to public FinalReveal.
+        """Map an internal PerceptionResult to public FinalReveal.
 
-        Internal fields such as ambiguities, evidence_text and fallback_used are
-        deliberately omitted. No evidence bbox is emitted for unresolved results.
+        ``answered`` keeps the confirmed answer and verified evidence box.
+        Every other outcome is emitted as an honest abstention
+        (``status="abstained"``, ``abstained=true``, no evidence box).
+        Internal fields such as ambiguities and evidence_text are never emitted.
         """
-        from ..perception.schemas import PerceptionResult
         if not isinstance(result, PerceptionResult):
             raise MemoryInputError("result must be an internal PerceptionResult")
-        if result.status != "answered" or not result.answer_candidate or result.bbox_norm is None:
-            return None
-        status, abstained = "answered", False
-        answer_text = result.answer_candidate
-        evidence_bbox_norm = result.bbox_norm
+        answered = result.status == ANSWERED and bool(result.answer_candidate) and result.bbox_norm is not None
+        if answered:
+            status, abstained = ANSWERED, False
+            answer_text = result.answer_candidate or ""
+            evidence_bbox_norm: Optional[Sequence[float]] = result.bbox_norm
+        else:
+            status, abstained = ABSTAINED, True
+            answer_text = abstention_message(result.status)
+            evidence_bbox_norm = None
         return self.make_final_reveal(
             session_id=session_id, status=status, answer_text=answer_text,
             evidence_bbox_norm=evidence_bbox_norm, confidence=result.confidence,
@@ -356,15 +367,20 @@ class MemoryEngine:
                           audio_base64: Optional[str] = None, ttfa_ms: Optional[int] = None) -> dict[str, Any]:
         """Map inputs to the exact FinalReveal public shape; never emit internal records."""
         self._session(session_id)
-        # INTERFACES.md demonstrates only "answered"; other status values are not authorized.
-        if status != "answered":
-            raise MemoryInputError("only the documented FinalReveal status 'answered' is currently supported")
-        if evidence_bbox_norm is None:
-            if status == "answered":
+        if status not in {ANSWERED, ABSTAINED}:
+            raise MemoryInputError("FinalReveal status must be 'answered' or 'abstained'")
+        if not isinstance(answer_text, str) or not answer_text.strip():
+            raise MemoryInputError("answer_text must be a non-empty string")
+        if status == ANSWERED:
+            if abstained:
+                raise MemoryInputError("answered FinalReveal must not be abstained")
+            if evidence_bbox_norm is None:
                 raise MemoryInputError("answered FinalReveal requires evidence_bbox_norm")
-            evidence = None
-        else:
             evidence = list(_bbox(evidence_bbox_norm, "evidence_bbox_norm"))
+        else:
+            if not abstained:
+                raise MemoryInputError("abstained FinalReveal requires abstained=true")
+            evidence = None if evidence_bbox_norm is None else list(_bbox(evidence_bbox_norm, "evidence_bbox_norm"))
         if isinstance(confidence, bool) or not isinstance(confidence, (int, float)) or not 0 <= float(confidence) <= 1:
             raise MemoryInputError("confidence must be within [0, 1]")
         if any(isinstance(v, bool) or not isinstance(v, int) or v < 0 for v in (used_bytes, remaining_bytes, request_count, total_latency_ms)):

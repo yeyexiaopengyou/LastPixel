@@ -1,0 +1,6 @@
+# Optional offline OCR backend for receiver/perception (OCR_PROVIDER=rapidocr).
+# Install with: pip install -r receiver/perception/requirements-ocr.txt
+rapidocr>=3.10
+onnxruntime>=1.20
+numpy>=1.26
+Pillow>=10.2

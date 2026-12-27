@@ -20,6 +20,13 @@ class PerceptionEngine:
         self._vlm = vlm_client
         self._ocr = ocr_client
 
+    @classmethod
+    def from_env(cls, env=None, *, env_file=None, verify: bool = True) -> "PerceptionEngine":
+        """Build an engine with real VLM/OCR clients from the server-side .env."""
+        from .bootstrap import build_perception_engine
+
+        return build_perception_engine(env, env_file=env_file, verify=verify)
+
     def perceive(self, request: PerceptionRequest) -> PerceptionResult:
         """Only inference entry point: validated request in, internal result out."""
         if not isinstance(request, PerceptionRequest):
@@ -62,25 +69,19 @@ class PerceptionEngine:
         audio_base64: str | None = None,
         ttfa_ms: int | None = None,
     ) -> dict | None:
-        """Return a FinalReveal only for the documented answered status.
+        """Return a public FinalReveal for every perception outcome.
 
-        Other internal outcomes remain internal until public refusal semantics are
-        confirmed. Fusion has already mapped evidence bbox to frame coordinates.
+        ``answered`` maps to a confirmed answer with its verified evidence box.
+        Every other outcome (evidence gap, ambiguity, or a not-yet-confirmed
+        candidate) maps to the honest-abstention shape: ``status="abstained"``,
+        ``abstained=true``, refusal text and no evidence box. The gateway and
+        frontend consume exactly this shape (RevealStatus/abstained banner).
         """
         if not isinstance(result, PerceptionResult):
             raise TypeError("result must be PerceptionResult")
-        if result.status != "answered" or not result.answer_candidate or result.bbox_norm is None:
-            return None
-        status, abstained = "answered", False
-        answer = result.answer_candidate
-        evidence = result.bbox_norm
-        return memory_engine.make_final_reveal(
+        return memory_engine.make_final_reveal_from_perception(
             session_id=session_id,
-            status=status,
-            answer_text=answer,
-            evidence_bbox_norm=evidence,
-            confidence=result.confidence,
-            abstained=abstained,
+            result=result,
             used_bytes=used_bytes,
             remaining_bytes=remaining_bytes,
             request_count=request_count,
