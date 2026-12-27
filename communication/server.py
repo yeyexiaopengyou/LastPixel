@@ -6,7 +6,8 @@ Run locally:
 
 from __future__ import annotations
 
-import os
+import asyncio
+from fastapi.responses import JSONResponse
 import base64
 import json
 from pathlib import Path
@@ -45,8 +46,7 @@ def create_app(
     vault: RawImageVault | None = None,
     settings: GatewaySettings | None = None,
 ) -> FastAPI:
-    cfg = settings or (GatewaySettings() if os.getenv("LASTPIXEL_OFFLINE") == "1"
-                       else load_settings(PROJECT_ROOT))
+    cfg = settings or load_settings(PROJECT_ROOT)
     img_vault = vault or RawImageVault(preload_builtins=True)
     gateway = ExternalModelGateway(cfg)
     manager = SessionManager(vault=img_vault, gateway=gateway)
@@ -68,6 +68,10 @@ def create_app(
     app.state.vault = img_vault
     app.state.gateway = gateway
     app.state.manager = manager
+
+    @app.exception_handler(ValueError)
+    async def invalid_input(request, exc):
+        return JSONResponse(status_code=422, content={"detail": "Invalid input or session state"})
 
     @app.get("/api/health")
     async def health() -> dict[str, Any]:
@@ -227,55 +231,86 @@ def create_app(
         await websocket.accept()
         await websocket.send_json({"type": "SessionState", "payload": state})
 
+        jobs = set()
+
+        async def finish(req):
+            try:
+                result = await manager.finalize_and_reveal(session_id, req)
+                if result.speech_output.spoken_script:
+                    await websocket.send_json(result.model_dump())
+                else:
+                    await websocket.send_json({"type": "TurnStopped", "session_id": session_id})
+            except ValueError:
+                await websocket.send_json({"type": "Error", "message": "Invalid reveal"})
+            except (WebSocketDisconnect, RuntimeError):
+                return
+
         try:
             while True:
                 msg = await websocket.receive_json()
-                event_type = msg.get("type")
-                payload = msg.get("payload") if isinstance(msg.get("payload"), dict) else msg
+                try:
+                    event_type = msg.get("type")
+                    payload = msg.get("payload") if isinstance(msg.get("payload"), dict) else msg
 
-                if event_type in ("VoiceInput", "voice_text", "voice_audio"):
-                    vt = await manager.handle_voice_transcribe(
-                        session_id=session_id,
-                        audio_base64=payload.get("audio_base64"),
-                        mime_type=payload.get("mime_type", "audio/webm"),
-                        audio_duration_ms=int(payload.get("audio_duration_ms", 0)),
-                        text_fallback=payload.get("text"),
-                        user_edited=bool(payload.get("user_edited", False)),
-                        pointer_hint=payload.get("pointer_hint"),
-                    )
-                    await websocket.send_json(vt.model_dump())
-
-                elif event_type in ("RegionRequest", "region_request"):
-                    req_data = {k: v for k, v in payload.items() if k != "type"}
-                    req_model = RegionRequest(**req_data)
-                    hint_text = (req_model.progress_tts_short or req_model.reason or "")[:12]
-                    if hint_text:
-                        await websocket.send_json(
-                            {"type": "ProgressHint", "round_index": req_model.round_index, "text": hint_text}
+                    if event_type in ("VoiceInput", "voice_text", "voice_audio"):
+                        vt = await manager.handle_voice_transcribe(
+                            session_id=session_id,
+                            audio_base64=payload.get("audio_base64"),
+                            mime_type=payload.get("mime_type", "audio/webm"),
+                            audio_duration_ms=int(payload.get("audio_duration_ms", 0)),
+                            text_fallback=payload.get("text"),
+                            user_edited=bool(payload.get("user_edited", False)),
+                            pointer_hint=payload.get("pointer_hint"),
                         )
-                    pkt = manager.request_region(session_id, req_model)
-                    await websocket.send_json(pkt.model_dump())
+                        await websocket.send_json(vt.model_dump())
+                        if state["control_mode"] == "autonomous" and (
+                                payload.get("explore") or not img_vault.get_scene_summary(state["scene_id"]).is_builtin):
+                            from communication.receiver_bridge import explore_upload
+                            for packet in await explore_upload(manager, session_id, vt):
+                                await websocket.send_json(packet)
+                            task = asyncio.create_task(finish(RevealRequest(
+                                status="abstained", abstained=True, abstention_reason="未配置可用识别模型",
+                                answer_text="证据不足，离线模式无法确认读数。")))
+                            jobs.add(task)
+                            task.add_done_callback(jobs.discard)
+                            await asyncio.sleep(0)
 
-                elif event_type in ("BudgetTopup", "budget_topup"):
-                    req_data = {k: v for k, v in payload.items() if k != "type"}
-                    budget = manager.topup_budget(session_id, BudgetTopupRequest(**req_data))
-                    await websocket.send_json({"type": "BudgetUpdated", "budget": budget})
+                    elif event_type in ("RegionRequest", "region_request"):
+                        req_data = {k: v for k, v in payload.items() if k != "type"}
+                        req_model = RegionRequest(**req_data)
+                        hint_text = (req_model.progress_tts_short or req_model.reason or "")[:12]
+                        if hint_text:
+                            await websocket.send_json(
+                                {"type": "ProgressHint", "round_index": req_model.round_index, "text": hint_text}
+                            )
+                        pkt = manager.request_region(session_id, req_model)
+                        await websocket.send_json(pkt.model_dump())
 
-                elif event_type in ("BargeIn", "barge_in"):
-                    await websocket.send_json(
-                        {"type": "BargeInAck", "session_id": session_id, "stopped_tts": True, "timestamp": utc_now_iso()}
-                    )
+                    elif event_type in ("BudgetTopup", "budget_topup"):
+                        req_data = {k: v for k, v in payload.items() if k != "type"}
+                        budget = manager.topup_budget(session_id, BudgetTopupRequest(**req_data))
+                        await websocket.send_json({"type": "BudgetUpdated", "budget": budget})
 
-                elif event_type in ("RequestReveal", "request_reveal"):
-                    req_data = {k: v for k, v in payload.items() if k != "type"}
-                    reveal = await manager.finalize_and_reveal(session_id, RevealRequest(**req_data))
-                    await websocket.send_json(reveal.model_dump())
+                    elif event_type in ("BargeIn", "barge_in"):
+                        stopped = manager.interrupt(session_id)
+                        await websocket.send_json(
+                            {"type": "BargeInAck", "session_id": session_id, "stopped_tts": stopped, "timestamp": utc_now_iso()}
+                        )
 
-                elif event_type == "ping":
-                    await websocket.send_json({"type": "pong", "timestamp": utc_now_iso()})
+                    elif event_type in ("RequestReveal", "request_reveal"):
+                        req_data = {k: v for k, v in payload.items() if k != "type"}
+                        task = asyncio.create_task(finish(RevealRequest(**req_data)))
+                        jobs.add(task)
+                        task.add_done_callback(jobs.discard)
+                        await asyncio.sleep(0)
 
-                else:
-                    await websocket.send_json({"type": "Error", "message": f"Unsupported event type: {event_type}"})
+                    elif event_type == "ping":
+                        await websocket.send_json({"type": "pong", "timestamp": utc_now_iso()})
+
+                    else:
+                        await websocket.send_json({"type": "Error", "message": f"Unsupported event type: {event_type}"})
+                except (ValueError, TypeError, AttributeError):
+                    await websocket.send_json({"type": "Error", "message": "Invalid request or session state"})
         except WebSocketDisconnect:
             return
 

@@ -67,7 +67,10 @@ class BudgetSnapshot:
 class VisualBudgetLedger:
     """Strict 1-byte atomic budget ledger enforcing 10KB = 10,240B."""
 
-    def __init__(self, budget_bytes: int = DEFAULT_BUDGET_BYTES) -> None:
+    def __init__(self, budget_bytes: int = DEFAULT_BUDGET_BYTES, *, experiment: bool = False) -> None:
+        self.experiment = experiment
+        if not experiment and budget_bytes > DEFAULT_BUDGET_BYTES:
+            raise ValueError("formal budget exceeds 10240")
         if budget_bytes <= 0:
             raise ValueError("budget_bytes must be positive")
         self._budget_bytes = int(budget_bytes)
@@ -164,7 +167,9 @@ class VisualBudgetLedger:
             )
         )
 
-    def topup(self, additional_bytes: int, confirmed_by: str = "voice", note: str = "") -> BudgetSnapshot:
+    def topup(self, additional_bytes: int, confirmed_by: str, note: str = "") -> BudgetSnapshot:
+        if not self.experiment or confirmed_by not in ("voice", "click"):
+            raise ValueError("explicit experiment confirmation required")
         if additional_bytes <= 0:
             raise ValueError("additional_bytes must be positive")
         self._budget_bytes += int(additional_bytes)
@@ -190,7 +195,7 @@ class VoiceTelemetrySnapshot:
     asr_calls: int
     tts_calls: int
     avg_asr_latency_ms: float
-    avg_ttfa_ms: float
+    avg_ttfa_ms: float | None
 
     def to_dict(self) -> dict[str, int | float]:
         return {
@@ -210,24 +215,27 @@ class VoiceTrafficLedger:
     asr_audio_bytes: int = 0
     tts_audio_bytes: int = 0
     asr_latencies_ms: list[int] = field(default_factory=list)
+    tts_count: int = 0
     ttfa_latencies_ms: list[int] = field(default_factory=list)
 
     def record_asr(self, audio_bytes: int, latency_ms: int) -> None:
         self.asr_audio_bytes += max(0, int(audio_bytes))
         self.asr_latencies_ms.append(max(0, int(latency_ms)))
 
-    def record_tts(self, audio_bytes: int, ttfa_ms: int) -> None:
+    def record_tts(self, audio_bytes: int, ttfa_ms: int | None) -> None:
         self.tts_audio_bytes += max(0, int(audio_bytes))
-        self.ttfa_latencies_ms.append(max(0, int(ttfa_ms)))
+        self.tts_count += 1
+        if ttfa_ms is not None:
+            self.ttfa_latencies_ms.append(max(0, int(ttfa_ms)))
 
     def snapshot(self) -> VoiceTelemetrySnapshot:
         avg_asr = round(sum(self.asr_latencies_ms) / len(self.asr_latencies_ms), 1) if self.asr_latencies_ms else 0.0
-        avg_ttfa = round(sum(self.ttfa_latencies_ms) / len(self.ttfa_latencies_ms), 1) if self.ttfa_latencies_ms else 0.0
+        avg_ttfa = round(sum(self.ttfa_latencies_ms) / len(self.ttfa_latencies_ms), 1) if self.ttfa_latencies_ms else None
         return VoiceTelemetrySnapshot(
             asr_audio_bytes=self.asr_audio_bytes,
             tts_audio_bytes=self.tts_audio_bytes,
             asr_calls=len(self.asr_latencies_ms),
-            tts_calls=len(self.ttfa_latencies_ms),
+            tts_calls=self.tts_count,
             avg_asr_latency_ms=avg_asr,
             avg_ttfa_ms=avg_ttfa,
         )

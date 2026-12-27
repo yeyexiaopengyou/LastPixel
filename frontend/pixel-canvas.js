@@ -569,6 +569,7 @@
 
       f = readField(rep, raw, 'confidence', ['score'], null);
       if (!f.present) field(rep, 'confidence', 'warn', '缺少 confidence');
+      else if (f.value === null) field(rep, 'confidence', 'ok', '未提供');
       else if (f.canonical) field(rep, 'confidence', isNum(f.value) && f.value >= 0 && f.value <= 1 ? 'ok' : 'error', isNum(f.value) && f.value >= 0 && f.value <= 1 ? String(f.value) : 'confidence 应在 0~1 之间');
 
       f = readField(rep, raw, 'hotword_corrected', ['hotwordCorrected', 'termCorrected'], null);

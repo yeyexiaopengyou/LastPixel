@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
+import threading
+from unittest.mock import patch
 import io
 import json
 import unittest
@@ -59,7 +62,11 @@ class TestSenderAndBudget(unittest.TestCase):
             self.assertTrue(0.0 <= y1 < y2 <= 1.0)
 
     def test_exact_1byte_ledger_and_hard_over_budget_rejection(self) -> None:
-        ledger = VisualBudgetLedger(budget_bytes=DEFAULT_BUDGET_BYTES)
+        with self.assertRaises(ValueError):
+            VisualBudgetLedger(budget_bytes=10241)
+        with self.assertRaises(ValueError):
+            VisualBudgetLedger().topup(512, "voice")
+        ledger = VisualBudgetLedger(budget_bytes=DEFAULT_BUDGET_BYTES, experiment=True)
         billed = ledger.charge("thumbnail", encoded_bytes=1216, meta_bytes=12)
         self.assertEqual(billed, 1228)
         self.assertEqual(ledger.remaining_bytes, 9012)
@@ -121,6 +128,7 @@ class TestCommunicationServerContracts(unittest.TestCase):
                 "control_mode": "autonomous",
                 "voice_mode": "full",
                 "budget_bytes": 5120,
+                "experiment": True,
                 "smart_sender_enabled": True,
                 "thumbnail_target_bytes": 1100,
             },
@@ -137,7 +145,7 @@ class TestCommunicationServerContracts(unittest.TestCase):
         vt = self.client.post(
             f"/api/sessions/{sid}/voice/transcribe",
             json={
-                "audio_base64": fake_audio,
+
                 "audio_duration_ms": 2200,
                 "text_fallback": "右上角第三个仪表的电压是多少？",
                 "pointer_hint": [0.78, 0.21],
@@ -147,7 +155,10 @@ class TestCommunicationServerContracts(unittest.TestCase):
         self.assertEqual(vt["pointer_hint"], [0.78, 0.21])
         st = self.client.get(f"/api/sessions/{sid}").json()
         self.assertEqual(st["budget"]["used_bytes"], used_init)
-        self.assertEqual(st["voice_telemetry"]["asr_audio_bytes"], 4100)
+        self.assertEqual(st["voice_telemetry"]["asr_audio_bytes"], 0)
+        bad = self.client.post(f"/api/sessions/{sid}/voice/transcribe",
+                               json={"audio_base64": fake_audio, "mime_type": "audio/wav"})
+        self.assertEqual(bad.status_code, 422)
 
         # Accepted ROI request
         r1 = self.client.post(
@@ -184,6 +195,8 @@ class TestCommunicationServerContracts(unittest.TestCase):
         self.assertTrue(r2["accepted"])
         self.assertTrue(r2["cache_hit"])
         self.assertEqual(r2["crop"]["encoded_bytes"], 0)
+        self.assertEqual(r2["crop"]["data_base64"], "")
+        self.assertEqual(r2["cache_round"], 1)
         self.assertEqual(r2["used_bytes"], r1["used_bytes"])
 
         # Over-budget hard rejection -> 0 bytes deducted
@@ -220,6 +233,89 @@ class TestCommunicationServerContracts(unittest.TestCase):
         self.assertEqual(rev["type"], "FinalReveal")
         self.assertIn("12.36 伏", rev["speech_output"]["spoken_script"])
         self.assertGreater(len(rev["ground_truth_image_base64"]), 1000)
+
+    def test_receiver_projection_and_cache(self):
+        from communication.receiver_bridge import decision_input
+        from communication.schemas import CreateSessionRequest, RegionRequest
+        from receiver.decision import SessionManagerRequester
+        from receiver.decision.models import validate_session_init, validate_region_packet
+        manager = self.app.state.manager
+        init = manager.create_session(CreateSessionRequest())
+        projected = decision_input(init)
+        self.assertNotIn("traditional_baseline_10kb", projected)
+        self.assertNotIn("hotspots", projected)
+        validate_session_init(projected)
+        requester = SessionManagerRequester(manager, init.session_id, RegionRequest)
+        req = dict(bbox_norm=[.15,.15,.7,.7],round_index=1)
+        first = asyncio.run(requester(req))
+        second = asyncio.run(requester(dict(req,round_index=2)))
+        for packet in (first,second):
+            validate_region_packet(packet, init.session_id)
+        self.assertTrue(second["cache_hit"])
+        from receiver.perception.input_validation import validate_region_packet as visual
+        self.assertEqual(visual(first), visual(second))
+        self.assertEqual(first["crop"],second["crop"])
+        self.assertEqual(first["used_bytes"],second["used_bytes"])
+        self.assertEqual(manager.get_session(init.session_id).steps[-1].crop.data_base64,"")
+
+    def test_speech_settings(self):
+        import os
+        from communication.config import load_settings
+        with patch.dict(os.environ, {"LASTPIXEL_OFFLINE":"1"}, clear=True), \
+                patch("communication.config._parse_env_file", side_effect=AssertionError):
+            self.assertIsNone(load_settings().speech)
+        with patch.dict(os.environ, {"ASR_BASE_URL":"wss://invalid"}, clear=True), \
+                patch("communication.config._parse_env_file", return_value={}):
+            with self.assertRaises(ValueError):
+                load_settings()
+
+    def test_caps_confirmation_and_freeze(self):
+        client = self.client
+        self.assertEqual(client.post("/api/sessions", json={"budget_bytes":10241}).status_code, 422)
+        init = client.post("/api/sessions", json={"control_mode":"copilot"}).json()
+        url = "/api/sessions/" + init["session_id"]
+        for body in ({}, {"answer_text":"guess"}, {"status":"abstained","abstained":True}):
+            self.assertEqual(client.post(url+"/reveal",json=body).status_code,422)
+        for body in ({"additional_bytes":512},{"additional_bytes":512,"confirmed_by":"click"}):
+            self.assertEqual(client.post(url+"/budget/topup",json=body).status_code,422)
+        req = dict(bbox_norm=[.1,.1,.6,.6],max_bytes=256,format="jpeg")
+        for payload in (req,dict(req,copilot_confirmed=True)):
+            pkt = client.post(url+"/region",json=payload).json()
+            self.assertFalse(pkt["accepted"])
+            self.assertIsNone(pkt["crop"])
+            self.assertEqual(pkt["used_bytes"],init["used_bytes"])
+        allowed = dict(req,round_index=2,copilot_confirmed=True,max_bytes=2000)
+        self.assertTrue(client.post(url+"/region",json=allowed).json()["accepted"])
+        self.assertFalse(client.post(url+"/region",json=allowed).json()["accepted"])
+        result = client.post(url+"/reveal",json={"answer_text":"12V"}).json()
+        self.assertIsNone(result["speech_output"]["ttfa_ms"])
+        self.assertEqual(client.post(url+"/reveal",json={"answer_text":"other"}).status_code,422)
+        self.assertEqual(client.post(url+"/region",json=allowed).status_code,400)
+        self.assertEqual(client.get(url).json()["budget"]["used_bytes"],result["summary_metrics"]["total_used_bytes"])
+
+    def test_barge_in_stops_generation(self):
+        sid = self.client.post("/api/sessions",json={}).json()["session_id"]
+        started, stopped = threading.Event(), threading.Event()
+
+        async def blocked(**kwargs):
+            started.set()
+            try:
+                await asyncio.sleep(10)
+            finally:
+                stopped.set()
+
+        with patch.object(self.app.state.gateway,"synthesize",blocked):
+            with self.client.websocket_connect("/ws/sessions/"+sid) as ws:
+                ws.receive_json()
+                ws.send_json(dict(type="RequestReveal",status="abstained",abstained=True,
+                                  abstention_reason="no evidence"))
+                self.assertTrue(started.wait(2))
+                ws.send_json({"type":"BargeIn"})
+                ack = ws.receive_json()
+                self.assertEqual(ack["type"],"BargeInAck")
+                self.assertTrue(ack["stopped_tts"])
+                self.assertTrue(stopped.wait(.5))
+                self.assertEqual(ws.receive_json()["type"],"TurnStopped")
 
     def test_upload_custom_image(self) -> None:
         img = Image.new("RGB", (640, 480), (24, 96, 160))

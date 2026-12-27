@@ -4,6 +4,7 @@ from receiver.memory.memory_engine import MemoryEngine
 from receiver.perception import Observation, PerceptionEngine
 from receiver.speech.wording import spoken
 from .config import GatewaySettings
+from .receiver_bridge import decision_input
 from .gateway import ExternalModelGateway
 from .schemas import CreateSessionRequest, RegionRequest, RevealRequest
 from .session_manager import SessionManager
@@ -31,14 +32,9 @@ async def lab_replay(vault):
                                memory=memory, perception=PerceptionEngine(vlm_client=model, ocr_client=model))
     request = SessionManagerRequester(manager, sid, RegionRequest)
 
-    async def request_v1(region):
-        packet = await request(region)
-        packet.pop("suggested_topup_bytes", None)
-        return packet
-
     # V1 agent receives neither sender hints nor the comparison baseline.
-    session = init.model_dump(exclude={"hotspots", "traditional_baseline_10kb"})
-    outcome = await explorer.run_async(session, vt.model_dump(), request_v1)
+    session = decision_input(init)
+    outcome = await explorer.run_async(session, vt.model_dump(), request)
     result = outcome.final_reveal
     if not result or not outcome.request_count:
         raise RuntimeError(f"Lab exploration failed: {outcome.status}")

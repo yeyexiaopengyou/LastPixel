@@ -34,7 +34,7 @@ $env:LASTPIXEL_OFFLINE='1'
 1. Live Demo 顶栏点击「10KB 联调 · 模拟识别」。工作台向同源 /ws/demo 发送 RunDemo，返回一次独立会话回放。该入口固定使用电子实验室场景，独立于普通提问和自选图片。
 2. RawImageVault 保存原图。SessionManager 扣缩略图费用，接收端只取得预算内缩略图。文字模拟转写经意图路由写入 MemoryEngine，SessionExplorer 通过 SessionManagerRequester 请求局部图。网关编码并按图像和元数据实扣，缓存命中零增量。决策输入排除传统对照图和热点字段。定位与视觉模型使用固定模拟结果，禁止用于准确率评测。
 3. 感知融合与决策完成后 FinalReveal 才携带原图，显示对照、证据及播报文案。一次实测读数 12.36V，1 次局部请求，3024 B 已用，7216 B 剩余。编码器版本可能影响大小。浏览器发声依赖本地语音支持。
-4. 普通提问、自主探索、协同确认、手动框选走浏览器本地仿真。Explorer 提供 20 张素材和会话回放。Benchmark 图表用于展示。模拟图片、演示读数和夹具不作为正式实验数据。
+4. 内置案例走浏览器本地仿真。普通上传图片经 POST /api/scenes/upload 和 /api/sessions 建会，再经 /ws/sessions/{session_id} 探索。自动模式调用会话内决策、感知和记忆模块。Copilot 需逐次确认，Manual 仅传选区。离线没有真实识别模型，任意图片均明确拒答。Explorer 提供 20 张素材和会话回放。Benchmark 默认等待导入，只接受 lastpixel.benchmark.offline_summary.v0.1。缺失指标显示未知。点击查看模拟示例才会显示示例图表。模拟图片、演示读数和夹具不作为正式实验数据。
 5. 通用网关使用 POST /api/sessions 及 /ws/sessions/{session_id}，见 INTERFACES.md。流式 ASR/TTS、手改锁、打断和兜底另由离线 CLI 演练。真实云端和任意图片识别未验收。
 
 ## 复验与视频交接
@@ -51,3 +51,11 @@ $py='.venv/Scripts/python.exe'
 评测自测会刷新 benchmark/results 下的夹具报告。浏览器检查使用本机 Edge 与临时回环端口，退出自动关闭。前端为静态页面，无 npm 构建步骤。Node 24.22.1、npm/npx 11.19.1、Playwright、Pillow 和 imageio-ffmpeg 内置 FFmpeg 9.0.2 可用，系统未发现独立 ffmpeg 命令。
 
 建议审查后录制双画面对比、局部取证和扣账、揭晓、回放四段，始终标注模拟识别。避免将本地耗时标成真实云端延迟。
+
+
+## 整合复审补充
+
+- 正式会话最多 10,240 B，不能追加。实验会话须在创建时明确传 experiment=true，追加时显式提供 confirmed_by（voice 或 click）。切片最少请求 256 B，编码失败不扣费。cache_round 指向当前会话首传轮次，命中不重传图像，接收端复用已验证的原始切片。
+- 回答须有已接收的切片及有效证据范围。拒答须有理由。终态冻结后只读回放，不能改答案或继续取图。固定实验室联调用独立临时会话，只通过该次回放访问。回放时切换场景和原图，追问前请新建会话。
+- LASTPIXEL_OFFLINE=1 跳过配置文件。联机配置中 *_BASE_URL 仅接受 HTTPS，百炼流式使用 ASR_ENDPOINT 和 TTS_ENDPOINT，不能混用。密钥仅通过私有环境配置，严禁入库。HTTP 转写只接收标准单声道 16 kHz PCM16 WAV 或显式文本。无音频 TTFA 为 null，浏览器启动事件单独记录。打断时前端立即停播，网关取消会话的在途合成，返回 BargeInAck，已中止的揭晓任务回 TurnStopped。
+- 可选依赖清单见 requirements-extras.txt。真实 RapidOCR 或 Ollama 验收需要额外安装模型并显式启用。未运行前不得把模拟准确率、耗时、压缩比作为实测结果。

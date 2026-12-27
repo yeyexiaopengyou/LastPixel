@@ -56,7 +56,7 @@ class FakeOCR:
         return self.result
 
 
-def test_png(text="12.36V"):
+def make_png(text="12.36V"):
     from PIL import Image, ImageDraw, ImageFont
 
     image = Image.new("RGB", (520, 260), "white")
@@ -281,7 +281,7 @@ class OCRSelectionTests(unittest.TestCase):
             self.skipTest("Pillow/numpy not installed")
         from PIL import Image
 
-        image = test_png()
+        image = make_png()
         width, height = Image.open(io.BytesIO(image)).size
         runner = lambda _array: [
             ([[width * 0.2, height * 0.2], [width * 0.7, height * 0.2], [width * 0.7, height * 0.6], [width * 0.2, height * 0.6]], "12.36V", 0.95),
@@ -299,7 +299,7 @@ class OCRSelectionTests(unittest.TestCase):
         if not can_make_image():
             self.skipTest("Pillow/numpy not installed")
         client = RapidOCRClient(runner=lambda _array: [])
-        observation = client.recognize(VisualInput(test_png(), "thumbnail"), question="电压")
+        observation = client.recognize(VisualInput(make_png(), "thumbnail"), question="电压")
         self.assertIsNone(observation.answer)
         self.assertIsNone(observation.bbox_norm)
         self.assertEqual(observation.confidence, 0.0)
@@ -308,7 +308,7 @@ class OCRSelectionTests(unittest.TestCase):
 @unittest.skipUnless(os.environ.get("LASTPIXEL_LIVE_OCR") == "1", "set LASTPIXEL_LIVE_OCR=1 to run real RapidOCR")
 class LiveRapidOCRTests(unittest.TestCase):
     def test_real_rapidocr_reads_rendered_voltage(self):
-        image = test_png()
+        image = make_png()
         client = RapidOCRClient(min_score=0.2)
         observation = client.recognize(VisualInput(image, "thumbnail"), question="电压是多少", target_hint="仪表")
         self.assertIsNotNone(observation.answer)
@@ -330,7 +330,7 @@ class LiveOllamaTests(unittest.TestCase):
     def test_real_qwen3_vl_end_to_end(self):
         engine = create_vlm_client(self.live_env(), verify=True)
         self.assertIsInstance(engine, OpenAICompatibleVLMClient)
-        observation = engine.analyze(VisualInput(test_png(), "thumbnail"), question="屏幕上的电压是多少？", target_hint="数字仪表")
+        observation = engine.analyze(VisualInput(make_png(), "thumbnail"), question="屏幕上的电压是多少？", target_hint="数字仪表")
         self.assertIsNotNone(observation.answer)
         self.assertIn("12.36", observation.answer or "")
         self.assertTrue(observation.bbox_norm)

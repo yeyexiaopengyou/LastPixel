@@ -219,6 +219,8 @@ class DashScopeASR:
         completed_intervals = set()
         completed_starts = set()
         last_untimed = None
+        last_sequence = None
+        partials = []
         revision = 0
         unfinished = False
         async with aclosing(_events(self.config, "asr", self.config.asr_model,
@@ -252,8 +254,21 @@ class DashScopeASR:
                 # An explicit ID wins. Otherwise only a matching time span and
                 # text identify a replay, even after intervening sentences.
                 if not end and sid is None and begin in completed_starts:
-                    # A replayed partial must not reopen a committed segment.
                     continue
+                if not end:
+                    partials.append(sentence)
+                    if sid is None and last_sequence and partials == last_sequence[0][:len(partials)]:
+                        # Tentative replay. Do not flash duplicate subtitles, but
+                        # still require a matching final before completing.
+                        unfinished = True
+                        continue
+                if end:
+                    sequence = (partials, sentence)
+                    partials = []
+                    if sid is None and sequence == last_sequence:
+                        unfinished = False
+                        continue
+                    last_sequence = sequence
                 if end and sid is None:
                     if begin is not None or finish is not None:
                         interval = (begin, finish, text)

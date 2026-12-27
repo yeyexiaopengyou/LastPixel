@@ -61,7 +61,7 @@ class VoiceTranscript(BaseModel):
     is_final: bool = True
     text: str
     raw_asr_text: str
-    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     hotword_corrected: bool = False
     audio_duration_ms: int = 0
     asr_latency_ms: int = 0
@@ -93,7 +93,7 @@ class RegionRequest(BaseModel):
     visual_mode: VisualMode = "color"
     format: ImageFormat = "webp"
     reason: str = ""
-    copilot_confirmed: bool = True
+    copilot_confirmed: bool = Field(default=False, strict=True)
     progress_tts_short: str = ""
 
     @field_validator("bbox_norm")
@@ -127,6 +127,7 @@ class RegionPacket(BaseModel):
     crop: RegionCropObject | None = None
     used_bytes: int
     remaining_bytes: int
+    cache_round: int | None = None
     suggested_topup_bytes: int = 0
 
 
@@ -136,7 +137,7 @@ class RegionPacket(BaseModel):
 class SpeechOutputObject(BaseModel):
     spoken_script: str
     audio_base64: str | None = None
-    ttfa_ms: int = 0
+    ttfa_ms: int | None = None
 
 
 class SummaryMetricsObject(BaseModel):
@@ -174,6 +175,7 @@ class CreateSessionRequest(BaseModel):
     control_mode: ControlMode = "autonomous"
     voice_mode: VoiceMode = "full"
     budget_bytes: int = Field(default=10240, ge=1024, le=102400)
+    experiment: bool = Field(default=False, strict=True)
     smart_sender_enabled: bool = False
     thumbnail_format: ImageFormat = "webp"
     thumbnail_target_bytes: int = Field(default=1216, ge=400, le=4096)
@@ -181,7 +183,7 @@ class CreateSessionRequest(BaseModel):
 
 class BudgetTopupRequest(BaseModel):
     additional_bytes: int = Field(ge=256, le=51200)
-    confirmed_by: Literal["voice", "click", "system"] = "voice"
+    confirmed_by: Literal["voice", "click"]
     reason: str = "用户确认追加视觉探索预算"
 
 

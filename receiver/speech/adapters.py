@@ -20,15 +20,16 @@ class CloudConfig:
     timeout_ms: int
 
     @classmethod
-    def from_env(cls):
+    def from_env(cls, defaults=None):
+        defaults = defaults or {}
         names = ("ASR_API_KEY", "ASR_ENDPOINT", "ASR_MODEL",
                  "TTS_API_KEY", "TTS_ENDPOINT", "TTS_VOICE")
-        values = [os.getenv(name, "").strip() for name in names]
+        values = [(os.getenv(name) or defaults.get(name, "")).strip() for name in names]
         missing = [name for name, value in zip(names, values) if not value]
         if missing:
             raise ValueError("missing " + ", ".join(missing))
         try:
-            timeout = int(os.getenv("SPEECH_TIMEOUT_MS", "5000"))
+            timeout = int(os.getenv("SPEECH_TIMEOUT_MS") or defaults.get("SPEECH_TIMEOUT_MS", "5000"))
             if timeout <= 0:
                 raise ValueError
         except ValueError:
@@ -60,24 +61,29 @@ class AudioError(ValueError):
 def _check_fmt(data):
     # wave rounds bit depth up to whole bytes and ignores byte_rate and block_align.
     pos = 12
-    seen_fmt = False
+    seen_fmt = seen_data = False
     while pos + 8 <= len(data):
         tag, size = struct.unpack_from("<4sI", data, pos)
         pos += 8
         if pos + size > len(data):
             raise AudioError("corrupt")
-        if tag == b"data" and seen_fmt:
-            return
+        if tag == b"data":
+            if not seen_fmt or seen_data or size % 2:
+                raise AudioError("corrupt")
+            seen_data = True
         if tag == b"fmt ":
             if seen_fmt or size < 16:
                 raise AudioError("corrupt")
+            if size != 16:
+                raise AudioError("format")
             code, channels, rate, byte_rate, align, bits = struct.unpack_from("<HHIIHH", data, pos)
             if ((code, channels, rate, bits) != (1, 1, 16000, 16)
                     or align != channels * (bits // 8) or byte_rate != rate * align):
                 raise AudioError("format")
             seen_fmt = True
         pos += size + (size & 1)
-    raise AudioError("corrupt")
+    if pos != len(data) or not seen_data:
+        raise AudioError("corrupt")
 
 
 def decode_wav(data: bytes) -> bytes:

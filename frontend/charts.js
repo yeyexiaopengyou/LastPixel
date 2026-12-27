@@ -922,14 +922,19 @@
      * 当前原样透传：若字段结构一致可直接返回；不一致时在此处做一次字段重命名。
      */
     fromBenchmark: function (json) {
-      if (!json || typeof json !== 'object') return {};
-      return {
-        accuracyBudget: json.accuracyBudget || json.accuracy_by_budget || DEMO_DATA.accuracyBudget,
-        costTime: json.costTime || json.cost_time || DEMO_DATA.costTime,
-        intervention: json.intervention || DEMO_DATA.intervention,
-        senderEdge: json.senderEdge || json.sender_edge || DEMO_DATA.senderEdge,
-        voiceLatency: json.voiceLatency || json.voice_latency || DEMO_DATA.voiceLatency
-      };
+      if (json?.report_schema !== "lastpixel.benchmark.offline_summary.v0.1") throw Error("Unsupported report");
+      const metrics = [
+        ["任务准确率 · 全部计划", json.task_accuracy?.overall?.accuracy_all_planned, "%"],
+        ["视觉扣账中位数", json.ledger_charged_bytes?.image_bytes?.median, " B"],
+        ["首包中位耗时", json.latency?.ttfa_tts_request_to_first_valid_chunk?.median, " ms"],
+        ["严格免手操完成率", json.hands_free_completion?.definitions?.strict_no_manual_action?.rate, "%"],
+        ["端到端中位耗时", json.latency?.end_to_end_total?.median, " ms"]
+      ];
+      if (!metrics.some(m => Number.isFinite(m[1])) ||
+          metrics.some(([,v,u]) => v != null && (!Number.isFinite(v) || v < 0 || (u === "%" && v > 1)))) {
+        throw Error("Invalid metrics");
+      }
+      return {source: json.synthetic_fixture || json.non_formal ? "非正式 · 合成夹具" : "导入报告", metrics};
     }
   };
 

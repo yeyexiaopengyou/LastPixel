@@ -107,8 +107,8 @@ def validate_voice_transcript(payload: Mapping[str, Any], expected_session_id: O
         raise ValidationError("only final VoiceTranscript payloads can be planned")
     if not isinstance(payload["text"], str) or not payload["text"].strip():
         raise ValidationError("text must be a non-empty string")
-    confidence = _number(payload["confidence"], "confidence")
-    if not 0.0 <= confidence <= 1.0:
+    confidence = None if payload["confidence"] is None else _number(payload["confidence"], "confidence")
+    if confidence is not None and not 0.0 <= confidence <= 1.0:
         raise ValidationError("confidence must be within [0, 1]")
     if not isinstance(payload["hotword_corrected"], bool):
         raise ValidationError("hotword_corrected must be boolean")

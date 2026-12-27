@@ -95,6 +95,13 @@ class TextTests(unittest.TestCase):
             with self.subTest(source=source):
                 self.assertEqual(spoken(source), expected)
 
+    def test_trailing_duplicate_chunks(self):
+        raw = wav()
+        for extra in (raw[12:36], raw[36:]):
+            body = raw[8:] + extra
+            with self.assertRaises(AudioError):
+                decode_wav(b"RIFF" + struct.pack("<I",len(body)) + body)
+
     def test_pcm_header(self):
         for offset, size, value in [(34, 2, 12), (32, 2, 4), (28, 4, 16000),
                                     (22, 2, 2), (24, 4, 8000)]:

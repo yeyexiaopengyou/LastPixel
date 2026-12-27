@@ -56,6 +56,7 @@
       abstained: !!(fr.abstained || fr.status === "abstained"),
       confidence: fr.confidence != null ? Number(fr.confidence) : null,
       steps: steps,
+      transcripts: Array.isArray(raw.transcripts) ? raw.transcripts.slice() : [],
       dialogue: Array.isArray(raw.dialogue) ? raw.dialogue : [],
       session_init: si,
       final_reveal: fr,
@@ -173,6 +174,7 @@
       question_text: item.question_text,
       session_init: item.session_init,
       steps: item.steps,
+      transcripts: item.transcripts,
       dialogue: item.dialogue,
       final_reveal: item.final_reveal
     };

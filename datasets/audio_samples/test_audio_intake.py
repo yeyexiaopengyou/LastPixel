@@ -290,6 +290,11 @@ class AudioIntakeTests(unittest.TestCase):
         write_standard_wav(path, make_pcm_samples())
         raw = path.read_bytes()
         index, _ = ai.load_questions_index(self.questions_path)
+        for extra in (raw[12:36], raw[36:]):
+            body = raw[8:] + extra
+            path.write_bytes(b"RIFF" + struct.pack("<I",len(body)) + body)
+            result = ai.inspect_wav_file(path, self.audio_root, "dev", "human_recorded", index, ai.QCConfig())
+            self.assertFalse(result.passed_hard_checks)
         for offset in (4, 28):
             data = bytearray(raw)
             data[offset] ^= 1

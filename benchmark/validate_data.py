@@ -70,7 +70,7 @@ AUDIO_FILENAME_RE = re.compile(
     r"AUD-(?:" + "|".join(AUDIO_SCENE_CODES) + r")-[0-9]{3}", re.IGNORECASE
 )
 IMAGE_EXTENSIONS = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
-AUDIO_EXTENSIONS = (".wav", ".mp3", ".ogg", ".flac", ".m4a")
+AUDIO_EXTENSIONS = (".wav",)
 SHA256_RE = re.compile(r"[0-9a-f]{64}")
 
 # 正式统计标记的取值只能互相一致：正标记（=true 表示声明计入正式）与

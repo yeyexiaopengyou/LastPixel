@@ -217,6 +217,12 @@
     contractErrors: 0,
     contractWarnings: 0,
 
+    transcripts: [],
+    remote: null,
+    remoteMode: null,
+    remoteRound: 0,
+    archived: false,
+    truthUrl: null,
     wsOnline: false,
     benchDashboard: null
   };
@@ -363,8 +369,8 @@
     var ctx = c.getContext("2d");
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    if (visualMode === "gray_high_contrast") ctx.filter = "grayscale(100%) contrast(145%)";
-    else if (visualMode === "edge_sketch") ctx.filter = "grayscale(100%) contrast(260%) brightness(110%)";
+    if (visualMode === "grayscale") ctx.filter = "grayscale(100%) contrast(145%)";
+    else if (visualMode === "binary") ctx.filter = "grayscale(100%) contrast(260%) brightness(110%)";
     ctx.drawImage(src, 0, 0, c.width, c.height);
     return c;
   }
@@ -559,10 +565,6 @@
         : "等待会话初始化";
     }
 
-    var kpiBytes = $("kpi-bytes");
-    if (kpiBytes && state.usedBytes > 0) kpiBytes.textContent = fmt(state.usedBytes) + " B";
-    var kpiTtfa = $("kpi-ttfa");
-    if (kpiTtfa && state.ttfaMs != null) kpiTtfa.textContent = fmt(state.ttfaMs) + " ms";
   }
 
   /* --------------------------------------------------------------------------
@@ -587,8 +589,97 @@
     }
   }
 
+  async function postJSON(url, body) {
+    const response = await fetch(url, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if (!response.ok) throw Error("Gateway " + response.status);
+    return response.json();
+  }
+
+  async function startUpload(scene, img, version) {
+    const canvas = drawScaled(img, img.naturalWidth, img.naturalHeight, "color");
+    const uploaded = await postJSON("/api/scenes/upload", {image_base64:canvas.toDataURL("image/png"), scene_name:scene.name});
+    const init = await postJSON("/api/sessions", {scene_id:uploaded.scene.scene_id,
+      control_mode:state.controlMode, budget_bytes:Math.min(10240,state.budgetBytes)});
+    if (version !== state.runToken) return;
+    state.sessionId = init.session_id;
+    state.lastSessionInit = init;
+    state.budgetBytes = init.budget_bytes;
+    state.remoteMode = init.control_mode;
+    const tb = init.traditional_baseline_10kb;
+    await tradStage.setTraditionalImage("data:image/"+tb.format+";base64,"+tb.data_base64,
+      {bytes:tb.encoded_bytes,aspect:init.aspect_ratio});
+    await activeStage.setSessionInit(init);
+    if (version !== state.runToken) return;
+    activeStage.setSelectable(state.controlMode === "manual");
+    syncTelemetryUI();
+    const url = new URL("/ws/sessions/"+init.session_id,location.href);
+    url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+    const ws = new WebSocket(url);
+    state.remote = ws;
+    state.remoteRound = 0;
+    state.remotePatches = new Map();
+    ws.onclose = () => {
+      if (ws === state.remote) {
+        state.wsOnline = false;
+        updateWsBadge();
+        state.busy = false;
+      }
+    };
+    let sequence = Promise.resolve();
+    ws.onmessage = ev => {
+      sequence = sequence.then(async () => {
+        if (ws !== state.remote) return;
+        const msg = JSON.parse(ev.data);
+        switch (msg.type) {
+          case "SessionState":
+            state.wsOnline = true;
+            updateWsBadge();
+            setSubtitle("图片已接入本机网关 · 离线无识别模型");
+            break;
+          case "VoiceTranscript":
+            state.transcripts.push(msg);
+            auditAndShowPacket(msg.type,msg);
+            setSubtitle(msg.text);
+            if (state.controlMode === "copilot") {
+              for (const slice of scene.slices) {
+                const choice = await showCopilotBar(slice.bbox,1800,slice.reason,slice.label);
+                if (ws !== state.remote || !["skip","confirm"].includes(choice)) return;
+                if (choice === "confirm") ws.send(JSON.stringify({type:"RegionRequest", requester:"copilot",
+                  round_index:++state.remoteRound, bbox_norm:slice.bbox, max_bytes:1800, copilot_confirmed:true}));
+              }
+              declineUpload();
+            }
+            break;
+          case "RegionPacket":
+            if (msg.cache_hit) msg.crop = state.remotePatches.get(msg.cache_round);
+            else if (msg.accepted) state.remotePatches.set(msg.round_index,msg.crop);
+            await consumeRegionPacket(msg,null);
+            break;
+          case "ProgressHint": setSubtitle(msg.text); break;
+          case "FinalReveal":
+            state.archived = true;
+            await consumeFinalReveal(msg);
+            break;
+          case "BargeInAck": setSubtitle("播报已停止"); break;
+          case "TurnStopped": state.archived = true; break;
+          case "Error": toast(msg.message); break;
+        }
+      }).catch(err => appendLog("red","Gateway",String(err)));
+    };
+  }
+
+  function declineUpload() {
+    state.remote.send(JSON.stringify({type:"RequestReveal",status:"abstained",abstained:true,
+      abstention_reason:"无可用识别模型",answer_text:"证据不足，未识别，无法确认答案。"}));
+  }
+
   async function loadSceneSession(scene, budgetBytes) {
     state.runToken++;
+    state.archived = false;
+    state.truthUrl = null;
+    state.transcripts = [];
+    state.remote?.close();
+    state.remote = null;
     state.busy = false;
     state.currentScene = scene || state.currentScene;
     state.budgetBytes = budgetBytes || state.budgetBytes;
@@ -608,8 +699,20 @@
 
     $$("#contract-pills [data-contract]").forEach(function (el) { el.className = "lp-badge"; });
 
-    var img = await resolveSceneImage(state.currentScene);
+    const version = state.runToken;
+    const img = await resolveSceneImage(state.currentScene);
+    if (version !== state.runToken) return;
     state.senderImage = img;
+    state.wsOnline = false;
+    updateWsBadge();
+    if (state.currentScene.unverified && location.pathname.startsWith("/app/")) {
+      state.remoteMode = null;
+      $("query-input").value = state.currentScene.question;
+      state.sessionId = null;
+      try { await startUpload(state.currentScene, img, state.runToken); }
+      catch (e) { toast("上传失败，请检查本地网关"); appendLog("red","Gateway",String(e)); }
+      return;
+    }
     var iw = img.naturalWidth || img.width;
     var ih = img.naturalHeight || img.height;
     var aspect = Number((iw / ih).toFixed(4));
@@ -698,13 +801,13 @@
 
   async function consumeFinalReveal(fr) {
     auditAndShowPacket("FinalReveal", fr);
-    state.ttfaMs = fr.speech_output?.ttfa_ms || 420;
+    state.ttfaMs = fr.speech_output?.audio_base64 ? (fr.speech_output.ttfa_ms ?? null) : null;
     syncTelemetryUI();
 
     var bannerHost = $("answer-banner-host");
     if (bannerHost) {
       var abst = !!fr.abstained;
-      var confBadge = fr.confidence != null
+      var confBadge = !abst && fr.confidence != null
         ? '<span class="lp-badge lp-badge--amber">置信度 ' + Number(fr.confidence).toFixed(2) + '</span>'
         : "";
       bannerHost.innerHTML =
@@ -731,6 +834,7 @@
     var gtDataUrl = fr.ground_truth_image_base64
       ? ("data:image/jpeg;base64," + stripDataUrl(fr.ground_truth_image_base64))
       : (state.senderImage ? state.senderImage.src : "");
+    state.truthUrl = gtDataUrl;
     var acqUrl = activeStage.renderAcquired({ width: 1024 });
     var evUrl = activeStage.renderEvidence({ width: 800 });
 
@@ -795,6 +899,7 @@
       question_text: state.questionText,
       session_init: state.lastSessionInit,
       steps: state.trace.slice(),
+      transcripts: (state.transcripts || []).slice(),
       dialogue: state.dialogue.slice(),
       final_reveal: fr
     };
@@ -894,6 +999,9 @@
    * 主探索流程：语音/文本提问 → 意图识别 → 多轮主动视觉请求 / 记忆复用 → 终局播报
    * ------------------------------------------------------------------------ */
   async function startExplore(customTranscriptObj, exploreModeHint) {
+    if (state.archived) return toast("归档只读，请先选择新场景");
+    if (state.currentScene.unverified && location.pathname.startsWith("/app/") && state.remote?.readyState !== 1)
+      return toast("等待网关连接");
     if (state.busy) {
       toast("当前正在执行探索，请稍候或点击重置");
       return;
@@ -950,6 +1058,12 @@
             pointer_hint: state.pointerHint ? [Number(state.pointerHint[0].toFixed(4)), Number(state.pointerHint[1].toFixed(4))] : null
           };
 
+      if (state.currentScene.unverified && location.pathname.startsWith("/app/")) {
+        if (state.remote?.readyState !== 1) return toast("等待网关连接");
+        state.remote.send(JSON.stringify({type:"VoiceInput",text:qText,user_edited:vt.user_edited,pointer_hint:vt.pointer_hint}));
+        return;
+      }
+      state.transcripts.push(vt);
       auditAndShowPacket("VoiceTranscript", vt);
       appendLog("mint", "VoiceTranscript", "提问：“" + vt.text + "”" + (vt.pointer_hint ? (" · 空间指代 [" + vt.pointer_hint.join(", ") + "]") : ""));
       global.VoiceController?.setState?.("thinking", 0);
@@ -1011,7 +1125,7 @@
       speech_output: {
         spoken_script: ans,
         audio_base64: null,
-        ttfa_ms: 260
+        ttfa_ms: null
       },
       summary_metrics: {
         total_used_bytes: st.budget.used,
@@ -1048,7 +1162,7 @@
 
     var enc = encodeRoiCrop(state.senderImage, adjBbox, target - 16, 76, "color");
     var delta = enc.bytes + 16;
-    if (delta > st.budget.remaining) {
+    if (enc.bytes > target || delta > st.budget.remaining) {
       await consumeRegionPacket({
         type: "RegionPacket",
         session_id: state.sessionId,
@@ -1088,7 +1202,7 @@
       evidence_bbox_norm: adjBbox,
       confidence: 0.91,
       abstained: false,
-      speech_output: { spoken_script: ans, audio_base64: null, ttfa_ms: 350 },
+      speech_output: { spoken_script: ans, audio_base64: null, ttfa_ms: null },
       summary_metrics: {
         total_used_bytes: activeStage.getState().budget.used,
         remaining_bytes: activeStage.getState().budget.remaining,
@@ -1140,6 +1254,7 @@
       if (state.controlMode === "copilot" && !state.copilotTakeover) {
         var decision = await showCopilotBar(sl.bbox, plannedMax, sl.reason, sl.label);
         if (token !== state.runToken) return;
+        if (decision === "cancel") return;
         if (decision === "skip") {
           appendLog("violet", "Copilot", "人工跳过候选区「" + sl.label + "」，节省约 " + fmt(plannedMax) + " B");
           continue;
@@ -1169,7 +1284,7 @@
       var enc = encodeRoiCrop(state.senderImage, sl.bbox, Math.max(140, plannedMax - sl.meta), 78, "color");
       var cost = enc.bytes + sl.meta;
 
-      if (cost > rem) {
+      if (enc.bytes > plannedMax || cost > rem) {
         rejectedMidway = true;
         await consumeRegionPacket({
           type: "RegionPacket",
@@ -1218,8 +1333,8 @@
     var gtEnc = encodeWholeBaseline(state.senderImage, 10240);
 
     // 若为诚实拒答类测试用例（来自五号位 test-cases.json abstain 分类）或极低预算导致证据不足，严格执行诚实拒答！
-    if (sc.expect_abstain || (rejectedMidway && finSt.slices.length < 2)) {
-      var abstainMsg = sc.expect_abstain
+    if (!finSt.slices.length || sc.unverified || sc.expect_abstain || (rejectedMidway && finSt.slices.length < 2)) {
+      var abstainMsg = (!finSt.slices.length || sc.unverified) ? "证据不足，未识别" : sc.expect_abstain
         ? sc.answer_text
         : ("当前预算（" + fmtBytes(state.budgetBytes) + "）仅够获取粗略定位，关键数字区域模糊且剩余 " + fmtBytes(finSt.budget.remaining) + " 不足高清确认。系统严格执行诚实拒答，可上调预算后继续。");
       state.dialogue.push({ role: "assistant", text: abstainMsg });
@@ -1229,14 +1344,14 @@
         status: "abstained",
         answer_text: abstainMsg,
         evidence_bbox_norm: null,
-        confidence: sc.expect_abstain ? 0.28 : 0.34,
+        confidence: 0,
         abstained: true,
         speech_output: {
           spoken_script: sc.expect_abstain
             ? "经高清局部核验，画面数字疑似自检测试图案或异常单位，无法可靠确认读数，系统拒绝猜测。"
             : "当前通信预算不足以看清关键读数，系统拒绝猜测，请追加预算后确认。",
           audio_base64: null,
-          ttfa_ms: 310
+          ttfa_ms: null
         },
         summary_metrics: {
           total_used_bytes: finSt.budget.used,
@@ -1265,7 +1380,7 @@
       speech_output: {
         spoken_script: spoken,
         audio_base64: null,
-        ttfa_ms: 390
+        ttfa_ms: null
       },
       summary_metrics: {
         total_used_bytes: finSt.budget.used,
@@ -1296,7 +1411,7 @@
     if (!state.senderImage) await loadSceneSession(state.currentScene, state.budgetBytes);
 
     var bbox = state.pendingManualReq.bbox;
-    var maxBytes = Number($("manual-maxbytes")?.value || 1800);
+    var maxBytes = Math.max(256, Number($("manual-maxbytes")?.value || 1800));
     var qHint = Number($("manual-quality")?.value || 75);
     var vMode = $("manual-visual-mode")?.value || "color";
     var rIdx = state.trace.length + 1;
@@ -1316,12 +1431,19 @@
     };
     auditAndShowPacket("RegionRequest", req);
 
+    if (state.archived) return toast("归档只读");
+    if (state.remote) {
+      if (state.remote.readyState !== 1) return toast("等待网关连接");
+      req.round_index = ++state.remoteRound;
+      state.remote.send(JSON.stringify(req));
+      return;
+    }
     var curSt = activeStage.getState();
     var meta = 16;
     var enc = encodeRoiCrop(state.senderImage, bbox, Math.max(120, maxBytes - meta), qHint, vMode);
     var cost = enc.bytes + meta;
 
-    if (cost > curSt.budget.remaining) {
+    if (enc.bytes > maxBytes || cost > curSt.budget.remaining) {
       await consumeRegionPacket({
         type: "RegionPacket",
         session_id: state.sessionId,
@@ -1362,6 +1484,9 @@
   }
 
   async function submitManualFinalAnswer() {
+    if (state.archived) return;
+    if (state.remote) return declineUpload();
+    if (state.currentScene.unverified) return toast("离线无可用识别模型，无法核验");
     var st = activeStage.getState();
     if (!st.slices.length) {
       toast("请至少先手动框选获取 1 片局部视觉证据后再提交结论");
@@ -1385,7 +1510,7 @@
       speech_output: {
         spoken_script: conclusion + "，本次手动探索共消耗 " + fmtBytes(st.budget.used) + "。",
         audio_base64: null,
-        ttfa_ms: 280
+        ttfa_ms: null
       },
       summary_metrics: {
         total_used_bytes: st.budget.used,
@@ -1399,12 +1524,35 @@
 
   async function replayArchivedSession(item) {
     if (!item) return;
+    const replayToken = ++state.runToken;
+    state.busy = false;
     state.trace = [];
     state.dialogue = [];
     state.questionText = item.question_text || "";
     state.cacheHits = 0;
     $("answer-banner-host").innerHTML = "";
     $("reveal-host").innerHTML = "";
+    state.remote?.close();
+    state.remote = null;
+    state.archived = true;
+    state.truthUrl = null;
+    state.wsOnline = false;
+    updateWsBadge();
+    hideCopilotBar();
+    hideClarifyBar();
+    state.pointerHint = null;
+    state.pendingManualReq = null;
+    state.ttfaMs = null;
+    state.transcripts = (item.transcripts || []).slice();
+    state.currentScene = {name:item.title || "归档", scene_type:item.scene_type, evidence_label:"归档证据"};
+    state.senderImage = null;
+    $("btn-stage-truth").hidden = true;
+    const truth = item.final_reveal?.ground_truth_image_base64;
+    if (truth) {
+      const image = await LP.loadImage("data:image/jpeg;base64," + stripDataUrl(truth));
+      if (replayToken !== state.runToken) return;
+      state.senderImage = image;
+    }
     switchPage("page-demo");
     toast("正在主舞台逐步回放归档会话：" + item.title);
 
@@ -1435,20 +1583,28 @@
     }
 
     if (!item.steps || !item.steps.length) {
+      if (item.final_reveal) return consumeFinalReveal(item.final_reveal);
       await startExplore({ type: "VoiceTranscript", text: item.question_text || state.currentScene.question, is_final: true, raw_asr_text: item.question_text || "", confidence: 0.98, hotword_corrected: false, audio_duration_ms: 1500, asr_latency_ms: 200, user_edited: false, pointer_hint: null });
       return;
     }
 
     for (var i = 0; i < item.steps.length; i++) {
+      if (replayToken !== state.runToken) return;
       var step = item.steps[i];
       var pkt = JSON.parse(JSON.stringify(step.packet || step));
-      if (pkt.crop && !pkt.crop.data_base64 && state.senderImage && pkt.bbox_norm) {
+      if (pkt.cache_hit && pkt.cache_round != null) {
+        const cached = state.trace.find(s => s.packet.round_index === pkt.cache_round);
+        if (!cached) throw Error("Missing cached patch");
+        pkt.crop = cached.packet.crop;
+      }
+      if (!pkt.cache_hit && pkt.crop && !pkt.crop.data_base64 && state.senderImage && pkt.bbox_norm) {
         var enc = encodeRoiCrop(state.senderImage, pkt.bbox_norm, pkt.crop.encoded_bytes || 1500, 76, "color");
         pkt.crop.data_base64 = enc.b64;
       }
       await consumeRegionPacket(pkt, step.request);
       await wait(420);
     }
+    if (replayToken !== state.runToken) return;
     if (item.final_reveal) {
       if (item.simulated) item.final_reveal.simulated = true;
       await consumeFinalReveal(item.final_reveal);
@@ -1507,7 +1663,7 @@
         appendLog("red", "Gateway", String(error));
       } finally {
         if (ws) ws.close();
-        state.wsOnline = false;
+        state.wsOnline = state.remote?.readyState === 1;
         updateWsBadge();
         button.disabled = false;
         if (state.runToken === token) state.busy = false;
@@ -1534,6 +1690,8 @@
 
   function setControlMode(mode) {
     state.controlMode = mode;
+    if (state.currentScene.unverified && state.remoteMode !== mode && !state.archived)
+      loadSceneSession(state.currentScene,state.budgetBytes);
     state.copilotTakeover = false;
     if ($("mode-select")) $("mode-select").value = mode;
     $$("#mode-seg .lp-segment__item").forEach(function (btn) {
@@ -1601,6 +1759,7 @@
   function renderExplorerGallery() {
     var host = $("explorer-gallery");
     if (!host) return;
+    $("gallery-count").textContent = GALLERY_ASSETS.length + " 张 · 含模拟素材";
     host.innerHTML = GALLERY_ASSETS.map(function (g, idx) {
       var tagCls = g[2] === "abstain" ? "lp-badge--red" : (g[2] === "reading" ? "lp-badge--amber" : "lp-badge--cyan");
       var tagTxt = g[2] === "abstain" ? "拒答校验" : (g[2] === "reading" ? "读数" : "定位");
@@ -1634,6 +1793,7 @@
     var evBox = meta.evidence_bbox || [0.28, 0.30, 0.70, 0.56];
     var isAbstain = meta.category === "abstain";
     return {
+      unverified: !meta.category,
       id: "adhoc_" + Date.now(),
       tag: isAbstain ? "ABSTAIN" : "CUSTOM",
       name: title || "自定义巡检画面",
@@ -1642,14 +1802,14 @@
       _customImg: loadedImg || null,
       expect_abstain: isAbstain,
       question: meta.question || "请定位并读取画面中央仪表或铭牌的关键读数。",
-      answer_text: meta.answer_text || ("已完成「" + (title || "自定义画面") + "」核心显示区域高清回传与视觉证据核验。"),
-      spoken_script: (meta.answer_text || "已完成自定义巡检画面核心读数区高清核验") + "，本次探索共消耗 {used} 视觉流量。",
+      answer_text: meta.answer_text || "识别模型不可用，无法确认答案。",
+      spoken_script: (meta.answer_text || "无法确认答案") + "，本次探索共消耗 {used} 视觉流量。",
       followup_memory_q: "复用已回传画面确认表盘状态是否正常？",
       followup_memory_ans: "直接复用已获取的局部高清缓存：显示面板状态已复核，本次消耗 0 字节。",
       followup_adj_q: "查看下方接线或铭牌参数区",
       followup_adj_bbox: [0.22, 0.60, 0.78, 0.86],
       followup_adj_ans: "已增量获取下方铭牌与端子局部画面。",
-      confidence: isAbstain ? 0.28 : 0.91,
+      confidence: !meta.category ? null : (isAbstain ? 0.28 : 0.91),
       evidence_label: "核心读数窗口",
       evidence_bbox: evBox,
       clarify: {
@@ -1973,16 +2133,46 @@
     var root = $("benchmark-charts-root");
     if (!root || !Charts) return;
     if (customJson) {
-      state.benchDashboard = Charts.renderDashboard(root, Charts.fromBenchmark(customJson), {
-        idPrefix: "wbBenchChart",
-        foot: "已载入自定义 benchmark JSON · 悬停图表查看精确数值"
+      const report = Charts.fromBenchmark(customJson);
+      state.benchDashboard = {imported:true};
+      root.replaceChildren();
+      const title = document.createElement("h3");
+      title.textContent = report.source;
+      root.append(title);
+      report.metrics.forEach(([name,value,unit], index) => {
+        const label = Number.isFinite(value) ? (unit === "%" ? +(value*100).toFixed(2) : value) + unit : "未知";
+        const kpi = index < 4 && $(["kpi-acc","kpi-bytes","kpi-ttfa","kpi-handsfree"][index]);
+        if (kpi) {
+          kpi.textContent = label;
+          kpi.previousElementSibling.textContent = name;
+          kpi.nextElementSibling.textContent = report.source;
+        }
+        const line = document.createElement("p");
+        line.textContent = name + " · " + label;
+        if (unit === "%" && Number.isFinite(value)) {
+          const meter = document.createElement("progress");
+          meter.value = value;
+          line.append(" ",meter);
+        }
+        root.append(line);
       });
       return;
     }
     if (!state.benchDashboard) {
+      if (!state.exampleSelected) {
+        document.querySelectorAll(".wb-kpi-val").forEach(el => el.textContent = "未知");
+        document.querySelectorAll(".wb-kpi-sub").forEach(el => el.textContent = "等待导入");
+        root.textContent = "请导入评测报告或主动选择示例";
+        return;
+      }
+      root.replaceChildren();
+      document.querySelectorAll(".wb-kpi-label").forEach((el,i) => el.textContent =
+        ["示例准确率 C / D","示例流量","示例首包延迟","示例免手操率"][i]);
+      document.querySelectorAll(".wb-kpi-val").forEach((el,i) => el.textContent = ["84% / 91%","6540 B","420 ms","94%"][i]);
+      document.querySelectorAll(".wb-kpi-sub").forEach(el => el.textContent = "模拟示例 · 非实测");
       state.benchDashboard = Charts.renderDashboard(root, null, {
         idPrefix: "wbBenchChart",
-        foot: "Signal Lab 标准实验基线（支持点击右上角导入二号位真实评测 JSON）· 悬停查看数值"
+        foot: "模拟示例 · 非实测"
       });
     }
   }
@@ -2068,7 +2258,8 @@
     // 4) 预算滑块与 5 档预设联动
     var slider = $("budget-slider");
     function applyBudgetKb(kb) {
-      var clampedKb = clamp(Math.round(Number(kb) || 10), 1, 50);
+      if (state.archived) return toast("归档只读，请先选择新场景");
+      var clampedKb = clamp(Math.round(Number(kb) || 10), 1, state.currentScene.unverified ? 10 : 50);
       var bytes = clampedKb * 1024;
       state.budgetBytes = bytes;
       if (slider) {
@@ -2096,7 +2287,7 @@
       global.VoiceController?.bargeIn?.({ silentToListening: true });
       global.VoiceController?.setState?.("idle", 0);
       clearPointerHint();
-      loadSceneSession(state.currentScene, state.budgetBytes);
+      loadSceneSession(state.archived ? PRESET_SCENES[0] : state.currentScene, state.budgetBytes);
       toast("已重置会话与 10KB 预算账本");
     });
     $("btn-toggle-inspector")?.addEventListener("click", function () {
@@ -2121,13 +2312,14 @@
       }
     });
     $("btn-stage-truth")?.addEventListener("click", function () {
-      if (state.senderImage) {
-        activeStage.revealGroundTruth(state.senderImage.src);
+      if (state.truthUrl) {
+        activeStage.revealGroundTruth(state.truthUrl);
         toast("已在右侧舞台淡入完整原图（点击重置可回到渐进拼图）");
       }
     });
     $$("[data-followup]").forEach(function (btn) {
       btn.addEventListener("click", function () {
+        if (state.archived) return toast("请新建会话后再追问");
         var kind = btn.dataset.followup;
         if (!activeStage.getState().slices.length) {
           toast("请先点击「开始探索」完成首轮巡检，再体验多轮视觉记忆追问");
@@ -2254,7 +2446,10 @@
         if (($("voice-mode-select")?.value || "vad") === "ptt" && vc.isRecording()) vc.finishRecording("ptt");
       });
 
-      $("btn-barge")?.addEventListener("click", function () { vc.bargeIn(); });
+      $("btn-barge")?.addEventListener("click", function () {
+        vc.bargeIn();
+        if (state.remote?.readyState === 1) state.remote.send(JSON.stringify({type:"BargeIn"}));
+      });
       $("btn-replay-tts")?.addEventListener("click", function () { vc.replayLast(); });
     }
 
@@ -2287,7 +2482,7 @@
         }
       }
       if (ev.key === "Escape") {
-        global.VoiceController?.bargeIn?.();
+        $("btn-barge")?.click();
         return;
       }
       if (ev.code === "Space" && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(doc.activeElement?.tagName || "")) {
@@ -2356,6 +2551,7 @@
     $("btn-import-bench")?.addEventListener("click", function () { benchIn?.click(); });
     benchIn?.addEventListener("change", function () {
       var f = benchIn.files && benchIn.files[0];
+      benchIn.value = "";
       if (!f) return;
       f.text().then(function (txt) {
         var parsed = JSON.parse(txt);
@@ -2364,6 +2560,7 @@
       }).catch(function () { toast("JSON 解析失败，请检查文件格式"); });
     });
     $("btn-reset-bench")?.addEventListener("click", function () {
+      state.exampleSelected = true;
       state.benchDashboard = null;
       ensureBenchmarkCharts(null);
       toast("已恢复 Signal Lab 标准参考基线图表");
@@ -2387,6 +2584,9 @@
     preloadSampleReplays();
     if (slider) slider.style.setProperty("--pct", ((10 - 1) / 49 * 100).toFixed(1) + "%");
     loadSceneSession(PRESET_SCENES[0], 10240);
+    global.addEventListener("lp-browser-speech-start", event => {
+      appendLog("mint", "Browser", "浏览器播音启动 " + Math.round(event.detail.requestToStartMs) + " ms（非云端首包）");
+    });
     wireGatewayDemo();
   }
 

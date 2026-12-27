@@ -416,6 +416,7 @@ class SessionManagerRequester:
         self._manager = session_manager
         self._session_id = session_id
         self._model = request_model
+        self._patches = {}
 
     async def __call__(self, request: Mapping[str, Any]) -> dict:
         sent = self._model(**dict(request))
@@ -428,4 +429,14 @@ class SessionManagerRequester:
             packet = packet.dict()
         if not isinstance(packet, Mapping):
             raise TypeError("session_manager.request_region must return a RegionPacket mapping/model")
-        return dict(packet)
+        packet = dict(packet)
+        packet.pop("suggested_topup_bytes", None)
+        ref = packet.pop("cache_round", None)
+        if packet.get("accepted"):
+            if packet.get("cache_hit") and ref is not None:
+                if ref not in self._patches:
+                    raise ValueError("Unknown cached region")
+                packet["crop"] = dict(self._patches[ref])
+            elif packet.get("crop"):
+                self._patches[packet["round_index"]] = dict(packet["crop"])
+        return packet

@@ -77,6 +77,12 @@ class ExternalModelGateway:
     def module_status(self) -> dict[str, bool]:
         return {
             "receiver_speech_loaded": self._speech_mod is not None,
+            "asr_ready": bool(self.settings.speech or (self.settings.has_asr_key and self.settings.asr_base_url)),
+            "tts_ready": bool(self.settings.speech or (self.settings.has_tts_key and self.settings.tts_base_url)),
+            "normalization_ready": True,
+            "offline": not (self.settings.speech or
+                            (self.settings.has_asr_key and self.settings.asr_base_url) or
+                            (self.settings.has_tts_key and self.settings.tts_base_url)),
             "receiver_decision_loaded": self._decision_mod is not None,
         }
 
@@ -107,10 +113,29 @@ class ExternalModelGateway:
         text_fallback: str | None = None,
     ) -> dict[str, Any]:
         t0 = time.perf_counter()
-        raw_audio = base64.b64decode(audio_base64) if audio_base64 else b""
+        raw_audio = base64.b64decode(audio_base64, validate=True) if audio_base64 is not None else b""
+        if audio_base64 is not None:
+            from receiver.speech.adapters import decode_wav
+            if mime_type.split(";")[0] not in ("audio/wav", "audio/x-wav"):
+                raise ValueError("Expected PCM16 WAV")
+            pcm = decode_wav(raw_audio)
+            if self.settings.speech:
+                from receiver.speech.adapters import pcm_chunks
+                from receiver.speech.dashscope_adapter import DashScopeASR
+                from receiver.speech.wording import correct, HOTWORDS
+                engine = DashScopeASR(self.settings.speech)
+                try:
+                    async for result in engine.recognize(pcm_chunks(pcm), HOTWORDS):
+                        if result.final:
+                            fixed = correct(result.text)
+                            return dict(text=fixed, raw_asr_text=result.text, confidence=result.confidence,
+                                        hotword_corrected=fixed != result.text, audio_bytes=len(raw_audio),
+                                        asr_latency_ms=int((time.perf_counter()-t0)*1000))
+                except Exception:
+                    raise ValueError("ASR unavailable") from None
         audio_bytes = len(raw_audio)
 
-        if text_fallback and not raw_audio:
+        if text_fallback and text_fallback.strip() and not raw_audio:
             cleaned = text_fallback.strip()
             matched = match_domain_hotwords(cleaned)
             return {
@@ -134,7 +159,7 @@ class ExternalModelGateway:
                 return {
                     "text": text,
                     "raw_asr_text": raw_txt,
-                    "confidence": float(res.get("confidence", 0.95)),
+                    "confidence": res.get("confidence"),
                     "hotword_corrected": bool(res.get("hotword_corrected", text != raw_txt)),
                     "audio_bytes": audio_bytes,
                     "asr_latency_ms": max(1, int((time.perf_counter() - t0) * 1000)),
@@ -148,7 +173,7 @@ class ExternalModelGateway:
                     resp = await client.post(
                         f"{self.settings.asr_base_url.rstrip('/')}/audio/transcriptions",
                         headers={"Authorization": f"Bearer {self.settings.asr_api_key}"},
-                        files={"file": ("audio.webm", raw_audio, mime_type)},
+                        files={"file": ("audio.wav", raw_audio, mime_type)},
                         data={"model": self.settings.asr_provider, "language": "zh"},
                     )
                     resp.raise_for_status()
@@ -158,7 +183,7 @@ class ExternalModelGateway:
                         return {
                             "text": text,
                             "raw_asr_text": text,
-                            "confidence": float(payload.get("confidence", 0.93)),
+                            "confidence": payload.get("confidence"),
                             "hotword_corrected": bool(match_domain_hotwords(text)),
                             "audio_bytes": audio_bytes,
                             "asr_latency_ms": max(1, int((time.perf_counter() - t0) * 1000)),
@@ -166,15 +191,7 @@ class ExternalModelGateway:
             except Exception:
                 pass
 
-        fallback_txt = (text_fallback or "").strip() or "右上角第三个仪表的电压是多少？"
-        return {
-            "text": fallback_txt,
-            "raw_asr_text": fallback_txt,
-            "confidence": 0.92 if raw_audio else 1.0,
-            "hotword_corrected": bool(match_domain_hotwords(fallback_txt)),
-            "audio_bytes": audio_bytes,
-            "asr_latency_ms": max(1, int((time.perf_counter() - t0) * 1000)),
-        }
+        raise ValueError("ASR unavailable or no valid input")
 
     async def synthesize(
         self,
@@ -189,11 +206,23 @@ class ExternalModelGateway:
             return {
                 "spoken_script": spoken,
                 "audio_base64": None,
-                "ttfa_ms": 0,
+                "ttfa_ms": None,
                 "audio_bytes": 0,
                 "provider": "mute",
             }
 
+        if self.settings.speech:
+            from receiver.speech.dashscope_adapter import DashScopeTTS
+            from receiver.speech.wording import spoken as reading
+            audio = bytearray()
+            try:
+                async for chunk in DashScopeTTS(self.settings.speech, "mp3").synthesize(reading(text)):
+                    audio.extend(chunk)
+            except Exception:
+                audio.clear()
+            if audio:
+                return dict(spoken_script=spoken, audio_base64=base64.b64encode(audio).decode(),
+                            audio_bytes=len(audio), ttfa_ms=None, provider="dashscope")
         if self._speech_mod and hasattr(self._speech_mod, "synthesize_speech"):
             try:
                 res = self._speech_mod.synthesize_speech(spoken, voice_mode=voice_mode)
@@ -206,7 +235,7 @@ class ExternalModelGateway:
                 return {
                     "spoken_script": spoken,
                     "audio_base64": audio_b64,
-                    "ttfa_ms": max(1, int((time.perf_counter() - t0) * 1000)),
+                    "ttfa_ms": None,
                     "audio_bytes": audio_bytes,
                     "provider": str(res.get("provider", "receiver_speech")),
                 }
@@ -230,7 +259,7 @@ class ExternalModelGateway:
                     return {
                         "spoken_script": spoken,
                         "audio_base64": base64.b64encode(raw).decode("ascii"),
-                        "ttfa_ms": max(1, int((time.perf_counter() - t0) * 1000)),
+                        "ttfa_ms": None,
                         "audio_bytes": len(raw),
                         "provider": self.settings.tts_provider,
                     }
@@ -241,7 +270,7 @@ class ExternalModelGateway:
         return {
             "spoken_script": spoken,
             "audio_base64": None,
-            "ttfa_ms": max(1, int((time.perf_counter() - t0) * 1000)),
+            "ttfa_ms": None,
             "audio_bytes": 0,
             "provider": "browser_speech_synthesis",
         }

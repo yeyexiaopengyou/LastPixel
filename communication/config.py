@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from receiver.speech.adapters import CloudConfig
 from pathlib import Path
 
 
@@ -32,24 +33,25 @@ def _env(key: str, default: str, file_vars: dict[str, str]) -> str:
 
 @dataclass(frozen=True)
 class GatewaySettings:
+    speech: CloudConfig | None = field(default=None, repr=False)
     host: str = "0.0.0.0"
     port: int = 8000
     default_budget_bytes: int = 10240
     thumbnail_target_bytes: int = 1216
 
     vlm_provider: str = "qwen-vl"
-    vlm_api_key: str = ""
+    vlm_api_key: str = field(default="", repr=False)
     vlm_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     vlm_model_name: str = "qwen-vl-max"
     vlm_timeout_seconds: float = 20.0
 
     asr_provider: str = "faster-whisper"
-    asr_api_key: str = ""
+    asr_api_key: str = field(default="", repr=False)
     asr_base_url: str = ""
     asr_timeout_seconds: float = 12.0
 
     tts_provider: str = "edge-tts"
-    tts_api_key: str = ""
+    tts_api_key: str = field(default="", repr=False)
     tts_base_url: str = ""
     tts_voice: str = "zh-CN-XiaoxiaoNeural"
     tts_timeout_seconds: float = 10.0
@@ -82,12 +84,27 @@ class GatewaySettings:
 
 
 def load_settings(project_root: Path | None = None) -> GatewaySettings:
+    if os.getenv("LASTPIXEL_OFFLINE") == "1":
+        return GatewaySettings()
     root = project_root or Path(__file__).resolve().parent.parent
     file_vars: dict[str, str] = {}
     for candidate in (root / ".env", root / "communication" / ".env"):
         file_vars.update(_parse_env_file(candidate))
 
+    speech = None
+    endpoints = [_env(k + "_ENDPOINT", "", file_vars) for k in ("ASR", "TTS")]
+    bases = [_env(k + "_BASE_URL", "", file_vars) for k in ("ASR", "TTS")]
+    if any(b and not b.startswith("https://") for b in bases):
+        raise ValueError("HTTP speech providers require HTTPS *_BASE_URL")
+    if any(endpoints):
+        if any(bases):
+            raise ValueError("Choose WebSocket *_ENDPOINT or HTTP *_BASE_URL")
+        from receiver.speech.dashscope_adapter import ENDPOINT
+        if endpoints != [ENDPOINT, ENDPOINT]:
+            raise ValueError("Invalid DashScope WebSocket configuration")
+        speech = CloudConfig.from_env(file_vars)
     return GatewaySettings(
+        speech=speech,
         host=_env("HOST", "0.0.0.0", file_vars),
         port=int(_env("PORT", "8000", file_vars)),
         default_budget_bytes=int(_env("DEFAULT_BUDGET_BYTES", "10240", file_vars)),
@@ -97,11 +114,11 @@ def load_settings(project_root: Path | None = None) -> GatewaySettings:
         vlm_base_url=_env("VLM_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1", file_vars),
         vlm_model_name=_env("VLM_MODEL_NAME", "qwen-vl-max", file_vars),
         vlm_timeout_seconds=float(_env("VLM_TIMEOUT_SECONDS", "20", file_vars)),
-        asr_provider=_env("ASR_PROVIDER", "faster-whisper", file_vars),
+        asr_provider="dashscope" if speech else _env("ASR_PROVIDER", "faster-whisper", file_vars),
         asr_api_key=_env("ASR_API_KEY", "", file_vars),
         asr_base_url=_env("ASR_BASE_URL", "", file_vars),
         asr_timeout_seconds=float(_env("ASR_TIMEOUT_SECONDS", "12", file_vars)),
-        tts_provider=_env("TTS_PROVIDER", "edge-tts", file_vars),
+        tts_provider="dashscope" if speech else _env("TTS_PROVIDER", "edge-tts", file_vars),
         tts_api_key=_env("TTS_API_KEY", "", file_vars),
         tts_base_url=_env("TTS_BASE_URL", "", file_vars),
         tts_voice=_env("TTS_VOICE", "zh-CN-XiaoxiaoNeural", file_vars),
