@@ -218,8 +218,7 @@ class DashScopeASR:
         completed_ids = {}
         completed_intervals = set()
         completed_starts = set()
-        last_untimed = None
-        last_sequence = None
+        sequences = []
         partials = []
         revision = 0
         unfinished = False
@@ -251,37 +250,31 @@ class DashScopeASR:
                     if end and completed_ids[sid] != text:
                         raise ProviderError("conflicting_sentence")
                     continue
-                # An explicit ID wins. Otherwise only a matching time span and
-                # text identify a replay, even after intervening sentences.
-                if not end and sid is None and begin in completed_starts:
+                # Without IDs, identical complete frame sequences are treated as
+                # replay within this stream. Distinct timing or partials survive.
+                if sid is None and begin in completed_starts and not end:
                     continue
                 if not end:
                     partials.append(sentence)
-                    if sid is None and last_sequence and partials == last_sequence[0][:len(partials)]:
-                        # Tentative replay. Do not flash duplicate subtitles, but
-                        # still require a matching final before completing.
-                        unfinished = True
+                    unfinished = True
+                    if sid is None and any(partials == old[:len(partials)] for old, _ in sequences):
                         continue
-                if end:
+                else:
                     sequence = (partials, sentence)
-                    partials = []
-                    if sid is None and sequence == last_sequence:
-                        unfinished = False
+                    interval = (begin, finish, text)
+                    if sid is None and (sequence in sequences or interval in completed_intervals):
+                        if sequence in sequences or (partials and finish is not None
+                                                     and partials[-1].get("end_time") == finish):
+                            partials = []
+                            unfinished = False
                         continue
-                    last_sequence = sequence
-                if end and sid is None:
-                    if begin is not None or finish is not None:
-                        interval = (begin, finish, text)
-                        if interval in completed_intervals:
-                            continue
-                        completed_intervals.add(interval)
+                    if sid is None:
+                        sequences.append(sequence)
+                        if begin is not None or finish is not None:
+                            completed_intervals.add(interval)
                         if begin is not None:
                             completed_starts.add(begin)
-                    elif sentence == last_untimed:
-                        continue
-                # Legacy frames without identity: suppress exact adjacent finals
-                # only. An intervening partial starts a new utterance.
-                last_untimed = sentence if end and sid is None and begin is None and finish is None else None
+                    partials = []
                 current = committed + text
                 unfinished = not end
                 if end:

@@ -52,6 +52,7 @@
   "session_id": "sess_20261226_001",
   "is_final": true,
   "text": "右上角第三个仪表的电压是多少？",
+  "input_source": "audio_asr",
   "raw_asr_text": "右上角第三个仪表的电压是多少",
   "confidence": 0.97,
   "hotword_corrected": true,
@@ -62,6 +63,8 @@
 }
 ```
 > 当用户在 Copilot 模式边说话边点击画布时，`pointer_hint` 可传入归一化坐标 `[x, y]`（范围 `0.0 ~ 1.0`）。
+
+`input_source` 可为 `text`、`manual`、`browser_asr` 或 `audio_asr`。缺失的置信度与识别延迟用 `null` 表示，实测零值保留。网关仅统计实际音频识别调用。无句子编号或时间戳时，流式 ASR 将本次流中完全相同的中间帧序列与终句视作重放，无法区分的真实重复也会合并。
 
 ### 3. `RegionRequest`
 ```json
@@ -89,6 +92,8 @@
   "accepted": true,
   "reject_reason": null,
   "cache_hit": false,
+  "patch_id": "1",
+  "quality_hint": 75,
   "bbox_norm": [0.68, 0.08, 0.92, 0.34],
   "crop": {
     "format": "webp",
@@ -102,7 +107,12 @@
 }
 ```
 
+`patch_id` 在会话内唯一，轮号只用于显示。缓存命中沿用原 ID，须匹配坐标、编码、视觉模式和质量。此时 `crop.data_base64` 为空字符串，`encoded_bytes` 和 `meta_bytes` 均为 0。渲染和感知从各自缓存读取原图块，归档保留线上原包。
+
 ### 5. `FinalReveal`
+
+普通上传自主模式下，WebSocket 可先返回 `Clarification` 或 `TurnAnswer`，此时允许继续提问，尚未下发原图。确定回答的 TurnAnswer 保留 decision_status=final_reveal_ready，memory_hit 表示是否复用答案。重复同一问题或要求“再说一遍”可复用上一答案。发送 `{"type":"RequestReveal"}` 确认当前答案。证据不足可直接终局拒答。回答的证据必须完整落在已收切片的覆盖并集内，允许拼接，不能有空隙，未提供置信度时为 `null`。终局冻结后，取图和提问需要开启新会话。
+
 ```json
 {
   "type": "FinalReveal",

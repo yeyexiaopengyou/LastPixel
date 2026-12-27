@@ -685,6 +685,7 @@
 
     /* 2. 分段控制器（Segmented Control）丝滑弹簧滑动底块 */
     .lp-segment.has-glider {
+      overflow: clip;
       position: relative;
       isolation: isolate;
     }
@@ -703,6 +704,7 @@
     .lp-segment__item:active {
       transform: scale(0.96) !important;
     }
+    button[hidden], #pointer-hint-pill[hidden] { display: none !important; }
     .wb-seg-glider {
       position: absolute;
       top: 3px;
@@ -1080,7 +1082,7 @@ body {padding-bottom:180px}
                 <option value="grayscale">gray · 高对比灰度</option>
                 <option value="binary">binary · 二值图</option>
               </select>
-              <button id="btn-manual-send" class="lp-btn lp-btn--primary lp-btn--sm" type="button">发送选区请求</button>
+              <button id="btn-manual-send" disabled class="lp-btn lp-btn--primary lp-btn--sm" type="button">发送选区请求</button>
               <button id="btn-manual-final" class="lp-btn lp-btn--mint lp-btn--sm" type="button">提交结论并揭晓</button>
             </div>
           </div>
@@ -1181,7 +1183,7 @@ body {padding-bottom:180px}
       <div>
         <div class="lp-kicker">BENCHMARK · RQ1–RQ5 &amp; RQ6 VOICE MULTIMODAL</div>
         <h2 class="lp-h2">四组视觉对照实验与端到端语音协同评测</h2>
-        <p class="lp-lead">严格解耦视觉决策评测（RQ1–RQ5 统一标准文本）与端到端语音协同评测（RQ6：Group D-Text vs D-Voice）。支持直接导入二号位产出的真实评测 JSON。</p>
+        <p class="lp-lead">导入离线汇总 JSON，查看任务准确率、视觉扣账、语音首包耗时、免手操完成率和端到端耗时。缺失指标显示为“未知”。</p>
       </div>
       <div class="lp-row lp-row--wrap">
         <button id="btn-import-bench" class="lp-btn lp-btn--sm" type="button">导入 benchmark JSON</button>
@@ -1213,8 +1215,8 @@ body {padding-bottom:180px}
       </div>
     </div>
 
-    <!-- 五号位 5 张交互式实验评测曲线容器 -->
-    <div id="benchmark-charts-root" class="lp-charts"></div>
+    <!-- 五项报告指标，示例需手动开启 -->
+    <div id="benchmark-charts-root" class="lp-charts" aria-live="polite"></div>
   </main>
 
   <!-- ================= 底部常驻：Signal Lab 语音 × 空间多模态交互舱 ================= -->
@@ -1253,6 +1255,7 @@ body {padding-bottom:180px}
         <div class="wb-query-box">
           <span id="pointer-hint-pill" class="lp-badge lp-badge--violet" hidden title="跨模态空间指代坐标（点击×清除）" style="cursor:pointer"></span>
           <input id="query-input" class="wb-query-input" type="text" placeholder="点击麦克风开口提问，或直接输入问题回车（说话时点右侧画布可附加空间指代）…" aria-label="语音转写实时字幕与问题输入框" />
+          <button id="btn-confirm-reveal" type="button" class="lp-btn lp-btn--mint lp-btn--sm" hidden>结束追问并揭晓</button>
           <button id="btn-send-text" class="lp-btn lp-btn--primary lp-btn--sm" type="button">发送提问</button>
         </div>
 

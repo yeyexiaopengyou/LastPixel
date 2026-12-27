@@ -36,6 +36,28 @@ from communication.schemas import (
 from sender.vault import RawImageVault
 
 
+def _covered_by_patches(box, patches: list[RegionPacket]) -> bool:
+    """Within each vertical strip, the union of active y intervals must span the box."""
+    left, top, right, bottom = box
+    regions = sorted((y1, y2, x1, x2) for p in patches
+                     for x1, y1, x2, y2 in [p.bbox_norm]
+                     if x1 < right and x2 > left and y1 < bottom and y2 > top)
+    edges = {left, right}
+    for _, _, x1, x2 in regions:
+        edges.update((max(left, x1), min(right, x2)))
+    xs = sorted(edges)
+    for start, stop in zip(xs, xs[1:]):
+        covered = top
+        for y1, y2, x1, x2 in regions:
+            if x1 <= start and stop <= x2:
+                if y1 > covered:
+                    break
+                covered = max(covered, y2)
+        if covered < bottom:
+            return False
+    return True
+
+
 @dataclass
 class SessionRecord:
     session_id: str
@@ -54,6 +76,8 @@ class SessionRecord:
     speaking: set = field(default_factory=set)
     explorer: Any = None
     requester: Any = None
+    pending_answer: RevealRequest | None = None
+    pending_question: tuple | None = None
     confirmations: set = field(default_factory=set)
     init_payload: SessionInit | None = None
     transcripts: list[VoiceTranscript] = field(default_factory=list)
@@ -185,7 +209,7 @@ class SessionManager:
             bbox_norm=req.bbox_norm,
             fmt=req.format,
             visual_mode=req.visual_mode,
-            requested_max_bytes=req.max_bytes,
+            requested_max_bytes=req.max_bytes, quality_hint=req.quality_hint,
         )
         if cached is not None:
             rec.budget_ledger.record_cache_hit(note=f"Reused round {cached.round_index} bbox={req.bbox_norm}")
@@ -197,6 +221,7 @@ class SessionManager:
                 reject_reason=None,
                 cache_hit=True,
                 cache_round=cached.round_index,
+                patch_id=cached.patch_id, quality_hint=cached.quality_hint,
                 bbox_norm=list(cached.bbox_norm),
                 crop=RegionCropObject(
                     format=cached.format,  # type: ignore[arg-type]
@@ -225,7 +250,8 @@ class SessionManager:
             return reject("encoding exceeds max_bytes")
         if encoded.encoded_bytes > req.max_bytes:
             return reject("encoding exceeds max_bytes")
-        wire_meta = {"r": req.round_index, "b": req.bbox_norm, "f": encoded.format, "m": encoded.visual_mode}
+        patch_id = str(len(rec.steps) + 1)
+        wire_meta = {"id": patch_id, "q": req.quality_hint, "r": req.round_index, "b": req.bbox_norm, "f": encoded.format, "m": encoded.visual_mode}
         meta_bytes = measure_metadata_bytes(wire_meta)
 
         # 3) Atomic 1-byte budget deduction / hard over-budget rejection
@@ -260,6 +286,7 @@ class SessionManager:
         # 4) Cache accepted patch and return RegionPacket
         rec.patch_cache.store(
             CachedPatch(
+                patch_id=patch_id, quality_hint=req.quality_hint,
                 round_index=req.round_index,
                 bbox_norm=(req.bbox_norm[0], req.bbox_norm[1], req.bbox_norm[2], req.bbox_norm[3]),
                 format=encoded.format,
@@ -275,6 +302,7 @@ class SessionManager:
             accepted=True,
             reject_reason=None,
             cache_hit=False,
+            patch_id=patch_id, quality_hint=req.quality_hint,
             bbox_norm=req.bbox_norm,
             crop=RegionCropObject(
                 format=encoded.format,
@@ -308,6 +336,7 @@ class SessionManager:
         text_fallback: str | None = None,
         user_edited: bool = False,
         pointer_hint: list[float] | None = None,
+        input_source: str = "text",
     ) -> VoiceTranscript:
         rec = self.get_session(session_id)
         if rec.status != "active":
@@ -324,17 +353,21 @@ class SessionManager:
             session_state={"control_mode": rec.control_mode, "budget": rec.budget_ledger.snapshot().to_dict()},
         )
         # Strictly separated from 10KB visual budget!
-        rec.voice_ledger.record_asr(audio_bytes=int(res["audio_bytes"]), latency_ms=int(res["asr_latency_ms"]))
+        if not audio_base64 and input_source not in ("manual", "text", "browser_asr"):
+            raise ValueError("Invalid input source")
+        if audio_base64 and res["asr_latency_ms"] is not None:
+            rec.voice_ledger.record_asr(audio_bytes=int(res["audio_bytes"]), latency_ms=int(res["asr_latency_ms"]))
         vt = VoiceTranscript(
             session_id=session_id,
             is_final=True,
             text=res["text"],
             raw_asr_text=res["raw_asr_text"],
-            confidence=res["confidence"],
+            confidence=res["confidence"] if audio_base64 else None,
             hotword_corrected=bool(res["hotword_corrected"]),
-            audio_duration_ms=audio_duration_ms,
-            asr_latency_ms=int(res["asr_latency_ms"]),
-            user_edited=user_edited or not audio_base64,
+            audio_duration_ms=audio_duration_ms if audio_base64 else 0,
+            asr_latency_ms=res["asr_latency_ms"] if audio_base64 else None,
+            input_source="audio_asr" if audio_base64 else input_source,
+            user_edited=user_edited or (not audio_base64 and input_source != "browser_asr"),
             pointer_hint=pointer_hint,
             intent_type=intent,  # type: ignore[arg-type]
         )
@@ -392,13 +425,10 @@ class SessionManager:
             box = req.evidence_bbox_norm
             if len(box) != 4 or not (0 <= box[0] < box[2] <= 1 and 0 <= box[1] < box[3] <= 1):
                 raise ValueError("invalid evidence")
-            if not any(max(box[0], p.bbox_norm[0]) < min(box[2], p.bbox_norm[2])
-                       and max(box[1], p.bbox_norm[1]) < min(box[3], p.bbox_norm[3]) for p in accepted):
+            if not _covered_by_patches(box, accepted):
                 raise ValueError("evidence outside accepted regions")
-        elif not req.abstained or not (req.abstention_reason or "").strip():
+        elif req.evidence_bbox_norm is not None or not req.abstained or not (req.abstention_reason or "").strip():
             raise ValueError("abstention requires reason")
-        else:
-            req.confidence = 0
         rec.status = "finalizing"
         self.interrupt(session_id)
         used_kb = round(snap.used_bytes / 1024.0, 2)

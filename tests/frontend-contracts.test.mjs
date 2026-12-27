@@ -308,8 +308,21 @@ test('RegionPacket · 缓存命中按 0 字节复用', () => {
     crop: { ...REGION_PACKET.crop, encoded_bytes: 0 },
     used_bytes: 1228, remaining_bytes: 9012
   }, { budgetBytes: 10240 });
-  // encoded_bytes=0 与 cache_hit 一致，但 encoded_bytes 本身要求正整数 → 仍报错，提示用 0 字节复用字段语义
+  assert.equal(ok.ok, false); // 重放包不能夹带图片和元数据费用
+  const hit = {...REGION_PACKET, cache_hit:true, patch_id:"1",
+    crop:{...REGION_PACKET.crop, data_base64:"", encoded_bytes:0, meta_bytes:0}};
+  assert.equal(C.validate.regionPacket(hit, {budgetBytes:10240}).ok, true);
+  assert.equal(C.validate.regionPacket({...hit, patch_id:null}).ok, false);
   assert.equal(hasField(ok, 'error', '缓存复用 0 字节'), false);
+});
+
+test('未观测的语音和回答置信度保留 null，实测 0 保留数值', () => {
+  for (const value of [null, 0]) {
+    const transcript = {...VOICE_TRANSCRIPT, input_source:'text', asr_latency_ms:value, confidence:value};
+    assert.equal(C.validate.voiceTranscript(transcript).ok, true);
+    assert.equal(C.voiceTranscript(transcript).asrLatencyMs, value);
+    assert.equal(C.finalReveal({...FINAL_REVEAL, confidence:value}).confidence, value);
+  }
 });
 
 test('RegionPacket · accepted=false 必须给 reject_reason 且不带 crop', () => {

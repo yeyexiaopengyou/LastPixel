@@ -151,7 +151,7 @@ def create_app(
                 mime_type=req.mime_type,
                 audio_duration_ms=req.audio_duration_ms,
                 text_fallback=req.text_fallback,
-                user_edited=req.user_edited,
+                user_edited=req.user_edited, input_source=req.input_source,
                 pointer_hint=req.pointer_hint,
             )
         except KeyError as exc:
@@ -260,17 +260,20 @@ def create_app(
                             audio_duration_ms=int(payload.get("audio_duration_ms", 0)),
                             text_fallback=payload.get("text"),
                             user_edited=bool(payload.get("user_edited", False)),
+                            input_source=payload.get("input_source", "text"),
                             pointer_hint=payload.get("pointer_hint"),
                         )
                         await websocket.send_json(vt.model_dump())
                         if state["control_mode"] == "autonomous" and (
                                 payload.get("explore") or not img_vault.get_scene_summary(state["scene_id"]).is_builtin):
                             from communication.receiver_bridge import explore_upload
-                            for packet in await explore_upload(manager, session_id, vt):
+                            packets, turn = await explore_upload(manager, session_id, vt)
+                            for packet in packets:
                                 await websocket.send_json(packet)
-                            task = asyncio.create_task(finish(RevealRequest(
-                                status="abstained", abstained=True, abstention_reason="未配置可用识别模型",
-                                answer_text="证据不足，离线模式无法确认读数。")))
+                            if isinstance(turn, dict):
+                                await websocket.send_json(dict(turn, session_id=session_id))
+                                continue
+                            task = asyncio.create_task(finish(turn))
                             jobs.add(task)
                             task.add_done_callback(jobs.discard)
                             await asyncio.sleep(0)
@@ -299,7 +302,8 @@ def create_app(
 
                     elif event_type in ("RequestReveal", "request_reveal"):
                         req_data = {k: v for k, v in payload.items() if k != "type"}
-                        task = asyncio.create_task(finish(RevealRequest(**req_data)))
+                        pending = manager.get_session(session_id).pending_answer
+                        task = asyncio.create_task(finish(pending if pending and not req_data else RevealRequest(**req_data)))
                         jobs.add(task)
                         task.add_done_callback(jobs.discard)
                         await asyncio.sleep(0)

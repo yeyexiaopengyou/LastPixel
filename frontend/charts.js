@@ -922,7 +922,8 @@
      * 当前原样透传：若字段结构一致可直接返回；不一致时在此处做一次字段重命名。
      */
     fromBenchmark: function (json) {
-      if (json?.report_schema !== "lastpixel.benchmark.offline_summary.v0.1") throw Error("Unsupported report");
+      if (!json || typeof json !== "object" || Array.isArray(json) || Object.getPrototypeOf(json) !== Object.prototype ||
+          json.report_schema !== "lastpixel.benchmark.offline_summary.v0.1") throw Error("Unsupported report");
       const metrics = [
         ["任务准确率 · 全部计划", json.task_accuracy?.overall?.accuracy_all_planned, "%"],
         ["视觉扣账中位数", json.ledger_charged_bytes?.image_bytes?.median, " B"],
@@ -934,7 +935,18 @@
           metrics.some(([,v,u]) => v != null && (!Number.isFinite(v) || v < 0 || (u === "%" && v > 1)))) {
         throw Error("Invalid metrics");
       }
-      return {source: json.synthetic_fixture || json.non_formal ? "非正式 · 合成夹具" : "导入报告", metrics};
+      const stats = [null, json.ledger_charged_bytes?.image_bytes,
+        json.latency?.ttfa_tts_request_to_first_valid_chunk, null, json.latency?.end_to_end_total];
+      const series = metrics.map(([,value,unit], i) => {
+        if (value == null) return [];
+        if (unit === "%") return [["占比", +(value * 100).toFixed(2)]];
+        const {min, max, p95} = stats[i];
+        const rows = [["最小", min], ["中位", value], ["P95", p95], ["最大", max]].filter(([,v]) => v != null);
+        if (rows.some(([,v], j) => !Number.isFinite(v) || v < 0 || (j && v < rows[j-1][1])))
+          throw Error("Invalid distribution");
+        return rows;
+      });
+      return {series, source: json.synthetic_fixture || json.non_formal ? "非正式 · 合成夹具" : "导入报告", metrics};
     }
   };
 
@@ -961,6 +973,47 @@
     var el = typeof host === 'string' ? doc.querySelector(host) : host;
     if (!el) return null;
     opts = opts || {};
+    if (data && data.report_schema) data = Charts.fromBenchmark(data);
+    if (data && data.series && data.metrics) {
+      const report = data;
+      const fragment = doc.createDocumentFragment();
+      const title = doc.createElement("h3");
+      title.textContent = report.source;
+      title.style.gridColumn = "1 / -1";
+      fragment.append(title);
+      const labels = report.metrics.map(([name,value,unit], index) => {
+        const label = Number.isFinite(value) ? (unit === "%" ? +(value*100).toFixed(2) : value) + unit : "未知";
+        const card = doc.createElement("section");
+        card.className = "lp-chart-card";
+        const heading = doc.createElement("h3");
+        heading.className = "lp-chart-card__title";
+        heading.textContent = name + " · " + label;
+        card.append(heading);
+        const rows = report.series[index];
+        if (!rows.length) card.append("暂无数据");
+        else {
+          const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("viewBox", "0 0 360 " + (rows.length * 36 + 12));
+          svg.setAttribute("width", "100%");
+          svg.setAttribute("role", "img");
+          svg.setAttribute("aria-label", heading.textContent);
+          const scale = unit === "%" ? 100 : Math.max(1, ...rows.map(r => r[1]));
+          rows.forEach(([key,v], i) => {
+            const y = 12 + i * 36;
+            svg.insertAdjacentHTML("beforeend",
+              '<g fill="currentColor" font-size="13"><text y="'+(y+13)+'">'+key+'</text>' +
+              '<rect x="42" y="'+y+'" width="210" height="16" rx="4" opacity=".12"/>' +
+              '<rect x="42" y="'+y+'" width="'+(v/scale*210)+'" height="16" rx="4" fill="#36c6aa"/>' +
+              '<text x="356" y="'+(y+13)+'" text-anchor="end">'+v+unit+'</text></g>');
+          });
+          card.append(svg);
+        }
+        fragment.append(card);
+        return [name,label];
+      });
+      el.replaceChildren(fragment);
+      return { imported:true, labels };
+    }
     var mapped = data || DEMO_DATA;
     var prefix = opts.idPrefix || 'lpChart';
     if (el.classList && !el.classList.contains('lp-charts')) el.classList.add('lp-charts');
@@ -995,8 +1048,11 @@
         });
       },
       destroy: function () {
-        Object.keys(charts).forEach(function (k) { charts[k].destroy(); });
-        el.innerHTML = '';
+        Object.keys(charts).forEach(function (k) {
+          const card = charts[k].host.parentNode;
+          charts[k].destroy();
+          if (card && card.parentNode === el) card.remove();
+        });
       }
     };
   };
@@ -1007,17 +1063,13 @@
   /* --------------------------------------------------------------------------
    * 兼容层：一号位 index.html 里 <div id="benchmark-charts-root"> 的旧占位接口
    *   window.BenchmarkCharts.renderAll(rootEl, benchmarkJson)
-   *   传 null / {} 时用 DEMO_DATA 渲染（离线兜底）；传二号位统计 JSON 时经 fromBenchmark 映射。
+   *   仅接受已知报告格式，示例通过页面上的显式按钮加载。
    * ------------------------------------------------------------------------ */
   global.BenchmarkCharts = global.BenchmarkCharts || {
     renderAll: function (rootEl, benchmarkJson) {
       var host = typeof rootEl === 'string' ? doc.querySelector(rootEl) : rootEl;
       if (!host) { console.warn('[LastPixel] BenchmarkCharts.renderAll: 容器不存在'); return null; }
-      var hasData = benchmarkJson && typeof benchmarkJson === 'object' && Object.keys(benchmarkJson).length > 0;
-      return Charts.renderDashboard(host, Charts.fromBenchmark(hasData ? benchmarkJson : {}), {
-        idPrefix: 'lpBenchChart',
-        foot: hasData ? '数据来自 benchmark JSON · 悬停查看数值' : '示例数据（未接入 benchmark JSON）· 悬停查看数值'
-      });
+      return Charts.renderDashboard(host, Charts.fromBenchmark(benchmarkJson));
     }
   };
 

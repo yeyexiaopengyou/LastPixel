@@ -512,10 +512,11 @@
       is_final: true,
       text: hw.text,
       raw_asr_text: rawText || hw.text,
-      confidence: userEdited ? 1.0 : null,
+      input_source: userEdited ? "manual" : rawText ? "browser_asr" : "text",
+      confidence: null,
       hotword_corrected: hw.corrected,
       audio_duration_ms: dur,
-      asr_latency_ms: hw.text ? lat : 0,
+      asr_latency_ms: rawText && !userEdited ? lat : null,
       user_edited: userEdited,
       pointer_hint: pointerHint ? [Number(pointerHint[0].toFixed(4)), Number(pointerHint[1].toFixed(4))] : null,
       wake_triggered: !!(opts.wakeTriggered || wakeTriggeredFlag)

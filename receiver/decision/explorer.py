@@ -431,12 +431,18 @@ class SessionManagerRequester:
             raise TypeError("session_manager.request_region must return a RegionPacket mapping/model")
         packet = dict(packet)
         packet.pop("suggested_topup_bytes", None)
-        ref = packet.pop("cache_round", None)
-        if packet.get("accepted"):
-            if packet.get("cache_hit") and ref is not None:
-                if ref not in self._patches:
-                    raise ValueError("Unknown cached region")
-                packet["crop"] = dict(self._patches[ref])
-            elif packet.get("crop"):
-                self._patches[packet["round_index"]] = dict(packet["crop"])
+        packet.pop("cache_round", None)
+        ref = packet.pop("patch_id", None)
+        quality = packet.pop("quality_hint", None)
+        if packet.get("accepted") and (ref is not None or packet.get("cache_hit")):
+            crop = packet["crop"]
+            key = (packet["session_id"], tuple(packet["bbox_norm"]), crop["format"],
+                   crop["visual_mode"], quality)
+            if packet.get("cache_hit"):
+                if ref not in self._patches or self._patches[ref][0] != key:
+                    raise ValueError("Unknown or mismatched cached region")
+                # Private perception projection only. Keep the wire packet untouched.
+                packet["crop"] = dict(self._patches[ref][1])
+            elif ref is not None:
+                self._patches[ref] = (key, dict(crop))
         return packet

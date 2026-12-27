@@ -194,10 +194,10 @@ class VoiceTelemetrySnapshot:
     tts_audio_bytes: int
     asr_calls: int
     tts_calls: int
-    avg_asr_latency_ms: float
+    avg_asr_latency_ms: float | None
     avg_ttfa_ms: float | None
 
-    def to_dict(self) -> dict[str, int | float]:
+    def to_dict(self) -> dict[str, int | float | None]:
         return {
             "asr_audio_bytes": self.asr_audio_bytes,
             "tts_audio_bytes": self.tts_audio_bytes,
@@ -229,7 +229,7 @@ class VoiceTrafficLedger:
             self.ttfa_latencies_ms.append(max(0, int(ttfa_ms)))
 
     def snapshot(self) -> VoiceTelemetrySnapshot:
-        avg_asr = round(sum(self.asr_latencies_ms) / len(self.asr_latencies_ms), 1) if self.asr_latencies_ms else 0.0
+        avg_asr = round(sum(self.asr_latencies_ms) / len(self.asr_latencies_ms), 1) if self.asr_latencies_ms else None
         avg_ttfa = round(sum(self.ttfa_latencies_ms) / len(self.ttfa_latencies_ms), 1) if self.ttfa_latencies_ms else None
         return VoiceTelemetrySnapshot(
             asr_audio_bytes=self.asr_audio_bytes,

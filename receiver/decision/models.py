@@ -93,7 +93,7 @@ def _reject_extra_fields(payload: Mapping[str, Any], allowed: set[str], name: st
 def validate_voice_transcript(payload: Mapping[str, Any], expected_session_id: Optional[str] = None) -> dict:
     if not isinstance(payload, Mapping) or payload.get("type") != "VoiceTranscript":
         raise ValidationError("type must be VoiceTranscript")
-    _reject_extra_fields(payload, {"type", "session_id", "is_final", "text", "raw_asr_text", "confidence", "hotword_corrected", "audio_duration_ms", "asr_latency_ms", "user_edited", "pointer_hint", "intent_type"}, "VoiceTranscript")
+    _reject_extra_fields(payload, {"type", "session_id", "is_final", "text", "raw_asr_text", "confidence", "hotword_corrected", "audio_duration_ms", "asr_latency_ms", "user_edited", "pointer_hint", "intent_type", "input_source"}, "VoiceTranscript")
     required = ("session_id", "is_final", "text", "confidence", "hotword_corrected", "audio_duration_ms", "user_edited", "pointer_hint")
     missing = [key for key in required if key not in payload]
     if missing:

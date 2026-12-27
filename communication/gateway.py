@@ -128,7 +128,7 @@ class ExternalModelGateway:
                     async for result in engine.recognize(pcm_chunks(pcm), HOTWORDS):
                         if result.final:
                             fixed = correct(result.text)
-                            return dict(text=fixed, raw_asr_text=result.text, confidence=result.confidence,
+                            return dict(input_source="audio_asr", text=fixed, raw_asr_text=result.text, confidence=result.confidence,
                                         hotword_corrected=fixed != result.text, audio_bytes=len(raw_audio),
                                         asr_latency_ms=int((time.perf_counter()-t0)*1000))
                 except Exception:
@@ -140,11 +140,12 @@ class ExternalModelGateway:
             matched = match_domain_hotwords(cleaned)
             return {
                 "text": cleaned,
+                "input_source": "text",
                 "raw_asr_text": cleaned,
-                "confidence": 1.0,
+                "confidence": None,
                 "hotword_corrected": bool(matched),
                 "audio_bytes": 0,
-                "asr_latency_ms": max(1, int((time.perf_counter() - t0) * 1000)),
+                "asr_latency_ms": None,
             }
 
         if raw_audio and self._speech_mod and hasattr(self._speech_mod, "transcribe_audio"):
@@ -159,10 +160,11 @@ class ExternalModelGateway:
                 return {
                     "text": text,
                     "raw_asr_text": raw_txt,
+                    "input_source": "audio_asr",
                     "confidence": res.get("confidence"),
                     "hotword_corrected": bool(res.get("hotword_corrected", text != raw_txt)),
                     "audio_bytes": audio_bytes,
-                    "asr_latency_ms": max(1, int((time.perf_counter() - t0) * 1000)),
+                    "asr_latency_ms": int((time.perf_counter() - t0) * 1000),
                 }
             except Exception:
                 pass
@@ -183,10 +185,11 @@ class ExternalModelGateway:
                         return {
                             "text": text,
                             "raw_asr_text": text,
+                            "input_source": "audio_asr",
                             "confidence": payload.get("confidence"),
                             "hotword_corrected": bool(match_domain_hotwords(text)),
                             "audio_bytes": audio_bytes,
-                            "asr_latency_ms": max(1, int((time.perf_counter() - t0) * 1000)),
+                            "asr_latency_ms": int((time.perf_counter() - t0) * 1000),
                         }
             except Exception:
                 pass

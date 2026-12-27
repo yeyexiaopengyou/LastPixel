@@ -50,6 +50,25 @@ def main():
             if page.is_visible("#btn-tour-skip"):
                 page.click("#btn-tour-skip")
             page.select_option("#tts-mode-select", "mute")
+            print("Edge", browser.version)
+            for width in (1440, 390):
+                page.set_viewport_size({"width":width, "height":844 if width == 390 else 960})
+                for tab in ("demo", "explorer", "benchmark"):
+                    page.click(f'[data-target="page-{tab}"]')
+                    assert page.evaluate("document.documentElement.scrollWidth") <= width
+                print("demo/explorer/benchmark", width, "no overflow")
+            page.set_viewport_size({"width":1440, "height":960})
+            page.click('[data-target="page-demo"]')
+            page.click("#btn-start")
+            page.wait_for_selector("#btn-stage-truth:visible")
+            page.click("#btn-stage-truth")
+            snapshot = "() => {const s=LastPixelApp.state;return [s.sessionId,s.usedBytes,s.trace.length,s.archived]}"
+            frozen = page.evaluate(snapshot)
+            assert frozen[3] and "模拟" in page.inner_text("#answer-banner-host")
+            page.click("[data-followup=adjacent]")
+            page.wait_for_timeout(1800)
+            assert page.evaluate(snapshot) == frozen
+            print("preset frozen", frozen[1:])
             white = io.BytesIO()
             Image.new("RGB", (640, 480), "white").save(white, "PNG")
             upload = {"name":"blank.png","mimeType":"image/png","buffer":white.getvalue()}
@@ -122,9 +141,37 @@ def main():
                 });
             }""")
             page.click('[data-target="page-benchmark"]')
+            page.click("#btn-reset-bench")
+            page.wait_for_selector("#benchmark-charts-root canvas")
+            for bad in (None, False, 0, "", [], {}, {"report_schema":"lastpixel.benchmark.offline_summary.v0.1"},
+                        {"report_schema":"lastpixel.benchmark.offline_summary.v0.1",
+                         "task_accuracy":{"overall":{"accuracy_all_planned":1.01}}}):
+                page.evaluate("document.querySelector('#toast').textContent=''")
+                page.set_input_files("#bench-file-input", dict(name="bad.json", mimeType="application/json",
+                                                              buffer=json.dumps(bad).encode()))
+                page.wait_for_function("document.querySelector('#toast').textContent.includes('导入失败')")
+                assert page.evaluate("LastPixelApp.state.exampleSelected")
             page.set_input_files("#bench-file-input","benchmark/results/summary_fixture_selftest.json")
             page.wait_for_function("document.querySelector('#kpi-acc').innerText==='50%'")
             assert "非正式" in page.inner_text("#benchmark-charts-root")
+            assert not page.evaluate("LastPixelApp.state.exampleSelected")
+            assert page.locator("#benchmark-charts-root svg").count() == 5
+            assert "5100 ms" in page.inner_text("#benchmark-charts-root")
+            assert page.evaluate("""() => {
+                const host = document.createElement('div');
+                const partial = {report_schema:'lastpixel.benchmark.offline_summary.v0.1',
+                                 task_accuracy:{overall:{accuracy_all_planned:0}}};
+                BenchmarkCharts.renderAll(host, partial);
+                try { BenchmarkCharts.renderAll(host, null); return false; }
+                catch { return host.querySelectorAll('svg').length === 1 &&
+                               !host.querySelector('canvas') && host.textContent.includes('0%'); }
+            }""")
+            page.set_viewport_size({"width":390,"height":844})
+            assert page.evaluate("document.documentElement.scrollWidth <= 390")
+            assert page.evaluate("""[...document.querySelectorAll('#benchmark-charts-root svg')]
+                .every(svg => svg.getBoundingClientRect().width > 0 && svg.querySelector('rect'))""")
+            page.set_viewport_size({"width":1440,"height":960})
+            print("invalid imports rejected, five SVG charts")
             assert page.inner_text("#kpi-ttfa") == "850 ms"
             assert page.inner_text("#kpi-handsfree") == "30%"
             assert page.inner_text("#kpi-bytes") == "9216 B"
@@ -135,6 +182,8 @@ def main():
             })
             page.wait_for_function("document.querySelector('#kpi-acc').innerText==='0%'")
             assert page.inner_text("#kpi-ttfa") == "未知"
+            assert page.locator("#benchmark-charts-root svg").count() == 1
+            assert page.inner_text("#benchmark-charts-root").count("暂无数据") == 4
             assert page.inner_text("#kpi-handsfree") == "未知"
             page.click("#btn-reset-bench")
             page.wait_for_selector("#page-benchmark canvas")
@@ -171,6 +220,94 @@ def main():
             page.click("#btn-manual-send")
             page.wait_for_function("LastPixelApp.state.trace.length===1")
             assert page.evaluate("LastPixelApp.state.trace[0].packet.crop.visual_mode") == "grayscale"
+
+            def upload_again():
+                old = page.evaluate(snapshot)[0]
+                page.set_input_files("#file-input", upload)
+                page.wait_for_function("id=>LastPixelApp.state.wsOnline && LastPixelApp.state.sessionId!==id", arg=old)
+
+            def drag():
+                canvas = page.locator("#active-stage-host canvas").first
+                canvas.scroll_into_view_if_needed()
+                page.wait_for_timeout(300)
+                box = canvas.bounding_box()
+                def point(x, y):
+                    return box["x"] + x*box["width"], box["y"] + y*box["height"]
+                page.mouse.move(*point(.25, .29))
+                page.mouse.down()
+                page.mouse.move(*point(.65, .64), steps=12)
+                page.mouse.up()
+                assert page.is_enabled("#btn-manual-send")
+
+            upload_again()
+            drag()
+            noise = io.BytesIO()
+            Image.effect_noise((720, 540), 80).save(noise, "PNG")
+            upload["buffer"] = noise.getvalue()
+            upload_again()
+            assert page.is_disabled("#btn-manual-send")
+            assert "已选区" not in page.inner_text("#manual-bbox-text")
+            page.dispatch_event("#btn-manual-send", "click")
+            page.wait_for_timeout(300)
+            assert page.evaluate(snapshot)[2] == 0
+            upload["buffer"] = white.getvalue()
+            upload_again()
+            drag()
+            page.select_option("#manual-visual-mode", "binary")
+            page.click("#btn-manual-send")
+            page.wait_for_function("LastPixelApp.state.trace.length === 1")
+            page.click("#btn-manual-send")
+            page.wait_for_function("LastPixelApp.state.trace.length === 2")
+            assert page.evaluate("""() => {
+              const s=LastPixelApp.state, [a,b]=s.trace.map(x=>x.packet);
+              return b.cache_hit && a.patch_id === b.patch_id && a.used_bytes === b.used_bytes &&
+                b.crop.encoded_bytes === 0 && b.crop.meta_bytes === 0 && b.crop.data_base64 === '' &&
+                s.contractErrors === 0;
+            }""")
+            print("same-name reupload cleared, binary cache 0 B, 0 ERR")
+            page.click("#btn-manual-final")
+            page.wait_for_function("LastPixelApp.state.archived")
+            page.click('[data-target="page-explorer"]')
+            with page.expect_download() as download:
+                page.locator('#replay-cards-container [data-act="export"]').first.click()
+            exported = json.loads(download.value.path().read_text(encoding="utf-8-sig"))
+            cached = exported["steps"][-1]["packet"]
+            assert cached["cache_hit"] and cached["crop"]["data_base64"] == ""
+            assert cached["crop"]["encoded_bytes"] == cached["crop"]["meta_bytes"] == 0
+            page.locator('#replay-cards-container [data-act="replay"]').first.click()
+            page.wait_for_function("LastPixelApp.state.cacheHits===1 && LastPixelApp.state.truthUrl")
+            assert page.evaluate("LastPixelApp.state.contractErrors===0")
+            print("export and replay preserved zero-byte cache packet")
+            page.click('[data-mode="autonomous"]')
+            from receiver.perception import Observation, PerceptionEngine
+
+            class Fake:
+                def analyze(self, image, **kwargs):
+                    return Observation(target="数字万用表", answer="8.88V", confidence=.99,
+                                       bbox_norm=(.2,.2,.8,.8), evidence_text="8.88 V")
+                recognize = analyze
+
+            engine = PerceptionEngine(vlm_client=Fake(), ocr_client=Fake())
+            with patch("communication.receiver_bridge.PerceptionEngine", return_value=engine):
+                upload_again()
+                page.fill("#query-input", "万用表电压是多少？")
+                page.click("#btn-send-text")
+                page.wait_for_selector("#btn-confirm-reveal:visible")
+                turn = page.evaluate(snapshot)
+                assert not turn[3] and "8.88V" in page.inner_text("#answer-banner-host")
+                page.fill("#query-input", "再说一遍")
+                page.click("#btn-send-text")
+                page.wait_for_function("document.querySelector('#answer-banner-host').innerText.includes('新增 0 B')")
+                assert turn == page.evaluate(snapshot)
+                page.click("#btn-confirm-reveal")
+                page.wait_for_function("LastPixelApp.state.archived")
+                assert "8.88V" in page.inner_text("#answer-banner-host")
+                print("fake perception answer, follow-up 0 B, explicit reveal", page.evaluate(snapshot)[1:])
+            page.click("#btn-offline-pack")
+            page.wait_for_function("LastPixelApp.state.trace.length===5 && LastPixelApp.state.truthUrl")
+            assert page.evaluate("LastPixelApp.state.cacheHits===1 && LastPixelApp.state.contractErrors===0")
+            assert "模拟" in page.inner_text("#answer-banner-host")
+            print("sample replay five packets, one cache hit, 0 ERR")
         finally:
             print("browser errors", errors)
             browser.close()

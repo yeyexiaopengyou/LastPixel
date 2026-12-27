@@ -258,6 +258,141 @@ class TestCommunicationServerContracts(unittest.TestCase):
         self.assertEqual(first["used_bytes"],second["used_bytes"])
         self.assertEqual(manager.get_session(init.session_id).steps[-1].crop.data_base64,"")
 
+    def test_patch_identity_independent_of_round(self):
+        from communication.schemas import CreateSessionRequest, RegionRequest
+        from receiver.decision import SessionManagerRequester
+        manager = self.app.state.manager
+        sid = manager.create_session(CreateSessionRequest()).session_id
+        fetch = SessionManagerRequester(manager, sid, RegionRequest)
+        a = dict(bbox_norm=[.1, .1, .4, .4], max_bytes=1200)
+        first = asyncio.run(fetch(a))
+        second = asyncio.run(fetch(dict(a, bbox_norm=[.55, .55, .85, .85])))
+        hit = asyncio.run(fetch(dict(a, round_index=3)))
+        self.assertNotEqual(first["crop"], second["crop"])
+        self.assertEqual(hit["crop"], first["crop"])
+        self.assertEqual(hit["used_bytes"], second["used_bytes"])
+        steps = manager.get_session(sid).steps
+        self.assertNotEqual(steps[0].patch_id, steps[1].patch_id)
+        self.assertEqual(steps[0].patch_id, steps[2].patch_id)
+        self.assertEqual(steps[2].crop.data_base64, "")
+        for change in (dict(quality_hint=85), dict(visual_mode="binary"), dict(format="jpeg"),
+                       dict(bbox_norm=[.10001, .1, .4, .4])):
+            packet = asyncio.run(fetch(dict(a, **change)))
+            self.assertTrue(packet["accepted"])
+            self.assertFalse(packet["cache_hit"])
+
+    def test_evidence_containment_and_unknown_observations(self):
+        sid = self.client.post("/api/sessions", json={"control_mode":"manual"}).json()["session_id"]
+        url = "/api/sessions/" + sid
+        for source in ("text", "manual", "browser_asr"):
+            vt = self.client.post(url + "/voice/transcribe", json={
+                "text_fallback":"读数", "input_source":source}).json()
+            self.assertEqual(vt["input_source"], source)
+            self.assertIsNone(vt["confidence"])
+            self.assertIsNone(vt["asr_latency_ms"])
+        stats = self.client.get(url).json()["voice_telemetry"]
+        self.assertEqual(stats["asr_calls"], 0)
+        self.assertIsNone(stats["avg_asr_latency_ms"])
+        box = [.1, .1, .2, .2]
+        self.assertTrue(self.client.post(url+"/region", json={"bbox_norm":box}).json()["accepted"])
+        for invalid in ([.1999, .1999, 1, 1], [.11, .11, .200001, .19]):
+            rejected = self.client.post(url+"/reveal", json={"answer_text":"读数确认","evidence_bbox_norm":invalid})
+            self.assertGreaterEqual(rejected.status_code, 400)
+            self.assertNotIn("ground_truth_image_base64", rejected.json())
+        reveal = self.client.post(url+"/reveal", json={"answer_text":"读数确认","evidence_bbox_norm":box}).json()
+        self.assertIsNone(reveal["confidence"])
+        self.assertTrue(reveal["ground_truth_image_base64"])
+        self.assertGreaterEqual(self.client.post(url+"/region", json={"bbox_norm":box}).status_code, 400)
+
+    def test_audio_zero_observations_survive_text_followup(self):
+        sid = self.client.post("/api/sessions", json={}).json()["session_id"]
+        url = "/api/sessions/" + sid
+        measured = dict(text="零", raw_asr_text="零", confidence=0, hotword_corrected=False,
+                        audio_bytes=80, asr_latency_ms=0)
+        with patch.object(self.app.state.gateway, "transcribe", return_value=measured):
+            vt = self.client.post(url+"/voice/transcribe", json={"audio_base64":"AAAA"}).json()
+        self.assertEqual(vt["input_source"], "audio_asr")
+        self.assertEqual(vt["confidence"], 0)
+        self.assertEqual(vt["asr_latency_ms"], 0)
+        self.client.post(url+"/voice/transcribe", json={"text_fallback":"再说一遍"})
+        stats = self.client.get(url).json()["voice_telemetry"]
+        self.assertEqual(stats["asr_calls"], 1)
+        self.assertEqual(stats["avg_asr_latency_ms"], 0)
+
+    def test_reveal_requires_gapless_union_even_with_overlaps(self):
+        sid = self.client.post("/api/sessions", json={"control_mode":"manual"}).json()["session_id"]
+        url = "/api/sessions/" + sid
+        def fetch(box):
+            packet = self.client.post(url+"/region", json={"bbox_norm":box, "max_bytes":1400}).json()
+            self.assertTrue(packet["accepted"])
+
+        fetch([.1, .1, .3, .5])
+        fetch([.29, .1, .5, .3])
+        fetch([.3, .300001, .5, .5])
+        answer = {"answer_text":"读数", "evidence_bbox_norm":[.12,.12,.48,.48], "confidence":0}
+        self.assertGreaterEqual(self.client.post(url+"/reveal", json=answer).status_code, 400)
+        fetch([.3, .25, .5, .35])
+        result = self.client.post(url+"/reveal", json=answer)
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["confidence"], 0)
+
+    def test_clarification_keeps_session_open(self):
+        from receiver.decision.engine import DecisionOutcome, DecisionStatus
+        from receiver.decision.explorer import ExplorationOutcome
+        sid = self.client.post("/api/sessions", json={}).json()["session_id"]
+        decision = DecisionOutcome(DecisionStatus.CLARIFICATION_REQUIRED, None, None, "位置不明",
+                                   clarification_question="哪个仪表？")
+        with patch("communication.receiver_bridge.SessionExplorer.run_async",
+                   return_value=ExplorationOutcome(decision, 0, 0, 0)), \
+                self.client.websocket_connect("/ws/sessions/"+sid) as ws:
+            ws.receive_json()
+            for question in ("电压？", "右上角"):
+                ws.send_json(dict(type="VoiceInput", text=question, explore=True))
+                self.assertEqual(ws.receive_json()["type"], "VoiceTranscript")
+                msg = ws.receive_json()
+                self.assertEqual(msg["type"], "Clarification")
+                self.assertEqual(msg["message"], "哪个仪表？")
+        self.assertEqual(self.app.state.manager.get_session(sid).status, "active")
+
+    def test_upload_turn_memory_then_explicit_reveal(self):
+        from receiver.perception import Observation, PerceptionEngine
+
+        class Fake:
+            def analyze(self, image, **kwargs):
+                return Observation(target="数字万用表", answer="8.88V", confidence=.99,
+                                   bbox_norm=(.2,.2,.8,.8), evidence_text="8.88 V")
+            recognize = analyze
+
+        buf = io.BytesIO()
+        Image.new("RGB", (640, 480), "white").save(buf, "PNG")
+        scene = self.client.post("/api/scenes/upload", json={
+            "image_base64":base64.b64encode(buf.getvalue()).decode()}).json()["scene"]
+        sid = self.client.post("/api/sessions", json={"scene_id":scene["scene_id"]}).json()["session_id"]
+        engine = PerceptionEngine(vlm_client=Fake(), ocr_client=Fake())
+        with patch("communication.receiver_bridge.PerceptionEngine", return_value=engine), \
+                self.client.websocket_connect("/ws/sessions/"+sid) as ws:
+            ws.receive_json()
+            ws.send_json(dict(type="VoiceInput", text="万用表电压是多少？"))
+            self.assertEqual(ws.receive_json()["type"], "VoiceTranscript")
+            first = ws.receive_json()
+            self.assertEqual(first["type"], "RegionPacket")
+            answer = ws.receive_json()
+            self.assertEqual(answer["type"], "TurnAnswer")
+            self.assertEqual(answer["decision_status"], "final_reveal_ready")
+            self.assertNotIn("ground_truth_image_base64", answer)
+            ws.send_json(dict(type="VoiceInput", text="再说一遍"))
+            self.assertEqual(ws.receive_json()["type"], "VoiceTranscript")
+            repeat = ws.receive_json()
+            self.assertTrue(repeat["memory_hit"])
+            self.assertEqual(repeat["answer_text"], "8.88V")
+            ws.send_json(dict(type="RequestReveal"))
+            final = ws.receive_json()
+            self.assertEqual(final["type"], "FinalReveal")
+            self.assertEqual(final["answer_text"], "8.88V")
+            self.assertEqual(final["summary_metrics"]["total_used_bytes"], first["used_bytes"])
+            ws.send_json(dict(type="VoiceInput", text="再说一遍"))
+            self.assertEqual(ws.receive_json()["type"], "Error")
+
     def test_speech_settings(self):
         import os
         from communication.config import load_settings
@@ -368,7 +503,13 @@ class TestCommunicationServerContracts(unittest.TestCase):
         self.assertTrue(Path(SAMPLE_REPLAYS_PATH).is_file())
         bundle = self.client.get("/api/replays/sample").json()
         self.assertEqual(len(bundle["replays"]), 3)
+        self.assertEqual([len(r["transcripts"]) for r in bundle["replays"]], [3, 1, 2])
         for rep in bundle["replays"]:
+            self.assertTrue(rep["final_reveal"]["simulated"])
+            for vt in rep["transcripts"]:
+                self.assertEqual(vt["input_source"], "text")
+                self.assertIsNone(vt["confidence"])
+                self.assertIsNone(vt["asr_latency_ms"])
             self.assertEqual(rep["session_init"]["type"], "SessionInit")
             self.assertGreater(len(rep["session_init"]["thumbnail"]["data_base64"]), 100)
             self.assertGreater(len(rep["session_init"]["traditional_baseline_10kb"]["data_base64"]), 100)
