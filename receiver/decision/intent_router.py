@@ -1,0 +1,76 @@
+"""Deterministic Chinese/English intent routing and request parsing."""
+
+from __future__ import annotations
+
+import re
+from typing import Optional, Tuple
+
+from .models import DecisionIntent
+
+
+_CONTROL_PATTERNS = {
+    "stop": ("停止", "暂停", "stop", "cancel"),
+    "continue": ("继续", "接着看", "继续探索", "continue", "resume"),
+    "add_budget": ("追加预算", "增加预算", "加预算", "add budget"),
+    "switch_autonomous": ("自主模式", "切换自主", "autonomous mode"),
+    "switch_copilot": ("协同模式", "切换协同", "copilot mode"),
+    "switch_manual": ("手动模式", "切换手动", "manual mode"),
+}
+_SPATIAL_MARKERS = ("它旁边", "旁边那个", "左边那个", "右边那个", "上面那个", "下面那个", "刚才那个", "这个", "那个", "它的", "它")
+_ATTRIBUTE_TERMS = (
+    "电压", "电流", "功率", "频率", "温度", "读数", "数值", "型号", "序列号", "状态", "模式", "开关", "指示灯", "压力", "流量",
+    "voltage", "current", "power", "frequency", "temperature", "reading", "model", "serial number", "status", "mode",
+)
+_TARGET_TERMS = (
+    "万用表", "电流表", "电压表", "仪表", "示波器", "电源", "铭牌", "控制面板", "开关", "指示灯", "电路板", "设备", "屏幕",
+    "multimeter", "ammeter", "voltmeter", "meter", "oscilloscope", "power supply", "panel", "device", "screen",
+)
+
+
+def route_intent(text: str) -> DecisionIntent:
+    lowered = text.lower()
+    if any(marker in lowered for markers in _CONTROL_PATTERNS.values() for marker in markers):
+        return DecisionIntent.SYSTEM_CONTROL
+    if any(marker in lowered for marker in _SPATIAL_MARKERS):
+        return DecisionIntent.SPATIAL_REFERENCE
+    return DecisionIntent.VISUAL_QA
+
+
+def control_action(text: str) -> Optional[str]:
+    lowered = text.lower()
+    for action, markers in _CONTROL_PATTERNS.items():
+        if any(marker in lowered for marker in markers):
+            return action
+    return None
+
+
+def _first_term(text: str, terms: Tuple[str, ...]) -> Optional[str]:
+    lowered = text.lower()
+    found = [(lowered.find(term.lower()), term) for term in terms if lowered.find(term.lower()) >= 0]
+    return min(found)[1] if found else None
+
+
+def parse_target_attribute(text: str) -> tuple[str, Optional[str]]:
+    attribute = _first_term(text, _ATTRIBUTE_TERMS)
+    target = _first_term(text, _TARGET_TERMS)
+    if target is None:
+        # Keep a deterministic, bounded phrase as a useful description for a future VLM.
+        cleaned = re.sub(r"[？?。！!，,\s]+", " ", text).strip()
+        target = cleaned[:80] or "用户指定目标"
+    return target, attribute
+
+
+def parse_spatial_description(text: str) -> Optional[str]:
+    for marker in _SPATIAL_MARKERS:
+        if marker in text.lower():
+            return marker
+    # Directional descriptors are useful to the injected planner even without a known object noun.
+    match = re.search(r"左上角|右上角|左下角|右下角|左侧|右侧|上方|下方|中间|中心|靠近.{1,12}", text)
+    return match.group(0) if match else None
+
+
+def pointer_bbox(pointer: Optional[Tuple[float, float]], half_size: float = 0.12) -> Optional[tuple[float, float, float, float]]:
+    if pointer is None:
+        return None
+    x, y = pointer
+    return (max(0.0, x - half_size), max(0.0, y - half_size), min(1.0, x + half_size), min(1.0, y + half_size))
