@@ -10,6 +10,7 @@ from .bootstrap import (
 )
 from .engine import PerceptionEngine
 from .input_validation import VisualInputError, validate_region_packet, validate_thumbnail
+from .locator import ThumbnailVLMLocator
 from .ocr_client import (
     NullOCRClient,
     OCRClient,
@@ -33,6 +34,7 @@ __all__ = [
     "OpenAICompatibleVLMClient", "VLMClientError", "OpenAICompatibleOCRClient", "OCRClientError",
     "RapidOCRClient", "PerceptionConfigError", "build_perception_engine", "create_vlm_client",
     "create_ocr_client", "describe_perception_config", "load_environment", "check_ollama_vision",
+    "ThumbnailVLMLocator",
     "ABSTAINED", "ANSWERED", "abstention_message", "final_reveal_payload",
     "validate_region_packet", "validate_thumbnail", "validate_bbox_norm", "contains_bbox",
     "map_bbox_to_frame", "bbox_iou",

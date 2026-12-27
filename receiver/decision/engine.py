@@ -27,6 +27,9 @@ class DecisionStatus(str, Enum):
     FINAL_REVEAL_READY = "final_reveal_ready"
     PERCEPTION_UNAVAILABLE = "perception_unavailable"
     INTEGRATION_ERROR = "integration_error"
+    MAX_ROUNDS_REACHED = "max_rounds_reached"
+    GATEWAY_UNAVAILABLE = "gateway_unavailable"
+    ABORTED = "aborted"
 
 
 @dataclass(frozen=True)
@@ -40,6 +43,9 @@ class DecisionOutcome:
     internal_plan: Optional[DecisionPlan] = None
     refinement_required: bool = False
     final_reveal: Optional[dict] = None
+    perception_result: Optional[Any] = None
+    clarification_question: Optional[str] = None
+    clarification_candidates: tuple[dict, ...] = ()
 
 
 class HistoryProvider(Protocol):
@@ -99,6 +105,7 @@ class DecisionEngine:
         target, attribute = parse_target_attribute(text)
         spatial = parse_spatial_description(text)
         pointer = transcript["pointer_hint"]
+        resolution = None
 
         if mode == "manual":
             if manual_bbox is None:
@@ -112,7 +119,16 @@ class DecisionEngine:
             reason = "使用用户手动框选区域"
             remembered = False
         else:
-            bbox, remembered, reason = self.planner.plan(session["session_id"], target, attribute, spatial, pointer, session["thumbnail"], round_index, last_packet)
+            bbox, remembered, reason, resolution = self.planner.plan(session["session_id"], target, attribute, spatial, pointer, session["thumbnail"], round_index, last_packet)
+        if isinstance(resolution, Mapping) and resolution.get("rule") in {"ambiguous_pointer", "ambiguous_adjacent"}:
+            question = resolution.get("clarification_question") or "你指的是哪个目标？"
+            candidates = tuple(
+                dict(candidate) for candidate in (resolution.get("candidates") or ()) if isinstance(candidate, Mapping)
+            )
+            return DecisionOutcome(
+                DecisionStatus.CLARIFICATION_REQUIRED, intent, None, str(question),
+                clarification_question=str(question), clarification_candidates=candidates,
+            )
         if bbox is None:
             return DecisionOutcome(DecisionStatus.NO_SAFE_REGION, intent, None, "当前信息不足以安全确定请求区域，请补充目标位置或进行画布点击。")
 
@@ -143,8 +159,8 @@ class DecisionEngine:
                 result = self.perception.perceive(session_init, plan, region_packet)
                 final_reveal = self.perception.refine_from_result(session_init, plan, result, used_bytes=packet["used_bytes"], remaining_bytes=packet["remaining_bytes"], request_count=packet["round_index"], total_latency_ms=0)
                 if final_reveal is not None:
-                    return DecisionOutcome(DecisionStatus.FINAL_REVEAL_READY, intent, None, "Perception 已完成并转换为公共 FinalReveal。", internal_plan=plan, final_reveal=final_reveal)
-                return DecisionOutcome(DecisionStatus.PERCEPTION_RESULT_READY, intent, request, "Perception 需要进一步局部细化。", internal_plan=plan, refinement_required=True)
+                    return DecisionOutcome(DecisionStatus.FINAL_REVEAL_READY, intent, None, "Perception 已完成并转换为公共 FinalReveal。", internal_plan=plan, final_reveal=final_reveal, perception_result=result)
+                return DecisionOutcome(DecisionStatus.PERCEPTION_RESULT_READY, intent, request, "Perception 需要进一步局部细化。", internal_plan=plan, refinement_required=True, perception_result=result)
             except ValidationError as exc:
                 return DecisionOutcome(DecisionStatus.INVALID_INPUT, intent, None, f"Perception 输入非法：{exc}", internal_plan=plan)
             except (ConnectionError, TimeoutError, RuntimeError) as exc:

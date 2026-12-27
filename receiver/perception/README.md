@@ -36,6 +36,19 @@ engine = PerceptionEngine(vlm_client=my_vlm, ocr_client=my_ocr)
 
 `PerceptionEngine.perceive(PerceptionRequest) -> PerceptionResult` 是唯一推理入口。`retry/fallback` 子模块不需要调用方直接使用。感知模块本身不创建网络连接；只有 `bootstrap.py`/`openai` 兼容客户端在执行时才发起请求。
 
+## 首轮缩略图定位（ThumbnailVLMLocator）
+
+`receiver/perception/locator.py` 实现 Decision 的 `CandidateLocator`：在**已付费的缩略图**上直接调用同一个 VLM/OCR 管线定位目标，返回整图归一化 bbox。这样首轮 `RegionRequest` 只请求目标 ROI，而不是先整图重传：
+
+```python
+from receiver.perception import ThumbnailVLMLocator
+
+locator = ThumbnailVLMLocator(perception_engine, min_confidence=0.25)
+bbox = locator.locate(session_id, "电压表", "电压", "右上角", session["thumbnail"])
+```
+
+定位失败（缩略图非法、模型无框、置信度低于阈值）返回 `None`，Decision 继续回退到点击/空间规则/整图首轮。`SessionExplorer.from_env()` 已自动装配它。
+
 ## 接入真实 VLM（本地 Qwen3-VL / 远程 Qwen-VL、GPT-4o、Gemini）
 
 > **重要：`qwen3:8b` 是纯文本模型，不能看图。** 本机 Ollama 中 `qwen3:8b` 的 `capabilities` 只有 `completion/tools/thinking`，没有 `vision`。如果把它配成 VLM，模型会无视图片并凭语言先验编造读数。`check_ollama_vision()` 会在构建客户端时直接报错阻止这种静默降级。
@@ -189,6 +202,8 @@ python -m unittest receiver.perception.test_clients.LiveOllamaTests
 
 # 人工检查：合成一张“12.36V / DC”仪表图，跑 VLM+OCR 融合并打印审计结果
 python -m receiver.perception.live_check
+# 额外跑多轮 SessionExplorer（内存内假网关负责裁剪，真实 VLM/OCR 负责定位和读数）
+python -m receiver.perception.live_check --explorer
 ```
 
 `live_check.py` 只在内存中生成合成图，不读取任何磁盘原图，可直接用来确认“模型真的看懂了图”。
