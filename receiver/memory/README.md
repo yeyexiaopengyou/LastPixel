@@ -35,8 +35,8 @@
 - 多目标模板：`你指的是{候选1、候选2…}中的哪一个？`，最多列出 4 个候选。
 - 无候选：`你指的是哪个目标？`；单候选：`你指的是{目标}吗？`
 - `progress_prompt` 去除空白后截取前 12 个字符。
-- `final_script` 按“答案 → 当前状态 → 已用/剩余字节”拼接。
-- `make_final_reveal` 输出公共 `FinalReveal` 结构，`ground_truth_image_base64` 固定为 `null`，不从输入或磁盘读取真值图。
+- `final_script` 按“答案 → 当前状态 → 已用/剩余字节”拼接；诚实拒答时按“拒答说明 → 已用/剩余字节”拼接。
+- `make_final_reveal` 输出公共 `FinalReveal` 结构，接受 `answered` 与 `abstained` 两种状态：`answered` 必须带证据框且 `abstained=false`；`abstained` 必须 `abstained=true`，证据框可为 `null`。`ground_truth_image_base64` 固定为 `null`，不从输入或磁盘读取真值图。
 
 ## 测试案例（无需原图）
 
@@ -51,7 +51,7 @@
 
 ## 契约假设与未解决依赖
 
-- `docs/INTERFACES.md` 的 FinalReveal 示例只展示 `status: "answered"`，没有定义完整枚举；mapper 只生成 answered，其他内部状态返回 None 或拒绝，不能据此发送公共结果。需三号位确认非回答态的 status 枚举、字段约束以及拒答/澄清表达。
+- 三号位网关 `communication/schemas.py` 已实现 `RevealStatus = answered | abstained | budget_exhausted`，一号位前端按 `abstained=true` 且 `status="abstained"` 渲染诚实拒答横幅与播报。Memory/Perception 现按该已实现约定把 `needs_refinement`、`ambiguity`、`insufficient_evidence` 统一映射为 `status="abstained"`、`abstained=true`、无证据框；`docs/INTERFACES.md` 的示例仍只展示 `answered`，建议契约维护者同步文档。四号位不生成 `budget_exhausted`（由 Decision 在预算分支表达）。
 - `ground_truth_image_base64` 由 Sender/Gateway 在终局填充。Memory 暂输出契约字段 `null`，绝不读取或制造 Ground Truth；最终组装层须用 Gateway 的值覆盖。
 - `RegionRequest.quality_hint` 与同轮 `RegionPacket` 的关联由调用方通过 `remember_region(packet, request)` 显式传入。
 - 一号位尚需确认 `pointer_hint` 与 `VoiceTranscript` 的时间配对和画布坐标映射；当前按同坐标系归一化点处理。

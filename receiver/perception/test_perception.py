@@ -217,24 +217,86 @@ class PerceptionTests(unittest.TestCase):
         self.assertFalse(resolved["resolved"])
         self.assertEqual(resolved["rule"], "ambiguous_pointer")
 
-    def test_memory_mapper_keeps_unsupported_status_internal(self):
+    def test_abstained_mapping_for_unresolved_perception(self):
         memory = MemoryEngine()
         image = base64.b64encode(b"t").decode()
-        memory.start_session({"type": "SessionInit", "session_id": "s", "control_mode": "autonomous",
-                              "budget_bytes": 10, "used_bytes": 1, "remaining_bytes": 9,
-                              "thumbnail": {"format": "webp", "data_base64": image, "encoded_bytes": 1}})
+        session = {"type": "SessionInit", "session_id": "s", "control_mode": "autonomous",
+                   "budget_bytes": 10, "used_bytes": 1, "remaining_bytes": 9,
+                   "thumbnail": {"format": "webp", "data_base64": image, "encoded_bytes": 1}}
+        memory.start_session(session)
         result = PerceptionEngine().perceive(make_request())
-        self.assertIsNone(memory.make_final_reveal_from_perception(session_id="s", result=result,
-                                                                   used_bytes=1, remaining_bytes=9))
-        self.assertIsNone(PerceptionAdapter.to_final_reveal(
-            {"type": "SessionInit", "session_id": "s", "control_mode": "autonomous",
-             "budget_bytes": 10, "used_bytes": 1, "remaining_bytes": 9,
-             "thumbnail": {"format": "webp", "data_base64": image, "encoded_bytes": 1}},
-            result, used_bytes=1, remaining_bytes=9))
+        reveal = memory.make_final_reveal_from_perception(session_id="s", result=result,
+                                                           used_bytes=1, remaining_bytes=9)
+        self.assertEqual(reveal["status"], "abstained")
+        self.assertTrue(reveal["abstained"])
+        self.assertIsNone(reveal["evidence_bbox_norm"])
+        self.assertEqual(reveal["type"], "FinalReveal")
+        self.assertEqual(reveal["confidence"], 0.0)
+        self.assertTrue(reveal["answer_text"].strip())
+        self.assertEqual(
+            set(reveal),
+            {"type", "session_id", "status", "answer_text", "evidence_bbox_norm", "confidence",
+             "abstained", "speech_output", "summary_metrics", "ground_truth_image_base64"},
+        )
+        adapter_reveal = PerceptionAdapter.to_final_reveal(session, result, used_bytes=1, remaining_bytes=9)
+        self.assertEqual(adapter_reveal["status"], "abstained")
+        self.assertTrue(adapter_reveal["abstained"])
+        self.assertEqual(adapter_reveal["answer_text"], reveal["answer_text"])
+        self.assertEqual(adapter_reveal["speech_output"], reveal["speech_output"])
+        self.assertEqual(adapter_reveal["summary_metrics"], reveal["summary_metrics"])
         with self.assertRaises(Exception):
-            memory.make_final_reveal(session_id="s", status="abstained", answer_text="x",
+            memory.make_final_reveal(session_id="s", status="needs_clarification", answer_text="x",
                                      evidence_bbox_norm=None, confidence=0, abstained=True,
                                      used_bytes=1, remaining_bytes=9)
+        with self.assertRaises(Exception):
+            memory.make_final_reveal(session_id="s", status="abstained", answer_text="x",
+                                     evidence_bbox_norm=None, confidence=0, abstained=False,
+                                     used_bytes=1, remaining_bytes=9)
+
+    def test_engine_mapper_allows_abstained_and_answered(self):
+        memory = MemoryEngine()
+        image = base64.b64encode(b"t").decode()
+        memory.start_session({"type": "SessionInit", "session_id": "s2", "control_mode": "autonomous",
+                              "budget_bytes": 1024, "used_bytes": 100, "remaining_bytes": 924,
+                              "thumbnail": {"format": "webp", "data_base64": image, "encoded_bytes": 1}})
+        abstained = PerceptionEngine().perceive(make_request())
+        reveal = PerceptionEngine.to_final_reveal(abstained, memory_engine=memory, session_id="s2",
+                                                  used_bytes=100, remaining_bytes=924)
+        self.assertEqual(reveal["status"], "abstained")
+        self.assertTrue(reveal["abstained"])
+        self.assertIsNone(reveal["evidence_bbox_norm"])
+        self.assertTrue(reveal["answer_text"].strip())
+        observation = Observation(answer="12.36V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.99)
+        answered = PerceptionEngine(vlm_client=FakeVLM(observation), ocr_client=FakeOCR(observation)).perceive(make_request())
+        reveal = PerceptionEngine.to_final_reveal(answered, memory_engine=memory, session_id="s2",
+                                                  used_bytes=100, remaining_bytes=924)
+        self.assertEqual(reveal["status"], "answered")
+        self.assertFalse(reveal["abstained"])
+        self.assertEqual(reveal["answer_text"], "12.36V")
+        self.assertEqual(reveal["evidence_bbox_norm"], [0.1, 0.1, 0.8, 0.8])
+        self.assertIn("已用100字节", reveal["speech_output"]["spoken_script"])
+
+    def test_abstained_reason_text_is_status_specific(self):
+        memory = MemoryEngine()
+        image = base64.b64encode(b"t").decode()
+        memory.start_session({"type": "SessionInit", "session_id": "s3", "control_mode": "autonomous",
+                              "budget_bytes": 1024, "used_bytes": 100, "remaining_bytes": 924,
+                              "thumbnail": {"format": "webp", "data_base64": image, "encoded_bytes": 1}})
+        vlm = Observation(answer="12.36V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.95)
+        ocr = Observation(answer="12.86V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.98)
+        refinement = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr)).perceive(make_request())
+        self.assertEqual(refinement.status, "needs_refinement")
+        reveal = PerceptionEngine.to_final_reveal(refinement, memory_engine=memory, session_id="s3",
+                                                  used_bytes=100, remaining_bytes=924)
+        self.assertEqual(reveal["status"], "abstained")
+        self.assertIn("更清晰的局部图像", reveal["answer_text"])
+        self.assertNotIn("vlm=", reveal["answer_text"])
+        ambiguity = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(error=RuntimeError())).perceive(make_request())
+        self.assertEqual(ambiguity.status, "ambiguity")
+        reveal = PerceptionEngine.to_final_reveal(ambiguity, memory_engine=memory, session_id="s3",
+                                                  used_bytes=100, remaining_bytes=924)
+        self.assertIn("歧义", reveal["answer_text"])
+        self.assertIsNone(reveal["evidence_bbox_norm"])
 
 
 if __name__ == "__main__":

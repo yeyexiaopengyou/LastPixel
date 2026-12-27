@@ -47,31 +47,19 @@ class PerceptionAdapter:
 
     @staticmethod
     def to_final_reveal(session_init: Mapping[str, Any], result: Any, *, used_bytes: int, remaining_bytes: int, request_count: int = 0, total_latency_ms: int = 0) -> Optional[dict]:
+        from ..perception.reveal import final_reveal_payload
         from ..perception.schemas import PerceptionResult
         if not isinstance(result, PerceptionResult):
             raise TypeError("perception result must be PerceptionResult")
         session = validate_session_init(session_init)
-        answered = result.status == "answered" and bool(result.answer_candidate) and result.bbox_norm is not None
-        if answered:
-            status = "answered"
-            answer = result.answer_candidate or ""
-            evidence = list(result.bbox_norm)
-        else:
-            # Contract only demonstrates "answered"; other status values are unresolved.
-            # Keep non-answer outcomes internal until the contract owner defines them.
-            return None
-        return {
-            "type": "FinalReveal",
-            "session_id": session["session_id"],
-            "status": status,
-            "answer_text": answer,
-            "evidence_bbox_norm": evidence,
-            "confidence": float(result.confidence),
-            "abstained": not answered,
-            "speech_output": {"spoken_script": answer, "audio_base64": None, "ttfa_ms": None},
-            "summary_metrics": {"total_used_bytes": used_bytes, "remaining_bytes": remaining_bytes, "request_count": request_count, "total_latency_ms": total_latency_ms},
-            "ground_truth_image_base64": None,
-        }
+        return final_reveal_payload(
+            result,
+            session_id=session["session_id"],
+            used_bytes=used_bytes,
+            remaining_bytes=remaining_bytes,
+            request_count=request_count,
+            total_latency_ms=total_latency_ms,
+        )
 
     @staticmethod
     def refine_from_result(session_init: Mapping[str, Any], plan: DecisionPlan, result: Any, *, used_bytes: int, remaining_bytes: int, request_count: int = 0, total_latency_ms: int = 0) -> dict:
