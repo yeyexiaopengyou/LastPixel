@@ -6,6 +6,7 @@ Run locally:
 
 from __future__ import annotations
 
+import os
 import base64
 import json
 from pathlib import Path
@@ -203,6 +204,17 @@ def create_app(
             raise HTTPException(status_code=404, detail="datasets/sample-replays.json not found")
         return json.loads(SAMPLE_REPLAYS_PATH.read_text(encoding="utf-8"))
 
+    @app.websocket("/ws/demo")
+    async def demo(websocket: WebSocket):
+        from communication.offline_demo import lab_replay
+        await websocket.accept()
+        try:
+            if (await websocket.receive_json()).get("type") == "RunDemo":
+                await websocket.send_json(await lab_replay(img_vault))
+            await websocket.close()
+        except WebSocketDisconnect:
+            return
+
     @app.websocket("/ws/sessions/{session_id}")
     async def session_websocket(websocket: WebSocket, session_id: str) -> None:
         try:
@@ -272,4 +284,4 @@ def create_app(
     return app
 
 
-app = create_app()
+app = create_app(settings=GatewaySettings() if os.getenv('LASTPIXEL_OFFLINE') == '1' else None)

@@ -27,6 +27,7 @@ import os
 import re
 import struct
 import sys
+import io
 import wave
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -35,8 +36,28 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
 # 与 benchmark/validate_data.py 严格对齐的无语义音频文件名白名单与敏感词表
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from receiver.speech.adapters import AudioError, decode_wav
+
+
+def safe_path(root: Path, path: Path) -> bool:
+    try:
+        relative = path.relative_to(root)
+        if ".." in relative.parts:
+            return False
+        current = root
+        for part in relative.parts:
+            current /= part
+            if current.is_symlink() or getattr(current, "is_junction", lambda: False)():
+                return False
+        return path.resolve().is_relative_to(root.resolve())
+    except (OSError, ValueError, RuntimeError):
+        return False
+
+
 AUDIO_FILENAME_RE = re.compile(
-    r"^(?:DEV-)?AUD-[A-Z]{1,6}-\d{1,4}(?:-\d{1,4})?(?:-\d{1,4})?$",
+    r"^AUD-(?:DEV|DEV-SYN|EVAL)-[0-9]{3}$",
     re.IGNORECASE,
 )
 RECOGNIZED_AUDIO_EXTENSIONS = (".wav", ".mp3", ".ogg", ".flac", ".m4a")
@@ -322,6 +343,8 @@ def inspect_wav_file(
     cfg: QCConfig,
 ) -> AudioCheckResult:
     """对单个音频文件执行全套格式、命名、题号映射与信号质检。"""
+    if not safe_path(audio_root, path):
+        raise ValueError("Unsafe audio path")
     rel_path = path.relative_to(audio_root).as_posix()
     file_size = path.stat().st_size
     sha256 = compute_sha256(path)
@@ -406,11 +429,17 @@ def inspect_wav_file(
         res.errors.extend(format_errors)
         return res
 
+    try:
+        decode_wav(raw)
+    except AudioError as exc:
+        if str(exc) != "silence":  # Keep detailed silence QC below.
+            res.errors.append(f"Invalid WAV: {exc}")
+            return res
     res.qc_format_standard_pcm = True
 
     # 4. 使用标准库 wave 解码 PCM 样本
     try:
-        with wave.open(str(path), "rb") as wf:
+        with wave.open(io.BytesIO(raw), "rb") as wf:
             nframes = wf.getnframes()
             sr = wf.getframerate()
             ch = wf.getnchannels()
@@ -562,8 +591,19 @@ def scan_audio_directories(
         # 检查是否有人误在 eval_test 下建了 tts_synthetic 相关目录并放音频
         if sp == "eval_test":
             eval_dir = audio_root / "eval_test"
+            if not safe_path(audio_root, eval_dir):
+                global_errors.append(f"Unsafe directory: {eval_dir}")
+                continue
             if eval_dir.is_dir():
-                for sub in sorted(eval_dir.rglob("*")):
+                pending = [eval_dir]
+                while pending:
+                    sub = pending.pop()
+                    if not safe_path(audio_root, sub):
+                        global_errors.append(f"Unsafe path: {sub}")
+                        continue
+                    if sub.is_dir():
+                        pending.extend(sub.iterdir())
+                        continue
                     if sub.is_file() and sub.name != ".keep":
                         rel_parts = [p.lower() for p in sub.relative_to(eval_dir).parts[:-1]]
                         if any("synthetic" in p or "tts" in p for p in rel_parts):
@@ -578,9 +618,15 @@ def scan_audio_directories(
             scan_specs.append((audio_root / "dev" / "tts_synthetic_non_eval", "tts_synthetic"))
 
         for folder, source in scan_specs:
+            if not safe_path(audio_root, folder):
+                global_errors.append(f"Unsafe directory: {folder}")
+                continue
             if not folder.is_dir():
                 continue
             for entry in sorted(folder.iterdir()):
+                if not safe_path(audio_root, entry):
+                    global_errors.append(f"Unsafe path: {entry}")
+                    continue
                 if not entry.is_file():
                     continue
                 if entry.name == ".keep" or entry.name.startswith("."):
@@ -887,7 +933,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         if args.generate_manifest:
             print("错误：--file 仅用于单条快速质检，生成全量清单请勿同时指定 --file。", file=sys.stderr)
             return 2
-        target = args.file.resolve()
+        target = args.file.absolute()
+        if not safe_path(audio_root, target):
+            print("Unsafe audio path", file=sys.stderr)
+            return 2
         if not target.is_file():
             print(f"错误：找不到音频文件 {target}", file=sys.stderr)
             return 2
@@ -897,7 +946,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             print(f"错误：文件 {target} 不在 {audio_root} 目录内", file=sys.stderr)
             return 2
         parts = rel.parts
-        if len(parts) < 2 or parts[0] not in ("dev", "eval_test"):
+        if len(parts) != 3 or parts[:2] not in (
+            ("dev", "human_recorded"), ("dev", "tts_synthetic_non_eval"), ("eval_test", "human_recorded")
+        ):
             print(f"错误：文件路径必须位于 dev/ 或 eval_test/ 下，收到 {rel.as_posix()}", file=sys.stderr)
             return 2
         sp = parts[0]

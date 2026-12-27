@@ -317,6 +317,13 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
         results = await self.recognize_frames(sentence("一", True), sentence("一"), sentence("一", True))
         self.assertEqual(results[-1], Hypothesis(4, "一一", True))
 
+    async def test_partial_and_final_replay(self):
+        partial = sentence("1", begin_time=0, end_time=None)
+        final = sentence("12V", True, begin_time=0, end_time=320)
+        results = await self.recognize_frames(partial, final, partial, final)
+        self.assertEqual(results, [Hypothesis(1, "1"), Hypothesis(2, "12V"),
+                                   Hypothesis(3, "12V", True)])
+
     async def test_invalid_heartbeat(self):
         frame = sentence("12伏", True)
         frame["output"]["sentence"]["heartbeat"] = "false"

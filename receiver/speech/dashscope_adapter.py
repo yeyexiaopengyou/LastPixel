@@ -217,6 +217,7 @@ class DashScopeASR:
         committed = ""
         completed_ids = {}
         completed_intervals = set()
+        completed_starts = set()
         last_untimed = None
         revision = 0
         unfinished = False
@@ -250,12 +251,17 @@ class DashScopeASR:
                     continue
                 # An explicit ID wins. Otherwise only a matching time span and
                 # text identify a replay, even after intervening sentences.
+                if not end and sid is None and begin in completed_starts:
+                    # A replayed partial must not reopen a committed segment.
+                    continue
                 if end and sid is None:
                     if begin is not None or finish is not None:
                         interval = (begin, finish, text)
                         if interval in completed_intervals:
                             continue
                         completed_intervals.add(interval)
+                        if begin is not None:
+                            completed_starts.add(begin)
                     elif sentence == last_untimed:
                         continue
                 # Legacy frames without identity: suppress exact adjacent finals

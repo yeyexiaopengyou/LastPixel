@@ -872,7 +872,7 @@ def validate(
             try:
                 resolved_candidate = candidate_path.resolve(strict=False)
             except OSError as exc:
-                warn("W_AUDIO_HASH_UNREADABLE", cand["where"], f"无法解析录音路径: {declared!r} ({exc})")
+                err("E_AUDIO_PATH_UNREADABLE", cand["where"], f"无法解析录音路径: {declared!r} ({exc})")
                 continue
             # 3) 根目录边界：解析后（含符号链接）必须仍在基准目录内，否则绝不读盘。
             try:
@@ -880,6 +880,7 @@ def validate(
             except ValueError:
                 inside_root = False
             if not inside_root:
+                err("E_AUDIO_PATH_ESCAPE", cand["where"], f"Outside audio root: {declared!r}")
                 audio_disk_files_skipped_outside_root += 1
                 continue
             try:

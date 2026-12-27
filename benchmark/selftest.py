@@ -844,7 +844,7 @@ def main() -> int:
             brep = validate_rows([b_img], [b_q], [b_audio], audio_base_dir=str(b_root))
             bstat = brep.get("stats", {})
             boundary_ok = (
-                brep.get("ok") is True
+                brep.get("ok") is False
                 and bstat.get("audio_disk_files_hashed") == 0
                 and bstat.get("audio_disk_files_skipped_outside_root") == 1
                 and bstat.get("audio_disk_files_skipped_unsafe_path") == 0
