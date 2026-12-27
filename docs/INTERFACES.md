@@ -134,3 +134,35 @@
 1. **原图零泄漏**：接收端任何模块（`receiver/*`）绝对不允许 import `sender/*` 或读取原图磁盘路径。
 2. **字节全计量**：`10KB = 10,240 Bytes`；初始缩略图、每轮局部图及请求/响应必要坐标元数据均计入视觉预算。
 3. **评测解耦**：RQ1–RQ5 统一使用标准文本题跑 Group A/B/C/D，确保视觉算法横向可比；RQ6 专测 Group D-Text vs D-Voice；严禁在测试集图片上人工写死坐标调参。
+
+---
+
+## 四、REST API、WebSocket 协议与队友模块挂载约定
+
+默认服务启动：`uvicorn communication.server:app --reload --port 8000`（自动将 `frontend/` 挂载至 `/app`）。
+
+### 1. REST Endpoints
+| 方法 | 路径 | 说明 |
+| :--- | :--- | :--- |
+| `GET` | `/api/health` | 健康检查（返回预算标准、场景数、队友模块加载状态；绝不暴露 API Key） |
+| `GET` | `/api/scenes` | 列出内置演示场景与已上传场景元信息（绝不含磁盘路径） |
+| `POST` | `/api/scenes/upload` | 上传自定义高清图片 JSON（`image_base64` 支持纯 Base64 或 `data:image/...;base64,`）至 `sender/` 隔离仓 |
+| `POST` | `/api/sessions` | 创建会话并返回 `SessionInit`（立即扣除缩略图与可选 Phase-2 热区元数据字节） |
+| `GET` | `/api/sessions/{session_id}` | 获取当前预算、语音独立统计与会话状态 |
+| `POST` | `/api/sessions/{session_id}/region` | 提交 `RegionRequest`，返回 `RegionPacket`（支持 0B 缓存复用与超预算硬拒绝） |
+| `POST` | `/api/sessions/{session_id}/budget/topup` | 用户语音/点击确认后追加视觉预算 |
+| `POST` | `/api/sessions/{session_id}/voice/transcribe` | 语音转写或文本兜底，返回 `VoiceTranscript`（独立记入语音账本，不占 10KB） |
+| `POST` | `/api/sessions/{session_id}/voice/speak` | 口语规范化与 TTS 合成（缺 Key 或超时返回 `audio_base64: null` 由前端浏览器兜底） |
+| `POST` | `/api/sessions/{session_id}/reveal` | 结束探索并输出 `FinalReveal`（仅此时允许导出 `ground_truth_image_base64`） |
+| `GET` | `/api/sessions/{session_id}/replay` | 导出单局完整回放 JSON（含逐字节审计账本） |
+| `GET` | `/api/baseline/traditional` | 对指定 `scene_id` 与 `budget_bytes` 运行 Group A 传统整图二分压缩 |
+| `GET` | `/api/replays/sample` | 读取 `datasets/sample-replays.json` 离线预置演示包 |
+
+### 2. WebSocket 双向实时通道（`/ws/sessions/{session_id}`）
+- 客户端可发送：`VoiceInput`、`RegionRequest`、`BudgetTopup`、`BargeIn`、`RequestReveal`、`ping`
+- 服务端实时推送：`SessionState`、`VoiceTranscript`、`ProgressHint`（≤12 字）、`RegionPacket`、`BudgetUpdated`、`BargeInAck`、`FinalReveal`
+
+### 3. 队友模块无缝挂载 Hook（`communication/gateway.py` 自动探测）
+- **二号位（`receiver/speech/`）**：`transcribe_audio(audio_bytes, mime_type, hotwords)`、`synthesize_speech(text, voice_mode)`、`normalize_spoken_text(text)`
+- **四号位（`receiver/decision/`）**：`route_voice_intent(text, session_state)`
+
