@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from typing import Optional, Tuple
+from typing import Any, Mapping, Optional, Tuple
 
 from .models import DecisionIntent
 
@@ -11,11 +11,16 @@ from .models import DecisionIntent
 _CONTROL_PATTERNS = {
     "stop": ("停止", "暂停", "stop", "cancel"),
     "continue": ("继续", "接着看", "继续探索", "continue", "resume"),
-    "add_budget": ("追加预算", "增加预算", "加预算", "add budget"),
+    "add_budget": ("追加预算", "增加预算", "加预算", "设置预算", "预算设为", "调整预算", "提高预算", "把预算", "add budget"),
     "switch_autonomous": ("自主模式", "切换自主", "autonomous mode"),
     "switch_copilot": ("协同模式", "切换协同", "copilot mode"),
     "switch_manual": ("手动模式", "切换手动", "manual mode"),
 }
+# Contract category 2 is "spatial reference and copilot confirmation"; these
+# confirmation phrases come from the gateway's documented fallback vocabulary.
+_COPILOT_CONFIRM_TERMS = ("确认", "跳过", "放大", "清晰度", "交给你", "我来", "左边", "右边", "旁边")
+# Generic control phrases that do not map to one specific action yet.
+_CONTROL_HINT_TERMS = ("预算", "切换模式", "模式切换", "重播", "重新播报", "静音", "重置")
 _SPATIAL_MARKERS = ("它旁边", "旁边那个", "左边那个", "右边那个", "上面那个", "下面那个", "刚才那个", "这个", "那个", "它的", "它")
 _ATTRIBUTE_TERMS = (
     "电压", "电流", "功率", "频率", "温度", "读数", "数值", "型号", "序列号", "状态", "模式", "开关", "指示灯", "压力", "流量",
@@ -29,11 +34,33 @@ _TARGET_TERMS = (
 
 def route_intent(text: str) -> DecisionIntent:
     lowered = text.lower()
-    if any(marker in lowered for markers in _CONTROL_PATTERNS.values() for marker in markers):
+    if (any(marker in lowered for markers in _CONTROL_PATTERNS.values() for marker in markers)
+            or any(term in lowered for term in _CONTROL_HINT_TERMS)):
         return DecisionIntent.SYSTEM_CONTROL
-    if any(marker in lowered for marker in _SPATIAL_MARKERS):
+    if (any(marker in lowered for marker in _SPATIAL_MARKERS)
+            or any(term in lowered for term in _COPILOT_CONFIRM_TERMS)):
         return DecisionIntent.SPATIAL_REFERENCE
     return DecisionIntent.VISUAL_QA
+
+
+_HOOK_INTENT_TYPES = {
+    DecisionIntent.VISUAL_QA: "visual_qa",
+    DecisionIntent.SPATIAL_REFERENCE: "spatial_copilot",
+    DecisionIntent.SYSTEM_CONTROL: "system_control",
+}
+
+
+def route_voice_intent(text: str, session_state: Optional[Mapping[str, Any]] = None) -> dict[str, str]:
+    """Gateway auto-discovery hook defined in docs/INTERFACES.md.
+
+    ``communication.gateway.ExternalModelGateway.classify_intent`` calls this
+    function and expects ``intent_type`` to use the public VoiceTranscript
+    enum: ``visual_qa`` / ``spatial_copilot`` / ``system_control`` / ``unknown``.
+    The internal ``spatial_reference`` value is mapped to ``spatial_copilot``.
+    """
+    if not isinstance(text, str) or not text.strip():
+        return {"intent_type": "unknown"}
+    return {"intent_type": _HOOK_INTENT_TYPES[route_intent(text)]}
 
 
 def control_action(text: str) -> Optional[str]:
