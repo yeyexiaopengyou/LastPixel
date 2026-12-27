@@ -35,6 +35,79 @@ def server():
             worker.join(5)
 
 
+def check_upload_memory(page, width):
+    import random
+    from receiver.perception import Observation, PerceptionEngine
+
+    class Sensor:
+        def analyze(self, image, *, question, **kwargs):
+            answer = "直流" if question == "这个仪表显示的是直流还是交流？" else "6.72V"
+            return Observation(target="数字万用表", answer=answer, confidence=.96,
+                               bbox_norm=(.22,.32,.65,.75), evidence_text=answer)
+        recognize = analyze
+
+    def check_budget():
+        assert page.input_value("#budget-slider") == "10"
+        assert page.inner_text("#budget-label") == "10,240 B"
+        assert page.inner_text("#budget-text") == "10,240"
+        assert page.locator("#budget-presets .is-active").get_attribute("data-kb") == "10"
+
+    page.click('[data-target="page-explorer"]')
+    cards = page.locator("#replay-cards-container [data-replay-id]")
+    page.wait_for_selector("#replay-cards-container [data-replay-id]")
+    assert cards.count() == 3 and all("模拟回放" in s for s in cards.all_inner_texts())
+    assert page.evaluate("""() => {
+        const box = document.createElement('div');
+        ReplayCard.renderReplayCard(box, {final_reveal:{confidence:null}});
+        return box.textContent.includes("置信度未知") && !box.textContent.includes("已核验");
+    }""")
+    page.click('[data-target="page-demo"]')
+    page.click('[data-kb="50"]')
+    page.wait_for_function("LastPixelApp.state.lastSessionInit.budget_bytes===51200")
+    page.click("#btn-gateway-demo")
+    page.wait_for_function("document.querySelector('#answer-banner-host').innerText.includes('12.36V')")
+    check_budget()
+    print("lab", width, page.inner_text("#used-bytes"), "B")
+    page.click("#btn-reset")
+    page.wait_for_function("!LastPixelApp.state.archived && !!LastPixelApp.state.sessionId")
+    page.click('[data-kb="50"]')
+    page.wait_for_function("LastPixelApp.state.lastSessionInit.budget_bytes===51200")
+    buf = io.BytesIO()
+    Image.frombytes("L", (720,540), random.Random(422).randbytes(720*540)).save(buf, "PNG")
+    engine = PerceptionEngine(vlm_client=Sensor(), ocr_client=Sensor())
+    with patch("communication.receiver_bridge.PerceptionEngine", return_value=engine):
+        page.set_input_files("#file-input", dict(name="noise.png", mimeType="image/png", buffer=buf.getvalue()))
+        page.wait_for_function("LastPixelApp.state.remote?.readyState===1 && LastPixelApp.state.wsOnline")
+        check_budget()
+        canvas = page.locator("#active-stage-host canvas").first
+        canvas.scroll_into_view_if_needed()
+        box = canvas.bounding_box()
+        canvas.click(position={"x":box["width"]*.56, "y":box["height"]*.45})
+        assert page.evaluate("!!LastPixelApp.state.pointerHint")
+        page.fill("#query-input", "这里的万用表电压是多少？")
+        page.click("#btn-send-text")
+        page.wait_for_selector("#btn-confirm-reveal:visible")
+        assert page.evaluate("LastPixelApp.state.pointerHint===null")
+        ledger = "async () => {const s=LastPixelApp.state; const r=await fetch('/api/sessions/'+s.sessionId);" \
+                 "return [(await r.json()).budget.used_bytes,s.trace.length,s.usedBytes]}"
+        before = page.evaluate(ledger)
+        assert before[1] == 1 and before[0] == before[2]
+        for kind, expected in (("repeat", "6.72V"), ("memory", "直流")):
+            page.click("[data-followup="+kind+"]")
+            page.wait_for_function("""answer => {
+              const text=document.querySelector('#answer-banner-host').innerText;
+              return text.includes(answer) && text.includes('新增 0 B');
+            }""", arg=expected)
+            assert page.evaluate(ledger) == before
+        page.click("#btn-confirm-reveal")
+        page.wait_for_function("LastPixelApp.state.archived && LastPixelApp.state.truthUrl")
+        page.click("[data-followup=memory]")
+        assert page.evaluate(ledger) == before
+        print(width, "budget, simulated cards, repeat + attribute + freeze", before)
+        page.evaluate("LastPixelApp.state.remote?.close()")
+        page.wait_for_function("!LastPixelApp.state.wsOnline")
+
+
 def main():
     with server() as origin, sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
@@ -57,6 +130,11 @@ def main():
                     page.click(f'[data-target="page-{tab}"]')
                     assert page.evaluate("document.documentElement.scrollWidth") <= width
                 print("demo/explorer/benchmark", width, "no overflow")
+                check_upload_memory(page, width)
+                page.reload(wait_until="networkidle")
+                if page.is_visible("#btn-tour-skip"):
+                    page.click("#btn-tour-skip")
+                page.select_option("#tts-mode-select", "mute")
             page.set_viewport_size({"width":1440, "height":960})
             page.click('[data-target="page-demo"]')
             page.click("#btn-start")

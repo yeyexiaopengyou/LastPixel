@@ -393,6 +393,82 @@ class TestCommunicationServerContracts(unittest.TestCase):
             ws.send_json(dict(type="VoiceInput", text="再说一遍"))
             self.assertEqual(ws.receive_json()["type"], "Error")
 
+    def test_upload_followups_and_freeze(self):
+        from receiver.perception import Observation, PerceptionEngine
+
+        first = "右上角第三个仪表的电压是多少？"
+        attribute = "这个仪表显示的是直流还是交流？"
+        pointer = [.56, .45]
+        seen = []
+
+        class Sensor:
+            def analyze(self, image, *, question, **kwargs):
+                seen.append((question, image))
+                if "单位" in question:
+                    raise ValueError("insufficient evidence")
+                value = "直流" if question == attribute else "6.72V"
+                return Observation(target="数字万用表", answer=value, confidence=.96,
+                                   bbox_norm=(.22,.32,.65,.75), evidence_text=value)
+            recognize = analyze
+
+        buf = io.BytesIO()
+        Image.effect_noise((720, 540), 80).save(buf, "PNG")
+        scene = self.client.post("/api/scenes/upload", json={
+            "image_base64":base64.b64encode(buf.getvalue()).decode()}).json()["scene"]
+        for start, follow, point in ((pointer, "再说一遍", pointer), (None, "再说一遍", None),
+                                     (pointer, "再说一遍", None), (pointer, first, [.12, .85]),
+                                     (None, attribute, None), (pointer, "它的单位是什么？", None)):
+            seen.clear()
+            sid = self.client.post("/api/sessions", json={"scene_id":scene["scene_id"]}).json()["session_id"]
+            rec = self.app.state.manager.get_session(sid)
+            engine = PerceptionEngine(vlm_client=Sensor(), ocr_client=Sensor())
+            with self.subTest(start=start, follow=follow, point=point), \
+                    patch("communication.receiver_bridge.PerceptionEngine", return_value=engine), \
+                    self.client.websocket_connect("/ws/sessions/"+sid) as ws:
+                ws.receive_json()
+                def ask(text, hint):
+                    ws.send_json(dict(type="VoiceInput", text=text, pointer_hint=hint))
+                    self.assertEqual(ws.receive_json()["type"], "VoiceTranscript")
+                    return ws.receive_json()
+
+                packet = ask(first, start)
+                self.assertEqual(packet["type"], "RegionPacket")
+                self.assertEqual(ws.receive_json()["answer_text"], "6.72V")
+                self.assertEqual(seen[0][0], first)
+                calls = len(seen)
+                used = packet["used_bytes"]
+                answer = ask(follow, point)
+                expected = "6.72V"
+                if follow == first:
+                    self.assertEqual(answer["type"], "RegionPacket")
+                    self.assertFalse(answer["cache_hit"])
+                    self.assertLess(answer["bbox_norm"][2], .4)
+                    self.assertGreater(answer["used_bytes"], used)
+                    used = answer["used_bytes"]
+                    self.assertFalse(ws.receive_json()["memory_hit"])
+                else:
+                    self.assertEqual(len(rec.steps), 1)
+                    if "单位" in follow:
+                        self.assertEqual(answer["type"], "Clarification")
+                        self.assertIn("扣费", answer["message"])
+                    else:
+                        self.assertTrue(answer["memory_hit"])
+                        if follow == attribute:
+                            expected = "直流"
+                            self.assertEqual(seen[-1][0], attribute)
+                            self.assertIs(seen[-1][1], seen[0][1])
+                        else:
+                            self.assertEqual(len(seen), calls)
+                        self.assertEqual(answer["answer_text"], expected)
+                self.assertEqual(rec.budget_ledger.snapshot().used_bytes, used)
+                ws.send_json(dict(type="RequestReveal"))
+                final = ws.receive_json()
+                self.assertEqual(final["type"], "FinalReveal")
+                self.assertEqual(final["answer_text"], expected)
+                ws.send_json(dict(type="VoiceInput", text=attribute))
+                self.assertEqual(ws.receive_json()["type"], "Error")
+                self.assertEqual(rec.budget_ledger.snapshot().used_bytes, used)
+
     def test_speech_settings(self):
         import os
         from communication.config import load_settings

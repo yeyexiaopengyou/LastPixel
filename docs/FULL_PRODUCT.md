@@ -33,8 +33,8 @@ $env:LASTPIXEL_OFFLINE='1'
 
 1. Live Demo 顶栏点击「10KB 联调 · 模拟识别」。工作台向同源 /ws/demo 发送 RunDemo，返回一次独立会话回放。该入口固定使用电子实验室场景，独立于普通提问和自选图片。
 2. RawImageVault 保存原图。SessionManager 扣缩略图费用，接收端只取得预算内缩略图。文字模拟转写经意图路由写入 MemoryEngine，SessionExplorer 通过 SessionManagerRequester 请求局部图。网关编码并按图像和元数据实扣，缓存命中零增量。决策输入排除传统对照图和热点字段。定位与视觉模型使用固定模拟结果，禁止用于准确率评测。
-3. 感知融合与决策完成后 FinalReveal 才携带原图，显示对照、证据及播报文案。一次实测读数 12.36V，1 次局部请求，3024 B 已用，7216 B 剩余。编码器版本可能影响大小。浏览器发声依赖本地语音支持。
-4. 内置案例走浏览器本地仿真。普通上传图片经 POST /api/scenes/upload 和 /api/sessions 建会，再经 /ws/sessions/{session_id} 探索。自动模式调用会话内决策、感知和记忆模块。Copilot 需逐次确认，Manual 仅传选区。离线没有真实识别模型，任意图片均明确拒答。Explorer 提供 20 张素材和会话回放。Benchmark 默认等待导入，只接受 lastpixel.benchmark.offline_summary.v0.1。缺失指标显示未知。点击查看模拟示例才会显示示例图表。模拟图片、演示读数和夹具不作为正式实验数据。
+3. 感知融合与决策完成后 FinalReveal 才携带原图，显示对照、证据及播报文案。2026-12-28 离线复测中，固定实验室模拟读数 12.36V，置信度 0.99 也为模拟值。网关实扣缩略图 1,182 + 40 B、1 次局部请求 1,746 + 72 B，共 3,040 B，剩余 7,200 B。编码器版本可能影响大小。浏览器发声依赖本地语音支持。
+4. 内置案例走浏览器本地仿真。普通上传图片经 POST /api/scenes/upload 和 /api/sessions 建会，再经 /ws/sessions/{session_id} 探索。自动模式调用会话内决策、感知和记忆模块。揭晓前可复述上一答案，追问同一目标的属性时用上一轮切片重新判断，二者均不新增视觉扣费。若证据不足，先提示取图成本，再由用户点击目标重新提问。Copilot 需逐次确认，Manual 仅传选区。离线没有真实识别模型，任意图片均明确拒答。Explorer 提供 20 张素材和会话回放。Benchmark 默认等待导入，只接受 lastpixel.benchmark.offline_summary.v0.1。缺失指标显示未知。点击查看模拟示例才会显示示例图表。模拟图片、演示读数和夹具不作为正式实验数据。
 5. 通用网关使用 POST /api/sessions 及 /ws/sessions/{session_id}，见 INTERFACES.md。流式 ASR/TTS、手改锁、打断和兜底另由离线 CLI 演练。真实云端和任意图片识别未验收。
 
 ## 复验与视频交接

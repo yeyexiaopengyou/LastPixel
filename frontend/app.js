@@ -596,6 +596,20 @@
     return response.json();
   }
 
+  function syncBudgetControls(bytes) {
+    var slider = $("budget-slider");
+    var clampedKb = bytes / 1024;
+    state.budgetBytes = bytes;
+    if (slider) {
+      slider.value = String(clampedKb);
+      slider.style.setProperty("--pct", ((clampedKb - 1) / 49 * 100).toFixed(1) + "%");
+    }
+    if ($("budget-label")) $("budget-label").textContent = fmt(bytes) + " B";
+    $$("#budget-presets .lp-chip").forEach(function (chip) {
+      chip.classList.toggle("is-active", Number(chip.dataset.kb) === clampedKb);
+    });
+  }
+
   async function startUpload(scene, img, version) {
     const canvas = drawScaled(img, img.naturalWidth, img.naturalHeight, "color");
     const uploaded = await postJSON("/api/scenes/upload", {image_base64:canvas.toDataURL("image/png"), scene_name:scene.name});
@@ -604,7 +618,8 @@
     if (version !== state.runToken) return;
     state.sessionId = init.session_id;
     state.lastSessionInit = init;
-    state.budgetBytes = init.budget_bytes;
+    syncBudgetControls(init.budget_bytes);
+    document.querySelector('[data-followup="repeat"]').hidden = init.control_mode !== "autonomous";
     state.remoteMode = init.control_mode;
     const tb = init.traditional_baseline_10kb;
     await tradStage.setTraditionalImage("data:image/"+tb.format+";base64,"+tb.data_base64,
@@ -721,7 +736,8 @@
     state.transcripts = [];
     state.busy = false;
     state.currentScene = scene || state.currentScene;
-    state.budgetBytes = budgetBytes || state.budgetBytes;
+    syncBudgetControls(budgetBytes || state.budgetBytes);
+    document.querySelector('[data-followup="repeat"]').hidden = true;
     state.trace = [];
     state.dialogue = [];
     state.cacheHits = 0;
@@ -1150,6 +1166,7 @@
         if (state.remote?.readyState !== 1) return toast("等待网关连接");
         $("btn-confirm-reveal").hidden = true;
         state.remote.send(JSON.stringify({type:"VoiceInput",text:qText,input_source:vt.input_source || "text",user_edited:vt.user_edited,pointer_hint:vt.pointer_hint}));
+        clearPointerHint();
         return;
       }
       state.transcripts.push(vt);
@@ -1633,6 +1650,7 @@
     state.truthUrl = null;
     state.ttfaMs = null;
     state.transcripts = (item.transcripts || []).slice();
+    document.querySelector('[data-followup="repeat"]').hidden = true;
     state.currentScene = {name:item.title || "归档", scene_type:item.scene_type, evidence_label:"归档证据"};
     $("ws-text").textContent = item.simulated || item.final_reveal?.simulated ? "模拟回放 · 只读" : "归档回放 · 只读";
     $("btn-stage-truth").hidden = true;
@@ -1648,7 +1666,7 @@
     var matched = PRESET_SCENES.filter(function (s) { return s.image === item.image_src || s.name === item.title; })[0];
     if (item.session_init && item.session_init.thumbnail && item.session_init.thumbnail.data_base64) {
       state.sessionId = item.session_init.session_id || ("sess_" + Date.now());
-      state.budgetBytes = item.session_init.budget_bytes || 10240;
+      syncBudgetControls(item.session_init.budget_bytes || 10240);
       state.lastSessionInit = item.session_init;
       auditAndShowPacket("SessionInit", item.session_init);
       if (item.session_init.traditional_baseline_10kb && item.session_init.traditional_baseline_10kb.data_base64) {
@@ -1889,7 +1907,7 @@
       question: meta.question || "请定位并读取画面中央仪表或铭牌的关键读数。",
       answer_text: meta.answer_text || "识别模型不可用，无法确认答案。",
       spoken_script: (meta.answer_text || "无法确认答案") + "，本次探索共消耗 {used} 视觉流量。",
-      followup_memory_q: "复用已回传画面确认表盘状态是否正常？",
+      followup_memory_q: "这个仪表显示的是直流还是交流？",
       followup_memory_ans: "直接复用已获取的局部高清缓存：显示面板状态已复核，本次消耗 0 字节。",
       followup_adj_q: "查看下方接线或铭牌参数区",
       followup_adj_bbox: [0.22, 0.60, 0.78, 0.86],
@@ -2334,15 +2352,7 @@
       if (state.archived) return toast("归档只读，请先选择新场景");
       var clampedKb = clamp(Math.round(Number(kb) || 10), 1, state.currentScene.unverified ? 10 : 50);
       var bytes = clampedKb * 1024;
-      state.budgetBytes = bytes;
-      if (slider) {
-        slider.value = String(clampedKb);
-        slider.style.setProperty("--pct", ((clampedKb - 1) / 49 * 100).toFixed(1) + "%");
-      }
-      if ($("budget-label")) $("budget-label").textContent = fmt(bytes) + " B";
-      $$("#budget-presets .lp-chip").forEach(function (chip) {
-        chip.classList.toggle("is-active", Number(chip.dataset.kb) === clampedKb);
-      });
+      syncBudgetControls(bytes);
       if (!state.busy && state.currentScene) {
         loadSceneSession(state.currentScene, bytes);
       }
@@ -2401,7 +2411,8 @@
           toast("请先点击「开始探索」完成首轮巡检，再体验多轮视觉记忆追问");
           return;
         }
-        var q = kind === "memory" ? (state.remote ? "再说一遍" : state.currentScene.followup_memory_q)
+        var q = kind === "repeat" ? "再说一遍"
+          : kind === "memory" ? state.currentScene.followup_memory_q
           : state.currentScene.followup_adj_q;
         if ($("query-input") && q) $("query-input").value = q;
         startExplore(null, kind);

@@ -23,7 +23,7 @@ _COPILOT_CONFIRM_TERMS = ("确认", "跳过", "放大", "清晰度", "交给你"
 _CONTROL_HINT_TERMS = ("预算", "切换模式", "模式切换", "重播", "重新播报", "静音", "重置")
 _SPATIAL_MARKERS = ("它旁边", "旁边那个", "左边那个", "右边那个", "上面那个", "下面那个", "刚才那个", "这个", "那个", "它的", "它")
 _ATTRIBUTE_TERMS = (
-    "电压", "电流", "功率", "频率", "温度", "读数", "数值", "型号", "序列号", "状态", "模式", "开关", "指示灯", "压力", "流量",
+    "直流还是交流", "交流还是直流", "直流", "交流", "单位", "工作模式", "电压", "电流", "功率", "频率", "温度", "读数", "数值", "型号", "序列号", "状态", "模式", "开关", "指示灯", "压力", "流量",
     "voltage", "current", "power", "frequency", "temperature", "reading", "model", "serial number", "status", "mode",
 )
 _TARGET_TERMS = (
@@ -85,6 +85,14 @@ def parse_target_attribute(text: str) -> tuple[str, Optional[str]]:
         cleaned = re.sub(r"[？?。！!，,\s]+", " ", text).strip()
         target = cleaned[:80] or "用户指定目标"
     return target, attribute
+
+
+def is_attribute_followup(text: str) -> bool:
+    if route_intent(text) == DecisionIntent.SYSTEM_CONTROL or not _first_term(text, _ATTRIBUTE_TERMS):
+        return False
+    if re.search(r"旁边|另一个|左|右|上方|下方|第[一二三四五六七八九0-9]", text):
+        return False
+    return text.startswith(("这个", "这块", "它", "刚才", "该", "上一个")) or not _first_term(text, _TARGET_TERMS)
 
 
 def parse_spatial_description(text: str) -> Optional[str]:

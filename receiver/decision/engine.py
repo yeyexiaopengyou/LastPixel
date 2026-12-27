@@ -149,7 +149,7 @@ class DecisionEngine:
         quality = self.budget_policy.quality_for(assessment.requested_bytes, refinement=refinement)
         reason = (reason + ("；历史记忆提示区域可复用" if remembered else ""))[:160]
         short = "正在复核局部区域" if refinement else "正在定位目标区域"
-        plan = DecisionPlan(intent, target, attribute, spatial, None, pointer, bbox, assessment.requested_bytes, quality, visual_mode, reason, round_index, requester, confirmed, short)
+        plan = DecisionPlan(intent, target, attribute, spatial, None, pointer, bbox, assessment.requested_bytes, quality, visual_mode, reason, round_index, requester, confirmed, short, question=text)
         try:
             request = self.request_builder.build(session["session_id"], plan)
         except (ValueError, ValidationError) as exc:

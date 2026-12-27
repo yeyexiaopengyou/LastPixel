@@ -1,5 +1,6 @@
 """V1 projection and per-session offline exploration without model claims."""
 from receiver.decision import DecisionEngine, DecisionStatus, SessionExplorer, SessionManagerRequester
+from receiver.decision.intent_router import is_attribute_followup
 from receiver.memory.memory_engine import MemoryEngine
 from receiver.perception import PerceptionEngine
 from .schemas import RegionRequest, RevealRequest
@@ -16,9 +17,29 @@ async def explore_upload(manager, sid, transcript):
         rec.explorer = SessionExplorer(decision=DecisionEngine(memory=memory), memory=memory,
                                         perception=PerceptionEngine(), max_rounds=2)
     question = (transcript.text, transcript.pointer_hint)
-    if rec.pending_answer and (question == rec.pending_question or (
-            transcript.pointer_hint is None and transcript.text.strip("。？?") in ("再说一遍", "刚才的读数是多少"))):
+    repeat = transcript.text.strip().rstrip("。？?") in ("再说一遍", "刚才的读数是多少", "复述上一答案")
+    same_focus = rec.pending_question and transcript.pointer_hint in (None, rec.pending_question[1])
+    if repeat and not (rec.pending_answer and same_focus):
+        return [], {"type": "Clarification", "status": DecisionStatus.CLARIFICATION_REQUIRED.value,
+                    "message": "该位置没有可复述的答案，请明确要查询的内容。", "candidates": []}
+    if rec.pending_answer and same_focus and (
+            repeat or transcript.text == rec.pending_question[0] or is_attribute_followup(transcript.text)):
         rec.explorer.memory.remember_transcript(transcript.model_dump())
+        if not repeat and transcript.text != rec.pending_question[0]:
+            budget = rec.budget_ledger.snapshot()
+            result = rec.explorer.recheck_attribute(sid, transcript.text)
+            if not result or result.status != "answered" or not result.answer_candidate or not result.bbox_norm:
+                # Consume the old hint so a fresh click can retry even at the same coordinates.
+                rec.pending_question = (rec.pending_question[0], None)
+                return [], {"type": "Clarification", "status": DecisionStatus.CLARIFICATION_REQUIRED.value,
+                            "message": "已有切片证据不足，新增 0 B。需重新取图并按图像和元数据扣费，"
+                                       f"最多消耗剩余 {budget.remaining_bytes} B。请重新点击目标并明确提问。",
+                            "candidates": []}
+            reveal = rec.explorer.memory.make_final_reveal_from_perception(
+                session_id=sid, result=result, used_bytes=budget.used_bytes,
+                remaining_bytes=budget.remaining_bytes, request_count=len(rec.steps))
+            rec.pending_answer = RevealRequest.model_validate(reveal)
+            rec.pending_question = (transcript.text, rec.pending_question[1])
         return [], {"type": "TurnAnswer", "decision_status": DecisionStatus.FINAL_REVEAL_READY.value,
                     "memory_hit": True,
                     **rec.pending_answer.model_dump()}

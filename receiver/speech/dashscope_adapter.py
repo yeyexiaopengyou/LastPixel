@@ -217,6 +217,7 @@ class DashScopeASR:
         committed = ""
         completed_ids = {}
         completed_intervals = set()
+        final_by_span = {}
         completed_starts = set()
         sequences = []
         partials = []
@@ -260,11 +261,19 @@ class DashScopeASR:
                     if sid is None and any(partials == old[:len(partials)] for old, _ in sequences):
                         continue
                 else:
+                    if sid is None and begin is not None and finish is not None:
+                        if final_by_span.setdefault((begin, finish), text) != text:
+                            raise ProviderError("conflicting_sentence")
                     sequence = (partials, sentence)
                     interval = (begin, finish, text)
                     if sid is None and (sequence in sequences or interval in completed_intervals):
-                        if sequence in sequences or (partials and finish is not None
-                                                     and partials[-1].get("end_time") == finish):
+                        # A replayed final must not swallow a different unfinished utterance.
+                        matches = partials and finish is not None and all(
+                            p.get("sentence_id") is None and p.get("begin_time") in (None, begin)
+                            and (p.get("end_time") == finish or
+                                 (p.get("end_time") is None and text.startswith(p["text"])))
+                            for p in partials)
+                        if sequence in sequences or matches:
                             partials = []
                             unfinished = False
                         continue

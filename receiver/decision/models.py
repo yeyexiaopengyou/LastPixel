@@ -41,6 +41,7 @@ class DecisionPlan:
     requester: str
     copilot_confirmed: bool
     progress_tts_short: str
+    question: Optional[str] = None
 
 
 @dataclass(frozen=True)

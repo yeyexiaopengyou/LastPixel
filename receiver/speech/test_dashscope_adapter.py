@@ -333,6 +333,24 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(results, [Hypothesis(1, "测"), Hypothesis(2, "测量值"),
                                        Hypothesis(3, "测量值", True)])
 
+    async def test_conflicting_final_for_same_span(self):
+        with self.assertRaisesRegex(ds.ProviderError, "conflicting_sentence"):
+            await self.recognize_frames(sentence("5", True, begin_time=0, end_time=100),
+                                        sentence("6", True, begin_time=0, end_time=100))
+
+    async def test_end_only_replay_changed_partial(self):
+        for fields in ({}, {"end_time": 199}):
+            final = sentence("电流值", True, end_time=199)
+            results = await self.recognize_frames(sentence("电", **fields), final,
+                                                  sentence("电流", **fields), final)
+            self.assertEqual(results[-1].text, "电流值")
+            self.assertTrue(results[-1].final)
+
+    async def test_old_final_does_not_complete_unrelated_partial(self):
+        final = sentence("读数", True, end_time=100)
+        with self.assertRaisesRegex(ds.AudioError, "missing_final"):
+            await self.recognize_frames(final, sentence("新"), final)
+
     async def test_multi_sentence_replay(self):
         for a, b in (({}, {}), ({"end_time": 99}, {"end_time": 199})):
             frames = [sentence("测", **a), sentence("测量值", True, **a),

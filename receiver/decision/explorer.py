@@ -22,6 +22,7 @@ from ..memory.memory_engine import MemoryEngine, MemoryInputError
 from ..perception.engine import PerceptionEngine
 from ..perception.input_validation import VisualInputError
 from .engine import DecisionEngine, DecisionOutcome, DecisionStatus
+from .intent_router import parse_target_attribute
 from .models import ValidationError, validate_region_packet, validate_session_init, validate_voice_transcript
 from .perception_adapter import PerceptionAdapter
 
@@ -113,6 +114,7 @@ class SessionExplorer:
         self.perception = perception
         self.max_rounds = max_rounds
         self._adapter = PerceptionAdapter(perception)
+        self._answered_request = None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None, *, env_file: Any = None,
@@ -302,7 +304,26 @@ class SessionExplorer:
         if state.last_plan is None:
             raise ValueError("缺少当前轮次的 DecisionPlan")
         perception_request = self._adapter.request(state.raw_session, state.last_plan, packet)
-        return self.perception.perceive(perception_request)
+        result = self.perception.perceive(perception_request)
+        if result.status == "answered":
+            self._answered_request = (state.session["session_id"], perception_request, packet["round_index"])
+        return result
+
+    def recheck_attribute(self, session_id: str, question: str):
+        """Only reuse the validated crop that produced this session's answer."""
+        if not self._answered_request or self._answered_request[0] != session_id:
+            return None
+        _, attribute = parse_target_attribute(question)
+        request = replace(self._answered_request[1], question=question, requested_attribute=attribute)
+        result = self.perception.perceive(request)
+        if result.status == "answered":
+            try:
+                self.memory.remember_perception(
+                    session_id, result, round_index=self._answered_request[2],
+                    frame_bbox_norm=request.visual.frame_bbox_norm, requested_attribute=attribute)
+            except (MemoryInputError, TypeError, ValueError):
+                pass  # Same advisory cache policy as the initial perception.
+        return result
 
     # ---------------------------------------------------------------- helpers
     def _record(self, state: _RunState, outcome: DecisionOutcome) -> None:
