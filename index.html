@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LastPixel —— 如果整个世界只能传输 10KB</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c1117'/%3E%3Crect x='6' y='6' width='8' height='8' rx='2' fill='%23ffb020'/%3E%3Crect x='18' y='6' width='8' height='8' rx='2' fill='%233d4a59'/%3E%3Crect x='6' y='18' width='8' height='8' rx='2' fill='%233d4a59'/%3E%3Crect x='18' y='18' width='8' height='8' rx='2' fill='%233d4a59'/%3E%3C/svg%3E" />
+  <!-- 五号位 Signal Lab 全站设计规范 -->
+  <link rel="stylesheet" href="./styles.css" />
+  <!-- 一号位主工作台布局层（纯 .wb-* 命名空间，100% 复用 --lp-* 视觉令牌，与 styles.css 零冲突） -->
+  <style id="pos1-workbench-styles">
+    body {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      padding-bottom: 88px;
+    }
+    /* 融合五号位 dotbg 精华：指针响应“中央凹”交互式像素点阵背景（适配 Signal Lab 琥珀/薄荷色系） */
+    .wb-dot-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.92;
+    }
+    .lp-topbar,
+    .wb-page,
+    .wb-dock-wrap {
+      position: relative;
+      z-index: 2;
+    }
+    .lp-topbar {
+      position: sticky;
+      z-index: 40;
+    }
+    .wb-dock-wrap {
+      position: fixed;
+      z-index: 45;
+    }
+    .wb-topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      flex-wrap: wrap;
+    }
+    .wb-nav-tabs {
+      margin-left: 12px;
+    }
+    .wb-page {
+      padding-block: 18px 28px;
+      flex: 1 1 auto;
+    }
+    .wb-page[hidden] {
+      display: none !important;
+    }
+
+    /* 顶部场景与控制舱 */
+    .wb-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .wb-scenes {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .wb-scene-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 9px 11px;
+      border-radius: var(--lp-radius-m);
+      background: rgba(17, 24, 33, 0.78);
+      border: 1px solid var(--lp-line);
+      color: var(--lp-text-2);
+      cursor: pointer;
+      text-align: left;
+      transition: border-color var(--lp-dur-fast), background var(--lp-dur-fast), box-shadow var(--lp-dur-fast), transform var(--lp-dur-fast);
+    }
+    .wb-scene-card:hover {
+      border-color: var(--lp-line-3);
+      color: var(--lp-text);
+    }
+    .wb-scene-card.is-active {
+      border-color: rgba(255, 176, 32, 0.58);
+      background: linear-gradient(180deg, rgba(255, 176, 32, 0.13), rgba(17, 24, 33, 0.88));
+      color: var(--lp-text);
+      box-shadow: 0 0 0 1px rgba(255, 176, 32, 0.16), 0 10px 28px rgba(0, 0, 0, 0.36);
+    }
+    .wb-scene-thumb {
+      width: 48px;
+      height: 48px;
+      border-radius: 9px;
+      object-fit: cover;
+      flex: none;
+      border: 1px solid var(--lp-line-2);
+      background: #0a0f14;
+    }
+    .wb-scene-info {
+      min-width: 0;
+      flex: 1;
+    }
+    .wb-scene-title {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--lp-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wb-scene-q {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--lp-text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wb-scene-tag {
+      position: absolute;
+      top: 6px;
+      right: 9px;
+      font-family: var(--lp-font-mono);
+      font-size: 10px;
+      color: var(--lp-text-3);
+    }
+
+    .wb-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 11px 15px;
+      border-radius: var(--lp-radius-m);
+      background: linear-gradient(180deg, rgba(23, 33, 44, 0.84), rgba(15, 22, 30, 0.92));
+      border: 1px solid var(--lp-line);
+      box-shadow: var(--lp-shadow-1);
+    }
+    .wb-toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 10px;
+    }
+    .wb-label {
+      font-family: var(--lp-font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--lp-text-3);
+    }
+    .wb-sep {
+      width: 1px;
+      height: 22px;
+      background: var(--lp-line-2);
+    }
+    .wb-budget-slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 190px;
+    }
+    .wb-budget-slider-wrap .lp-range {
+      width: 110px;
+    }
+
+    /* 主舞台与右侧遥测审计抽屉 */
+    .wb-workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 348px;
+      gap: 16px;
+      align-items: start;
+    }
+    .wb-workspace.is-wide {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .wb-workspace.is-wide .wb-inspector {
+      display: none;
+    }
+    .wb-stage-card {
+      padding: 15px;
+      border-radius: var(--lp-radius-l);
+      background: rgba(12, 17, 23, 0.76);
+      border: 1px solid var(--lp-line);
+      box-shadow: var(--lp-shadow-1);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    /* Copilot 协同决策舱 & Manual 手动控制条 */
+    .wb-mode-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 11px 14px;
+      border-radius: var(--lp-radius-m);
+      font-size: 13px;
+      animation: wb-fade-in 220ms var(--lp-ease-out) both;
+    }
+    .wb-mode-bar.is-open {
+      display: flex;
+    }
+    .wb-mode-bar--copilot {
+      background: linear-gradient(90deg, rgba(167, 139, 250, 0.14), rgba(23, 33, 44, 0.9));
+      border: 1px solid rgba(167, 139, 250, 0.44);
+      box-shadow: var(--lp-glow-violet);
+    }
+    .wb-mode-bar--clarify {
+      background: linear-gradient(90deg, rgba(79, 195, 255, 0.14), rgba(23, 33, 44, 0.92));
+      border: 1px solid rgba(79, 195, 255, 0.45);
+    }
+    .wb-mode-bar--manual {
+      background: linear-gradient(90deg, rgba(79, 195, 255, 0.1), rgba(17, 24, 33, 0.92));
+      border: 1px solid rgba(79, 195, 255, 0.34);
+    }
+    .wb-manual-field {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--lp-text-2);
+    }
+    .wb-manual-field .lp-range {
+      width: 92px;
+    }
+
+    /* 遥测微指标行 & 多轮连续追问条 */
+    .wb-telemetry-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      padding: 8px 12px;
+      border-radius: var(--lp-radius-s);
+      background: rgba(8, 11, 15, 0.56);
+      border: 1px solid var(--lp-line);
+      font-size: 12px;
+      color: var(--lp-text-2);
+    }
+    .wb-kpis {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    .wb-followups {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 终局结论横幅 */
+    .wb-answer-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 13px 16px;
+      border-radius: var(--lp-radius-m);
+      background: linear-gradient(90deg, rgba(255, 176, 32, 0.14), rgba(61, 220, 151, 0.08));
+      border: 1px solid rgba(255, 176, 32, 0.36);
+      animation: wb-fade-in 320ms var(--lp-ease-out) both;
+    }
+    .wb-answer-banner.is-abstained {
+      background: linear-gradient(90deg, rgba(255, 93, 93, 0.14), rgba(23, 33, 44, 0.9));
+      border-color: rgba(255, 93, 93, 0.44);
+    }
+
+    /* 右侧契约审计与事件侧栏 */
+    .wb-inspector {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: sticky;
+      top: 76px;
+      min-width: 0;
+    }
+    .wb-inspector .lp-panel__body {
+      padding: 12px 14px;
+    }
+    .wb-contract-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    /* Explorer 素材库与回放归档卡 */
+    .wb-gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .wb-gallery-item {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: var(--lp-radius-s);
+      overflow: hidden;
+      border: 1px solid var(--lp-line-2);
+      background: #0a0f14;
+      padding: 0;
+      cursor: pointer;
+    }
+    .wb-gallery-item img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.88;
+      transition: transform 360ms var(--lp-ease-out), opacity 200ms;
+    }
+    .wb-gallery-item:hover img {
+      transform: scale(1.06);
+      opacity: 1;
+    }
+    .wb-gallery-item span {
+      position: absolute;
+      inset: auto 0 0 0;
+      padding: 16px 8px 6px;
+      background: linear-gradient(180deg, transparent, rgba(6, 9, 13, 0.94));
+      font-family: var(--lp-font-mono);
+      font-size: 10.5px;
+      color: var(--lp-text);
+      text-align: left;
+    }
+
+    .wb-replay-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .wb-rc-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 8px 10px;
+      border-radius: var(--lp-radius-xs);
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--lp-line);
+      font-size: 11.5px;
+      color: var(--lp-text-2);
+    }
+    .wb-rc-qa {
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .wb-rc-timeline {
+      list-style: none;
+      margin: 4px 0 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .wb-rc-step {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px dashed var(--lp-line);
+      font-size: 11.5px;
+    }
+    .wb-rc-reason {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--lp-text-2);
+    }
+    .wb-rc-step code {
+      font-size: 10.5px;
+      color: var(--lp-text-3);
+    }
+    .wb-rc-dlg {
+      padding: 8px 10px;
+      border-radius: var(--lp-radius-xs);
+      background: rgba(255, 255, 255, 0.02);
+      border-left: 2px solid var(--lp-mint);
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    /* Benchmark 顶部摘要指标卡 */
+    .wb-bench-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .wb-kpi-card {
+      padding: 14px 16px;
+      border-radius: var(--lp-radius-m);
+      background: linear-gradient(180deg, rgba(23, 33, 44, 0.78), rgba(14, 20, 27, 0.92));
+      border: 1px solid var(--lp-line);
+    }
+    .wb-kpi-label {
+      font-family: var(--lp-font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--lp-text-3);
+    }
+    .wb-kpi-val {
+      margin-top: 4px;
+      font-family: var(--lp-font-mono);
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+    .wb-kpi-sub {
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: var(--lp-text-3);
+    }
+
+    /* 底部悬浮 Signal Lab 语音多模态交互舱 */
+    .wb-dock-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      padding: 8px var(--lp-gutter) 10px;
+      background: linear-gradient(180deg, rgba(8, 11, 15, 0), rgba(8, 11, 15, 0.88) 28%, rgba(8, 11, 15, 0.97));
+      pointer-events: none;
+    }
+    .wb-dock-inner {
+      max-width: var(--lp-maxw);
+      margin: 0 auto;
+      pointer-events: auto;
+    }
+    .wb-voice-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      padding: 10px 14px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+    }
+    .wb-mic-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(61, 220, 151, 0.45);
+      background: radial-gradient(circle at 50% 32%, rgba(61, 220, 151, 0.24), rgba(19, 27, 36, 0.95));
+      color: var(--lp-mint);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex: none;
+      transition: transform var(--lp-dur-fast), box-shadow var(--lp-dur-fast), border-color var(--lp-dur-fast);
+    }
+    .wb-mic-btn:hover {
+      transform: scale(1.04);
+      border-color: var(--lp-mint);
+      box-shadow: var(--lp-glow-mint);
+    }
+    .wb-mic-btn.is-recording {
+      color: #fff;
+      border-color: var(--lp-red);
+      background: radial-gradient(circle at 50% 35%, rgba(255, 93, 93, 0.55), rgba(40, 14, 18, 0.95));
+      box-shadow: 0 0 0 4px rgba(255, 93, 93, 0.18), 0 0 24px rgba(255, 93, 93, 0.42);
+      transform: scale(1.06);
+    }
+    .wb-mic-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+    .wb-wave-slot {
+      width: 118px;
+      height: 36px;
+      flex: none;
+    }
+    .wb-query-box {
+      flex: 1 1 260px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 220px;
+      background: rgba(6, 9, 14, 0.72);
+      border: 1px solid var(--lp-line-2);
+      border-radius: var(--lp-radius-s);
+      padding: 3px 6px 3px 11px;
+    }
+    .wb-query-box:focus-within {
+      border-color: rgba(255, 176, 32, 0.55);
+      box-shadow: 0 0 0 2px rgba(255, 176, 32, 0.14);
+    }
+    .wb-query-input {
+      flex: 1;
+      min-width: 120px;
+      border: 0;
+      background: transparent;
+      color: var(--lp-text);
+      font-size: 13.5px;
+      height: 32px;
+      outline: none;
+    }
+    .wb-query-input::placeholder {
+      color: var(--lp-text-3);
+    }
+    .wb-subtitle-line {
+      flex: 1 1 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11.5px;
+      color: var(--lp-text-3);
+      padding-inline: 2px;
+      margin-top: -2px;
+    }
+    .wb-subtitle-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* 摄像头模态框 & Toast */
+    .wb-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(5, 8, 12, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      place-items: center;
+      padding: 16px;
+    }
+    .wb-modal.is-open {
+      display: grid;
+    }
+    .wb-modal-card {
+      width: min(640px, 94vw);
+      background: var(--lp-surface);
+      border: 1px solid var(--lp-line-2);
+      border-radius: var(--lp-radius-l);
+      box-shadow: var(--lp-shadow-2);
+      padding: 16px;
+    }
+    .wb-modal-card video {
+      width: 100%;
+      border-radius: var(--lp-radius-m);
+      background: #05070a;
+      border: 1px solid var(--lp-line);
+      margin-block: 10px 12px;
+    }
+    .wb-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 98px;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 90;
+      padding: 9px 16px;
+      border-radius: var(--lp-radius-pill);
+      background: rgba(17, 24, 33, 0.96);
+      border: 1px solid rgba(255, 176, 32, 0.42);
+      box-shadow: var(--lp-shadow-2);
+      font-size: 13px;
+      color: var(--lp-text);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms, transform 180ms;
+    }
+    .wb-toast.is-open {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @keyframes wb-fade-in {
+      from { opacity: 0; transform: translateY(6px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* =========================================================================
+     * 进阶高审美微交互层：阻尼弹簧物理 + 指尖追光高光 + 胶囊滑块 + 克制景深滚动
+     * ======================================================================= */
+    :root {
+      --wb-spring: cubic-bezier(0.22, 1.36, 0.36, 1);
+      --wb-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* 1. 按钮与胶囊：悬停微浮起弹簧 + 指尖追光金属微反光 + 按压回弹 */
+    .lp-btn,
+    .lp-chip,
+    .wb-scene-card,
+    .wb-kpi-card,
+    .wb-gallery-item {
+      position: relative;
+      overflow: hidden;
+      will-change: transform;
+      transition:
+        transform 320ms var(--wb-spring),
+        box-shadow 280ms var(--wb-ease-out),
+        border-color 220ms var(--wb-ease-out),
+        background 220ms var(--wb-ease-out),
+        color 180ms ease !important;
+    }
+
+    /* 指尖跟随局部高光（由 app.js 实时注入 --mx / --my） */
+    .lp-btn::after,
+    .wb-scene-card::after,
+    .wb-kpi-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      opacity: 0;
+      background: radial-gradient(
+        130px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.13),
+        transparent 72%
+      );
+      transition: opacity 260ms var(--wb-ease-out);
+    }
+    .lp-btn--primary::after {
+      background: radial-gradient(
+        120px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.34),
+        transparent 70%
+      );
+    }
+    .lp-btn:hover:not(:disabled)::after,
+    .wb-scene-card:hover::after,
+    .wb-kpi-card:hover::after {
+      opacity: 1;
+    }
+
+    .lp-btn:hover:not(:disabled) {
+      transform: translateY(-1.5px) scale(1.015);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.38), 0 1px 0 rgba(255, 255, 255, 0.1) inset;
+    }
+    .lp-btn--primary:hover:not(:disabled) {
+      transform: translateY(-2px) scale(1.022);
+      box-shadow: 0 12px 30px rgba(255, 165, 20, 0.34), 0 1px 0 rgba(255, 255, 255, 0.45) inset;
+    }
+    .lp-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.965) !important;
+      transition-duration: 90ms !important;
+    }
+
+    .lp-chip:hover {
+      transform: translateY(-1.5px) scale(1.03);
+    }
+    .lp-chip:active {
+      transform: translateY(0.5px) scale(0.96) !important;
+      transition-duration: 85ms !important;
+    }
+
+    .wb-scene-card:hover {
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42);
+    }
+    .wb-scene-card:active {
+      transform: translateY(0) scale(0.985) !important;
+      transition-duration: 95ms !important;
+    }
+    .wb-kpi-card:hover {
+      transform: translateY(-2.5px);
+      border-color: var(--lp-line-3);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
+    }
+
+    /* 2. 分段控制器（Segmented Control）丝滑弹簧滑动底块 */
+    .lp-segment.has-glider {
+      overflow: clip;
+      position: relative;
+      isolation: isolate;
+    }
+    .lp-segment.has-glider .lp-segment__item.is-active {
+      background: transparent !important;
+      box-shadow: none !important;
+    }
+    .lp-segment__item {
+      position: relative;
+      z-index: 2;
+      transition: color 200ms ease, transform 240ms var(--wb-spring) !important;
+    }
+    .lp-segment__item:hover:not(.is-active) {
+      transform: translateY(-0.5px);
+    }
+    .lp-segment__item:active {
+      transform: scale(0.96) !important;
+    }
+    button[hidden], #pointer-hint-pill[hidden] { display: none !important; }
+    .wb-seg-glider {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 0;
+      z-index: 1;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #273646, #1a2531);
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.1) inset, 0 4px 14px rgba(0, 0, 0, 0.42);
+      border: 1px solid rgba(255, 176, 32, 0.24);
+      pointer-events: none;
+      transition:
+        transform 380ms var(--wb-spring),
+        width 340ms var(--wb-spring);
+    }
+
+    /* 3. 点击扩散波纹（Tactile Click Ripple） */
+    .wb-ripple {
+      position: absolute;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      pointer-events: none;
+      background: rgba(255, 255, 255, 0.26);
+      animation: wb-ripple-burst 520ms var(--wb-ease-out) forwards;
+    }
+    @keyframes wb-ripple-burst {
+      to {
+        transform: translate(-50%, -50%) scale(2.6);
+        opacity: 0;
+      }
+    }
+
+    /* 4. 页面切换与滚动入场级联揭示（Scroll-Reveal & Page Transition） */
+    .wb-page:not([hidden]) {
+      animation: wb-page-enter 360ms var(--wb-ease-out) both;
+    }
+    @keyframes wb-page-enter {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .wb-reveal-item {
+      opacity: 0;
+      transform: translateY(14px) scale(0.99);
+      transition:
+        opacity 480ms var(--wb-ease-out),
+        transform 520ms var(--wb-spring);
+      transition-delay: var(--stagger, 0ms);
+    }
+    .wb-reveal-item.is-inview {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lp-btn, .lp-chip, .wb-scene-card, .wb-seg-glider, .wb-reveal-item, .wb-spotlight-ring, .wb-tour-card {
+        transition: none !important;
+        animation: none !important;
+        transform: none !important;
+      }
+      .wb-reveal-item { opacity: 1; }
+    }
+
+    /* =========================================================================
+     * 5. 聚光灯追光新手引导（Foveated Amber Spotlight Tour）
+     * ======================================================================= */
+    .wb-tour-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      pointer-events: auto;
+    }
+    .wb-tour-layer[hidden] {
+      display: none !important;
+    }
+    .wb-tour-clickmask {
+      position: absolute;
+      inset: 0;
+      background: transparent;
+    }
+    .wb-spotlight-ring {
+      position: fixed;
+      left: 50vw;
+      top: 40vh;
+      width: 240px;
+      height: 120px;
+      border-radius: 16px;
+      pointer-events: none;
+      box-shadow:
+        0 0 0 9999px rgba(4, 7, 11, 0.82),
+        0 0 0 2px rgba(255, 176, 32, 0.9),
+        0 0 42px rgba(255, 176, 32, 0.42),
+        0 0 18px rgba(255, 176, 32, 0.22) inset;
+      transition:
+        left 440ms var(--wb-spring),
+        top 440ms var(--wb-spring),
+        width 440ms var(--wb-spring),
+        height 440ms var(--wb-spring),
+        border-radius 300ms ease;
+      animation: wb-spot-breathe 2.4s ease-in-out infinite;
+    }
+    @keyframes wb-spot-breathe {
+      0%, 100% {
+        box-shadow:
+          0 0 0 9999px rgba(4, 7, 11, 0.82),
+          0 0 0 2px rgba(255, 176, 32, 0.92),
+          0 0 38px rgba(255, 176, 32, 0.38),
+          0 0 16px rgba(255, 176, 32, 0.18) inset;
+      }
+      50% {
+        box-shadow:
+          0 0 0 9999px rgba(4, 7, 11, 0.84),
+          0 0 0 2.5px rgba(61, 220, 151, 0.88),
+          0 0 54px rgba(255, 176, 32, 0.52),
+          0 0 24px rgba(61, 220, 151, 0.22) inset;
+      }
+    }
+    .wb-tour-card {
+      position: fixed;
+      z-index: 122;
+      width: min(410px, calc(100vw - 28px));
+      padding: 18px 20px 16px;
+      border-radius: var(--lp-radius-l);
+      background: linear-gradient(180deg, rgba(22, 31, 43, 0.97), rgba(12, 17, 24, 0.99));
+      border: 1px solid rgba(255, 176, 32, 0.45);
+      box-shadow: 0 26px 70px rgba(0, 0, 0, 0.78), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+      backdrop-filter: blur(16px);
+      transition:
+        left 400ms var(--wb-spring),
+        top 400ms var(--wb-spring);
+    }
+    .wb-tour-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--lp-font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--lp-amber);
+      margin-bottom: 8px;
+    }
+    .wb-tour-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--lp-text);
+      margin-bottom: 8px;
+      line-height: 1.35;
+    }
+    .wb-tour-desc {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--lp-text-2);
+      margin-bottom: 15px;
+    }
+    .wb-tour-desc b {
+      color: var(--lp-text);
+    }
+    .wb-tour-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .wb-tour-dots {
+      display: inline-flex;
+      gap: 6px;
+    }
+    .wb-tour-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.2);
+      transition: width 260ms var(--wb-spring), background 220ms;
+    }
+    .wb-tour-dot.is-active {
+      width: 20px;
+      background: var(--lp-amber);
+    }
+
+    @media (max-width: 1120px) {
+      .wb-workspace { grid-template-columns: minmax(0, 1fr); }
+      .wb-inspector { position: static; }
+      .wb-scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .wb-bench-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      body { padding-bottom: 140px; }
+      .wb-scenes, .wb-replay-grid, .wb-bench-kpis { grid-template-columns: 1fr; }
+      .wb-gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lp-split { grid-template-columns: 1fr; }
+      .lp-split__vs { display: none; }
+      .wb-subtitle-line { display: none; }
+    }
+  </style>
+<style>
+body {padding-bottom:180px}
+@media(max-width:760px) {
+ html,body,header,main,footer,body > *, .lp-shell,.lp-container {min-width:0!important;width:100%!important;max-width:100vw!important;box-sizing:border-box}
+ body {padding-bottom:0}
+ header, header > div,.wb-topbar-meta,.wb-dock-inner,.wb-dock-inner > div,.lp-row {flex-wrap:wrap!important;height:auto!important;min-width:0!important}
+ header, .wb-dock-wrap {position:static!important}
+ .wb-nav-tabs {display:flex!important;flex-wrap:wrap;width:100%;justify-content:center}
+ .wb-nav-tabs button {white-space:normal;font-size:11px;padding:6px;flex:1}
+ main *,footer *,header * {min-width:0!important;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+ main,main > section,footer {overflow-x:auto}
+ .wb-bench-kpis,.wb-dock-inner,main [class*="grid"],main [class*="layout"] {grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
+</head>
+<body>
+  <!-- ================= 顶部全局导航（复用五号位 Signal Lab .lp-topbar） ================= -->
+  <header class="lp-topbar">
+    <div class="lp-shell lp-topbar__inner">
+      <a class="lp-brand" href="#top" id="brand-home" aria-label="LastPixel 主工作台">
+        <span class="lp-brand__mark" aria-hidden="true">
+          <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+        </span>
+        <span>
+          <span class="lp-brand__name">LastPixel</span>
+          <span class="lp-brand__sub">What Deserves to Be Seen? · 10KB = 10,240B</span>
+        </span>
+      </a>
+
+      <nav class="lp-segment wb-nav-tabs" role="tablist" aria-label="主工作台视图切换">
+        <button class="lp-segment__item is-active tab-btn" data-target="page-demo" role="tab" aria-selected="true" type="button">Live Demo · 实时对比</button>
+        <button class="lp-segment__item tab-btn" data-target="page-explorer" role="tab" aria-selected="false" type="button">Explorer · 探索与回放</button>
+        <button class="lp-segment__item tab-btn" data-target="page-benchmark" role="tab" aria-selected="false" type="button">Benchmark · 实验评测</button>
+      </nav>
+
+      <div class="wb-topbar-meta">
+        <button id="btn-open-tour" class="lp-btn lp-btn--sm" type="button" title="打开 30 秒聚光灯交互导览" style="height:28px;padding:0 10px;font-size:12px;border-color:rgba(255,176,32,0.42);color:var(--lp-amber)">
+          ✦ 30秒引导
+        </button>
+        <span class="lp-badge lp-badge--mint" id="contract-audit-badge" title="实时监听五号位 LastPixel.contracts.validate 逐字段契约审计">
+          <i class="lp-dot"></i>契约 V0.1 · 0 ERR
+        </span>
+        <button id="btn-gateway-demo" type="button" class="lp-btn lp-btn--primary lp-btn--sm" hidden>10KB 联调 · 模拟识别</button>
+        <span class="lp-badge" id="ws-status-badge" title="后端 WebSocket 网关连接状态（离线时自动启用真实图像字节级编码仿真）">
+          <i class="lp-dot" id="ws-dot"></i><span id="ws-text">离线真图仿真</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= 页面一：Live Demo 实时对比主舞台 ================= -->
+  <main id="page-demo" class="lp-shell wb-page" role="tabpanel">
+    <section class="wb-deck" aria-label="场景与探索控制舱">
+      <!-- 4 个快速演示场景卡片 -->
+      <div class="wb-scenes" id="scene-cards-host" aria-label="预设巡检演示场景"></div>
+
+      <!-- 高密度控制工具栏 -->
+      <div class="wb-toolbar">
+        <div class="wb-toolbar-group">
+          <span class="wb-label">控制模式</span>
+          <div class="lp-segment" id="mode-seg" role="group" aria-label="三种核心控制模式">
+            <button class="lp-segment__item is-active" data-mode="autonomous" type="button">Autonomous · AI自主</button>
+            <button class="lp-segment__item" data-mode="copilot" type="button">Copilot · 人机协同</button>
+            <button class="lp-segment__item" data-mode="manual" type="button">Manual · 人类手动</button>
+          </div>
+          <select id="mode-select" hidden aria-hidden="true">
+            <option value="autonomous">autonomous</option>
+            <option value="copilot">copilot</option>
+            <option value="manual">manual</option>
+          </select>
+        </div>
+
+        <span class="wb-sep" aria-hidden="true"></span>
+
+        <div class="wb-toolbar-group">
+          <span class="wb-label">视觉预算</span>
+          <div class="lp-chips" id="budget-presets">
+            <button class="lp-chip" data-kb="1" type="button" title="Extreme 1,024 B">1KB</button>
+            <button class="lp-chip" data-kb="5" type="button" title="Hard 5,120 B">5KB</button>
+            <button class="lp-chip is-active" data-kb="10" type="button" title="Standard 10,240 B">10KB</button>
+            <button class="lp-chip" data-kb="20" type="button" title="Easy 20,480 B">20KB</button>
+            <button class="lp-chip" data-kb="50" type="button" title="Relaxed 51,200 B">50KB</button>
+          </div>
+          <div class="wb-budget-slider-wrap">
+            <input id="budget-slider" class="lp-range" type="range" min="1" max="50" step="1" value="10" aria-label="视觉字节预算滑块" />
+            <output id="budget-label" class="lp-mono lp-amber" style="font-size:12px">10,240 B</output>
+          </div>
+        </div>
+
+        <span class="wb-sep" aria-hidden="true"></span>
+
+        <div class="wb-toolbar-group">
+          <button id="btn-upload" class="lp-btn lp-btn--sm" type="button" title="上传本地高清照片作为发送端图源">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 16V4m0 0l-4 4m4-4l4 4M4 20h16"/></svg>
+            传图
+          </button>
+          <button id="btn-camera" class="lp-btn lp-btn--sm" type="button" title="打开现场摄像头抓拍高清画面">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-2h6l2 2h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            摄像头
+          </button>
+          <input id="file-input" type="file" accept="image/*" hidden />
+
+          <button id="btn-start" class="lp-btn lp-btn--primary" type="button">▶ 开始探索</button>
+          <button id="btn-reset" class="lp-btn" type="button">重置</button>
+          <button id="btn-offline-pack" class="lp-btn lp-btn--ghost lp-btn--sm" type="button" title="断网或无后端时一键加载 datasets/sample-replays.json 离线演示包">离线演示包</button>
+          <button id="btn-toggle-inspector" class="lp-btn lp-btn--ghost lp-btn--sm" type="button" title="展开/收起右侧底层 JSON 契约审计与通信日志">底层数据</button>
+          <button id="btn-toggle-dots" class="lp-btn lp-btn--ghost lp-btn--sm is-active" type="button" title="开关指针响应像素点阵背景">点阵光场</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 左右主工作区：默认收起右侧代码日志栏（is-wide），首屏清爽聚焦双屏对比舞台 -->
+    <div class="wb-workspace is-wide" id="wb-workspace">
+      <div class="lp-stack">
+        <div class="wb-stage-card">
+          <!-- 五号位双屏对比舞台（Group A 传统整图压缩 vs LastPixel 主动渐进视觉） -->
+          <div class="lp-split-wrap">
+            <div class="lp-split">
+              <div class="lp-split__col lp-split__col--trad">
+                <div class="lp-split__cap">
+                  <b>Traditional Compression · Group A</b>
+                  <span class="lp-mono" id="trad-meta-text">整图一次性压至 ≤ 10,240 B</span>
+                </div>
+                <div id="trad-stage-host"></div>
+              </div>
+
+              <div class="lp-split__col lp-split__col--active">
+                <div class="lp-split__cap">
+                  <b>LastPixel · 语音驱动主动视觉</b>
+                  <span class="lp-mono lp-amber" id="active-meta-text">缩略图起步 · 按需局部锐化</span>
+                </div>
+                <div id="active-stage-host"></div>
+              </div>
+            </div>
+            <div class="lp-split__vs" aria-hidden="true">VS</div>
+          </div>
+
+          <!-- Copilot 人机协同决策舱（推荐确认 / 主动语音澄清 / 手动接管） -->
+          <div id="copilot-bar" class="wb-mode-bar wb-mode-bar--copilot" role="region" aria-label="Copilot 协同决策提示">
+            <div class="lp-row lp-row--wrap" style="min-width:0;flex:1">
+              <span class="lp-badge lp-badge--violet" id="copilot-tag"><i class="lp-dot"></i>AI 推荐选区</span>
+              <span id="copilot-reason" style="font-weight:600">建议放大查看液晶显示面板</span>
+              <span class="lp-mono lp-violet" id="copilot-est">预计 ≈ 1,650 B</span>
+            </div>
+            <div class="lp-row lp-row--wrap" id="copilot-actions">
+              <button id="btn-copilot-confirm" class="lp-btn lp-btn--mint lp-btn--sm" type="button">✓ 确认请求</button>
+              <button id="btn-copilot-skip" class="lp-btn lp-btn--ghost lp-btn--sm" type="button">跳过</button>
+              <button id="btn-copilot-takeover" class="lp-btn lp-btn--sm" type="button">手动框选接管</button>
+              <button id="btn-copilot-return" class="lp-btn lp-btn--primary lp-btn--sm" type="button" hidden>归还 AI 控制权</button>
+            </div>
+          </div>
+
+          <!-- Copilot 多目标歧义主动语音澄清舱 -->
+          <div id="clarify-bar" class="wb-mode-bar wb-mode-bar--clarify" role="region" aria-label="AI 主动语音澄清">
+            <div class="lp-row lp-row--wrap" style="flex:1">
+              <span class="lp-badge lp-badge--cyan"><i class="lp-dot"></i>语音澄清</span>
+              <span id="clarify-question">画面存在多处读数区域，请语音回复或点击选择重点确认目标：</span>
+            </div>
+            <div class="lp-chips" id="clarify-options"></div>
+          </div>
+
+          <!-- Manual 人类手动控制条 -->
+          <div id="manual-panel" class="wb-mode-bar wb-mode-bar--manual" role="region" aria-label="Manual 手动框选参数">
+            <div class="lp-row lp-row--wrap">
+              <span class="lp-badge lp-badge--cyan">手动十字框选已开启</span>
+              <span class="lp-mono" id="manual-bbox-text" style="font-size:12px">在右侧主动舞台按住鼠标拖拽选区</span>
+            </div>
+            <div class="lp-row lp-row--wrap">
+              <label class="wb-manual-field">
+                字节上限
+                <input id="manual-maxbytes" class="lp-range" type="range" min="256" max="4096" step="64" value="1800" />
+                <output id="manual-maxbytes-label" class="lp-mono lp-cyan">1,800 B</output>
+              </label>
+              <label class="wb-manual-field">
+                编码质量
+                <input id="manual-quality" class="lp-range" type="range" min="20" max="92" step="2" value="75" />
+                <output id="manual-quality-label" class="lp-mono">75</output>
+              </label>
+              <select id="manual-visual-mode" class="lp-select" style="height:30px;font-size:12px" title="视觉表征模态">
+                <option value="color">color · 彩色切片</option>
+                <option value="grayscale">gray · 高对比灰度</option>
+                <option value="binary">binary · 二值图</option>
+              </select>
+              <button id="btn-manual-send" disabled class="lp-btn lp-btn--primary lp-btn--sm" type="button">发送选区请求</button>
+              <button id="btn-manual-final" class="lp-btn lp-btn--mint lp-btn--sm" type="button">提交结论并揭晓</button>
+            </div>
+          </div>
+
+          <!-- 五号位 1-Byte 精确分段预算水条 -->
+          <div id="budget-bar-host"></div>
+
+          <!-- 实时遥测与多轮连续追问快捷条 -->
+          <div class="wb-telemetry-strip">
+            <div class="wb-kpis lp-mono">
+              <span>轮次 <b id="round-text" class="lp-amber">0 / 0</b></span>
+              <span>已用 <b id="used-bytes">0</b> / <span id="budget-text">10,240</span> B</span>
+              <span>剩余 <b id="remaining-bytes" class="lp-mint">10,240</b> B</span>
+              <span>TTFA <b id="ttfa-label">—</b></span>
+              <span>缓存复用 <b id="cache-hit-label" class="lp-mint">0 次</b></span>
+            </div>
+            <div class="wb-followups">
+              <span class="lp-dim" style="font-size:11.5px">连续语音追问：</span>
+              <button class="lp-chip" type="button" data-followup="memory">💬 单位/工作模式（0B 记忆复用）</button>
+              <button class="lp-chip" type="button" data-followup="repeat" hidden>💬 复述上一答案（0 B）</button>
+              <button class="lp-chip" type="button" data-followup="adjacent">📍 相邻铭牌/编号（增量探索）</button>
+              <button class="lp-chip" type="button" id="btn-stage-truth" hidden>🔍 舞台淡入原图</button>
+            </div>
+          </div>
+
+          <!-- 最终答案摘要横幅 -->
+          <div id="answer-banner-host" aria-live="polite"></div>
+        </div>
+
+        <!-- 五号位终局三图揭晓（Ground Truth / Acquired View / Visual Evidence） -->
+        <div id="reveal-host"></div>
+      </div>
+
+      <!-- 右侧：实时契约逐字段校验与事件流侧栏 -->
+      <aside class="wb-inspector" id="wb-inspector" aria-label="契约审计与遥测日志">
+        <div class="lp-panel">
+          <div class="lp-panel__head">
+            <div class="lp-panel__title">五大 JSON 契约实时审计</div>
+            <span class="lp-panel__hint">INTERFACES.md V0.1</span>
+          </div>
+          <div class="lp-panel__body">
+            <div class="wb-contract-pills" id="contract-pills">
+              <span class="lp-badge" data-contract="SessionInit">SessionInit</span>
+              <span class="lp-badge" data-contract="VoiceTranscript">VoiceTranscript</span>
+              <span class="lp-badge" data-contract="RegionRequest">RegionRequest</span>
+              <span class="lp-badge" data-contract="RegionPacket">RegionPacket</span>
+              <span class="lp-badge" data-contract="FinalReveal">FinalReveal</span>
+            </div>
+            <pre class="lp-code lp-code--wrap" id="inspector-payload">// 点击「开始探索」或按下下方麦克风语音提问，实时查看通过逐字段校验的契约 JSON 载荷</pre>
+          </div>
+        </div>
+
+        <div class="lp-panel">
+          <div class="lp-panel__head">
+            <div class="lp-panel__title">多模态通信账本日志</div>
+            <span class="lp-panel__hint" id="inspector-log-count">0 条</span>
+          </div>
+          <div class="lp-panel__body">
+            <div class="lp-log" id="inspector-log" aria-live="polite"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ================= 页面二：Explorer 自由探索素材库与单局回放归档 ================= -->
+  <main id="page-explorer" class="lp-shell wb-page" role="tabpanel" hidden>
+    <div class="lp-stack lp-stack--lg">
+      <section class="lp-panel">
+        <div class="lp-panel__head">
+          <div>
+            <div class="lp-panel__title">仪表演示素材库 <span id="gallery-count"></span></div>
+            <p class="lp-dim" style="font-size:12px;margin-top:3px">点击任意一张素材即可载入 Live Demo 舞台，自由切换 Autonomous / Copilot / Manual 及语音提问测试</p>
+          </div>
+          <span class="lp-badge lp-badge--amber">点击即载入舞台</span>
+        </div>
+        <div class="lp-panel__body">
+          <div class="wb-gallery-grid" id="explorer-gallery"></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="lp-section__head" style="margin-bottom:14px">
+          <div>
+            <div class="lp-kicker">SESSION ARCHIVE &amp; REPLAY</div>
+            <h2 class="lp-h2" style="font-size:22px">单局探索轨迹与语音协同归档卡</h2>
+          </div>
+          <span class="lp-badge lp-badge--mint" id="archive-count-badge">0 局归档</span>
+        </div>
+        <div id="replay-cards-container" class="wb-replay-grid"></div>
+        <div id="explorer-empty" class="pv-empty">暂无归档记录 —— 在 Live Demo 完成任意一局探索后将自动归档至此处，支持一键回放与导出 JSON。</div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ================= 页面三：Benchmark 四组与 RQ6 语音多模态评测 ================= -->
+  <main id="page-benchmark" class="lp-shell wb-page" role="tabpanel" hidden>
+    <div class="lp-section__head">
+      <div>
+        <div class="lp-kicker">BENCHMARK · RQ1–RQ5 &amp; RQ6 VOICE MULTIMODAL</div>
+        <h2 class="lp-h2">四组视觉对照实验与端到端语音协同评测</h2>
+        <p class="lp-lead">导入离线汇总 JSON，查看任务准确率、视觉扣账、语音首包耗时、免手操完成率和端到端耗时。缺失指标显示为“未知”。</p>
+      </div>
+      <div class="lp-row lp-row--wrap">
+        <button id="btn-import-bench" class="lp-btn lp-btn--sm" type="button">导入 benchmark JSON</button>
+        <button id="btn-reset-bench" class="lp-btn lp-btn--ghost lp-btn--sm" type="button">查看模拟示例</button>
+        <input id="bench-file-input" type="file" accept=".json,application/json" hidden />
+      </div>
+    </div>
+
+    <div class="wb-bench-kpis">
+      <div class="wb-kpi-card">
+        <div class="wb-kpi-label">10KB 任务准确率 (Group C/D)</div>
+        <div class="wb-kpi-val lp-amber" id="kpi-acc">未知</div>
+        <div class="wb-kpi-sub">等待导入</div>
+      </div>
+      <div class="wb-kpi-card">
+        <div class="wb-kpi-label">本局实际视觉流量</div>
+        <div class="wb-kpi-val lp-mint" id="kpi-bytes">未知</div>
+        <div class="wb-kpi-sub">严守 10KB = 10,240 Bytes 硬红线</div>
+      </div>
+      <div class="wb-kpi-card">
+        <div class="wb-kpi-label">语音首包延迟 (TTFA)</div>
+        <div class="wb-kpi-val lp-cyan" id="kpi-ttfa">未知</div>
+        <div class="wb-kpi-sub">流式 TTS 口语规范化播报</div>
+      </div>
+      <div class="wb-kpi-card">
+        <div class="wb-kpi-label">RQ6 免手操完成率 (D-Voice)</div>
+        <div class="wb-kpi-val lp-violet" id="kpi-handsfree">未知</div>
+        <div class="wb-kpi-sub">语音提问 + 主动澄清 + Barge-in</div>
+      </div>
+    </div>
+
+    <!-- 五项报告指标，示例需手动开启 -->
+    <div id="benchmark-charts-root" class="lp-charts" aria-live="polite"></div>
+  </main>
+
+  <!-- ================= 底部常驻：Signal Lab 语音 × 空间多模态交互舱 ================= -->
+  <footer class="wb-dock-wrap" aria-label="语音与多模态交互控制台">
+    <div class="wb-dock-inner">
+      <div class="lp-voice wb-voice-bar" id="wb-voice-bar" data-state="idle">
+        <button id="btn-mic" class="wb-mic-btn" type="button" aria-label="按住或点击语音提问" title="语音提问（快捷键：按住 Space 说话，Esc 随时打断）">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3" />
+            <path d="M5 10a7 7 0 0 0 14 0M12 17v4m-4 0h8" />
+          </svg>
+        </button>
+
+        <!-- 五号位 VoiceWave 实时声波挂载槽 -->
+        <div id="dock-wave-host" class="wb-wave-slot" aria-hidden="true"></div>
+
+        <span id="voice-state-text" class="wb-voice-pill lp-badge">IDLE · 就绪</span>
+
+        <select id="voice-mode-select" class="lp-select" style="height:34px;font-size:12px" aria-label="采音模式">
+          <option value="vad" selected>点击免手 VAD</option>
+          <option value="ptt">按住说话 PTT</option>
+        </select>
+
+        <label class="lp-switch lp-switch--mint" title="开启后喊「像素」或「Pixel」即可免手唤醒（含硬件回声消除与 Ding! 提示音）">
+          <input id="wake-word-toggle" type="checkbox" />
+          <span class="lp-switch__track"></span>
+          <span style="font-size:12px;white-space:nowrap">唤醒 · 像素</span>
+        </label>
+
+        <label class="lp-switch" title="嘈杂现场可关闭自动发送：ASR 识别完先停在输入框供你手动微调后再点发送">
+          <input id="asr-autosend-toggle" type="checkbox" checked />
+          <span class="lp-switch__track"></span>
+          <span style="font-size:12px;white-space:nowrap">识别直发</span>
+        </label>
+
+        <div class="wb-query-box">
+          <span id="pointer-hint-pill" class="lp-badge lp-badge--violet" hidden title="跨模态空间指代坐标（点击×清除）" style="cursor:pointer"></span>
+          <input id="query-input" class="wb-query-input" type="text" placeholder="点击麦克风开口提问，或直接输入问题回车（说话时点右侧画布可附加空间指代）…" aria-label="语音转写实时字幕与问题输入框" />
+          <button id="btn-confirm-reveal" type="button" class="lp-btn lp-btn--mint lp-btn--sm" hidden>结束追问并揭晓</button>
+          <button id="btn-send-text" class="lp-btn lp-btn--primary lp-btn--sm" type="button">发送提问</button>
+        </div>
+
+        <select id="tts-mode-select" class="lp-select" style="height:34px;font-size:12px" aria-label="语音播报档位">
+          <option value="full" selected>🔊 全程语音</option>
+          <option value="final_only">🔈 仅播结论</option>
+          <option value="mute">🔇 静默模式</option>
+        </select>
+
+        <button id="btn-replay-tts" class="lp-btn lp-btn--sm" type="button" disabled title="重新播报上一条最终语音结论">重播</button>
+        <button id="btn-barge" class="lp-btn lp-btn--danger lp-btn--sm" type="button" title="随时切断当前 TTS 语音播报（快捷键 Esc）">打断 Barge-in</button>
+
+        <div class="wb-subtitle-line">
+          <span id="live-subtitle" class="wb-subtitle-text">就绪 · 支持语音提问、主动语音澄清、空间点击指代（pointer_hint）与 Barge-in 随时打断</span>
+          <span class="lp-mono" style="flex:none">快捷键：Space 语音 · Enter 发送 · Esc 打断</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 实时摄像头抓拍模态框 -->
+  <div id="camera-modal" class="wb-modal" role="dialog" aria-modal="true" aria-label="现场摄像头取景">
+    <div class="wb-modal-card">
+      <div class="lp-row lp-row--between">
+        <b style="font-size:14px">现场摄像头取景（模拟远端 Sender 高清采集）</b>
+        <span class="lp-badge lp-badge--amber">原图物理隔离于发送端</span>
+      </div>
+      <video id="camera-video" autoplay playsinline muted></video>
+      <div class="lp-row lp-row--between">
+        <span class="lp-dim" style="font-size:12px">抓拍后自动按预算生成 ~1.2KB 低清缩略图与传统压缩基线</span>
+        <div class="lp-row">
+          <button id="btn-camera-capture" class="lp-btn lp-btn--primary lp-btn--sm" type="button">抓拍载入舞台</button>
+          <button id="btn-camera-close" class="lp-btn lp-btn--sm" type="button">关闭</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="wb-toast" role="status" aria-live="polite"></div>
+
+  <!-- 聚光灯追光新手引导层（呼应 LastPixel 主题：只照亮最关键的 1%） -->
+  <div id="wb-tour-layer" class="wb-tour-layer" role="dialog" aria-modal="true" aria-label="LastPixel 聚光灯使用引导" hidden>
+    <div class="wb-tour-clickmask" id="wb-tour-mask"></div>
+    <div class="wb-spotlight-ring" id="wb-spotlight-ring" aria-hidden="true"></div>
+    <div class="wb-tour-card" id="wb-tour-card">
+      <div class="wb-tour-kicker">
+        <span id="wb-tour-step-tag">STEP 01 / 04</span>
+        <button id="btn-tour-skip" class="lp-btn lp-btn--ghost lp-btn--sm" type="button" style="height:24px;padding:0 8px;font-size:11.5px">跳过 Esc</button>
+      </div>
+      <h3 class="wb-tour-title" id="wb-tour-title">选一张远端现场照片</h3>
+      <p class="wb-tour-desc" id="wb-tour-desc"></p>
+      <div class="wb-tour-foot">
+        <div class="wb-tour-dots" id="wb-tour-dots"></div>
+        <div class="lp-row" style="gap:8px">
+          <button id="btn-tour-prev" class="lp-btn lp-btn--sm" type="button">上一步</button>
+          <button id="btn-tour-next" class="lp-btn lp-btn--primary lp-btn--sm" type="button">下一步 →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 脚本加载顺序：五号位视觉组件 → 一号位语音/回放/主控逻辑 -->
+  <script src="./pixel-canvas.js"></script>
+  <script src="./voice-wave.js"></script>
+  <script src="./charts.js"></script>
+  <script src="./voice-controller.js"></script>
+  <script src="./replay-card.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
