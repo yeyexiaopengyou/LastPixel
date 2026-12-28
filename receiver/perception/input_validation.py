@@ -17,7 +17,7 @@ class VisualInputError(ValueError):
     """Raised when a visual payload is malformed or exceeds its byte declaration."""
 
 
-def _decode_image(container: Mapping[str, object], *, max_bytes: int, allow_zero_declared: bool = False) -> tuple[bytes, str | None]:
+def _decode_image(container: Mapping[str, object], *, max_bytes: int) -> tuple[bytes, str | None]:
     fmt = str(container.get("format", "")).lower()
     if fmt not in _ALLOWED_FORMATS:
         raise VisualInputError("unsupported image format")
@@ -33,13 +33,8 @@ def _decode_image(container: Mapping[str, object], *, max_bytes: int, allow_zero
     if not raw or len(raw) > max_bytes:
         raise VisualInputError("decoded image is empty or exceeds limit")
     declared = container.get("encoded_bytes")
-    if declared is not None:
-        if isinstance(declared, bool) or not isinstance(declared, int):
-            raise VisualInputError("encoded_bytes must be an integer")
-        if declared != len(raw):
-            # Gateway zero-byte cache hits reuse data_base64 but charge 0 bytes.
-            if not (allow_zero_declared and declared == 0):
-                raise VisualInputError("encoded_bytes does not match decoded image length")
+    if declared is not None and (isinstance(declared, bool) or not isinstance(declared, int) or declared != len(raw)):
+        raise VisualInputError("encoded_bytes does not match decoded image length")
     return raw, _ALLOWED_FORMATS[fmt]
 
 
@@ -62,7 +57,7 @@ def validate_region_packet(packet: Mapping[str, object], *, max_bytes: int = 8_0
         raise VisualInputError("max_bytes must be a positive integer")
     if packet.get("type") != "RegionPacket":
         raise VisualInputError("expected RegionPacket")
-    extra = set(packet) - {"type", "session_id", "round_index", "accepted", "reject_reason", "cache_hit", "bbox_norm", "crop", "used_bytes", "remaining_bytes", "suggested_topup_bytes"}
+    extra = set(packet) - {"type", "session_id", "round_index", "accepted", "reject_reason", "cache_hit", "bbox_norm", "crop", "used_bytes", "remaining_bytes"}
     if extra:
         raise VisualInputError("RegionPacket contains unsupported fields")
     if packet.get("accepted") is not True:
@@ -73,5 +68,5 @@ def validate_region_packet(packet: Mapping[str, object], *, max_bytes: int = 8_0
         raise VisualInputError("accepted RegionPacket must contain crop")
     if set(crop) - {"format", "visual_mode", "data_base64", "encoded_bytes", "meta_bytes"}:
         raise VisualInputError("RegionPacket.crop contains unsupported fields")
-    raw, mime = _decode_image(crop, max_bytes=max_bytes, allow_zero_declared=packet.get("cache_hit") is True)
+    raw, mime = _decode_image(crop, max_bytes=max_bytes)
     return VisualInput(image_bytes=raw, source="region_crop", frame_bbox_norm=frame, mime_type=mime)

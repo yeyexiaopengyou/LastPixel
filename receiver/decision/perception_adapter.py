@@ -40,7 +40,7 @@ class PerceptionAdapter:
         question = plan.target_text
         if plan.attribute:
             question += f" 的{plan.attribute}"
-        return PerceptionRequest(question=question, visual=visual, target_hint=plan.target_text, requested_attribute=plan.attribute)
+        return PerceptionRequest(question=plan.question or question, visual=visual, target_hint=plan.target_text, requested_attribute=plan.attribute)
 
     def perceive(self, session_init: Mapping[str, Any], plan: DecisionPlan, region_packet: Optional[Mapping[str, Any]] = None):
         return self.perception.perceive(self.request(session_init, plan, region_packet))

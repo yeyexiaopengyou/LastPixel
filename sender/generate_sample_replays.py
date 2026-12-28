@@ -305,6 +305,8 @@ async def generate_all(output_path: Path = OUTPUT_PATH) -> dict[str, Any]:
         await _run_nameplate(manager),
         await _run_control_panel(manager),
     ]
+    for item in replays:
+        item["final_reveal"]["simulated"] = True
     bundle = {
         "schema_version": "0.2.0",
         "generated_at": utc_now_iso(),

@@ -127,7 +127,7 @@ class DecisionEngine:
                 plan = DecisionPlan(
                     intent, target, attribute, spatial, None, pointer, bbox,
                     candidate["max_bytes"], candidate["quality_hint"], candidate["visual_mode"],
-                    candidate["reason"], cand_round, "copilot", False, candidate["progress_tts_short"],
+                    candidate["reason"], cand_round, "copilot", False, candidate["progress_tts_short"], question=text,
                 )
                 return DecisionOutcome(
                     DecisionStatus.COPILOT_CONFIRMATION_REQUIRED, intent, candidate,
@@ -146,7 +146,7 @@ class DecisionEngine:
                 intent, target, attribute, spatial, None, pointer, bbox,
                 assessment.requested_bytes, candidate["quality_hint"], candidate["visual_mode"],
                 (candidate["reason"] + "（用户已确认）")[:160], cand_round, "copilot", True,
-                candidate["progress_tts_short"] or "正在识别局部读数",
+                candidate["progress_tts_short"] or "正在识别局部读数", question=text,
             )
         else:
             resolution = None
@@ -186,7 +186,7 @@ class DecisionEngine:
             quality = self.budget_policy.quality_for(assessment.requested_bytes, refinement=refinement)
             reason = (reason + ("；历史记忆提示区域可复用" if remembered else ""))[:160]
             short = "正在复核局部区域" if refinement else "正在定位目标区域"
-            plan = DecisionPlan(intent, target, attribute, spatial, None, pointer, bbox, assessment.requested_bytes, quality, visual_mode, reason, round_index, requester, confirmed, short)
+            plan = DecisionPlan(intent, target, attribute, spatial, None, pointer, bbox, assessment.requested_bytes, quality, visual_mode, reason, round_index, requester, confirmed, short, question=text)
             if mode == "copilot" and not confirmed:
                 try:
                     proposed = self.request_builder.build(session["session_id"], plan)

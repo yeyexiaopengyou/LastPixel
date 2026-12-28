@@ -122,6 +122,21 @@ for (const [name, fn, raw, ctx] of CASES) {
   });
 }
 
+const { requestedBudgetBytes } = require('../frontend/app.js');
+test('探索和归档期间拒绝修改会话预算', () => {
+  for (const lock of ['busy', 'archived']) {
+    const session = Object.freeze({ [lock]: true, currentScene: {}, budgetBytes: 10240, usedBytes: 3831 });
+    assert.equal(requestedBudgetBytes(session, '1'), null);
+    assert.equal(requestedBudgetBytes(session, '11'), null);
+  }
+});
+test('空闲场景允许五档切换，普通上传上限为 10 KB', () => {
+  for (const kb of [1, 5, 10, 20, 50]) {
+    assert.equal(requestedBudgetBytes({ currentScene: {} }, kb), kb * 1024);
+    assert.equal(requestedBudgetBytes({ currentScene: { unverified: true } }, kb), Math.min(kb, 10) * 1024);
+  }
+});
+
 test('contracts.check 按类型分发（大小写不敏感）', () => {
   assert.equal(C.check('SessionInit', SESSION_INIT).ok, true);
   assert.equal(C.check('sessionInit', SESSION_INIT).ok, true);
@@ -308,8 +323,21 @@ test('RegionPacket · 缓存命中按 0 字节复用', () => {
     crop: { ...REGION_PACKET.crop, encoded_bytes: 0 },
     used_bytes: 1228, remaining_bytes: 9012
   }, { budgetBytes: 10240 });
-  // encoded_bytes=0 与 cache_hit 一致，但 encoded_bytes 本身要求正整数 → 仍报错，提示用 0 字节复用字段语义
+  assert.equal(ok.ok, false); // 重放包不能夹带图片和元数据费用
+  const hit = {...REGION_PACKET, cache_hit:true, patch_id:"1",
+    crop:{...REGION_PACKET.crop, data_base64:"", encoded_bytes:0, meta_bytes:0}};
+  assert.equal(C.validate.regionPacket(hit, {budgetBytes:10240}).ok, true);
+  assert.equal(C.validate.regionPacket({...hit, patch_id:null}).ok, false);
   assert.equal(hasField(ok, 'error', '缓存复用 0 字节'), false);
+});
+
+test('未观测的语音和回答置信度保留 null，实测 0 保留数值', () => {
+  for (const value of [null, 0]) {
+    const transcript = {...VOICE_TRANSCRIPT, input_source:'text', asr_latency_ms:value, confidence:value};
+    assert.equal(C.validate.voiceTranscript(transcript).ok, true);
+    assert.equal(C.voiceTranscript(transcript).asrLatencyMs, value);
+    assert.equal(C.finalReveal({...FINAL_REVEAL, confidence:value}).confidence, value);
+  }
 });
 
 test('RegionPacket · accepted=false 必须给 reject_reason 且不带 crop', () => {

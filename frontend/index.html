@@ -685,6 +685,7 @@
 
     /* 2. 分段控制器（Segmented Control）丝滑弹簧滑动底块 */
     .lp-segment.has-glider {
+      overflow: clip;
       position: relative;
       isolation: isolate;
     }
@@ -703,6 +704,7 @@
     .lp-segment__item:active {
       transform: scale(0.96) !important;
     }
+    button[hidden], #pointer-hint-pill[hidden] { display: none !important; }
     .wb-seg-glider {
       position: absolute;
       top: 3px;
@@ -897,6 +899,20 @@
       .wb-subtitle-line { display: none; }
     }
   </style>
+<style>
+body {padding-bottom:180px}
+@media(max-width:760px) {
+ html,body,header,main,footer,body > *, .lp-shell,.lp-container {min-width:0!important;width:100%!important;max-width:100vw!important;box-sizing:border-box}
+ body {padding-bottom:0}
+ header, header > div,.wb-topbar-meta,.wb-dock-inner,.wb-dock-inner > div,.lp-row {flex-wrap:wrap!important;height:auto!important;min-width:0!important}
+ header, .wb-dock-wrap {position:static!important}
+ .wb-nav-tabs {display:flex!important;flex-wrap:wrap;width:100%;justify-content:center}
+ .wb-nav-tabs button {white-space:normal;font-size:11px;padding:6px;flex:1}
+ main *,footer *,header * {min-width:0!important;max-width:100%;box-sizing:border-box;overflow-wrap:anywhere}
+ main,main > section,footer {overflow-x:auto}
+ .wb-bench-kpis,.wb-dock-inner,main [class*="grid"],main [class*="layout"] {grid-template-columns:minmax(0,1fr)!important}
+}
+</style>
 </head>
 <body>
   <!-- ================= 顶部全局导航（复用五号位 Signal Lab .lp-topbar） ================= -->
@@ -925,6 +941,7 @@
         <span class="lp-badge lp-badge--mint" id="contract-audit-badge" title="实时监听五号位 LastPixel.contracts.validate 逐字段契约审计">
           <i class="lp-dot"></i>契约 V0.1 · 0 ERR
         </span>
+        <button id="btn-gateway-demo" type="button" class="lp-btn lp-btn--primary lp-btn--sm" hidden>10KB 联调 · 模拟识别</button>
         <span class="lp-badge" id="ws-status-badge" title="后端 WebSocket 网关连接状态（离线时自动启用真实图像字节级编码仿真）">
           <i class="lp-dot" id="ws-dot"></i><span id="ws-text">离线真图仿真</span>
         </span>
@@ -1052,7 +1069,7 @@
             <div class="lp-row lp-row--wrap">
               <label class="wb-manual-field">
                 字节上限
-                <input id="manual-maxbytes" class="lp-range" type="range" min="200" max="4096" step="64" value="1800" />
+                <input id="manual-maxbytes" class="lp-range" type="range" min="256" max="4096" step="64" value="1800" />
                 <output id="manual-maxbytes-label" class="lp-mono lp-cyan">1,800 B</output>
               </label>
               <label class="wb-manual-field">
@@ -1062,10 +1079,10 @@
               </label>
               <select id="manual-visual-mode" class="lp-select" style="height:30px;font-size:12px" title="视觉表征模态">
                 <option value="color">color · 彩色切片</option>
-                <option value="gray_high_contrast">gray · 高对比灰度</option>
-                <option value="edge_sketch">edge · 极简轮廓</option>
+                <option value="grayscale">gray · 高对比灰度</option>
+                <option value="binary">binary · 二值图</option>
               </select>
-              <button id="btn-manual-send" class="lp-btn lp-btn--primary lp-btn--sm" type="button">发送选区请求</button>
+              <button id="btn-manual-send" disabled class="lp-btn lp-btn--primary lp-btn--sm" type="button">发送选区请求</button>
               <button id="btn-manual-final" class="lp-btn lp-btn--mint lp-btn--sm" type="button">提交结论并揭晓</button>
             </div>
           </div>
@@ -1085,6 +1102,7 @@
             <div class="wb-followups">
               <span class="lp-dim" style="font-size:11.5px">连续语音追问：</span>
               <button class="lp-chip" type="button" data-followup="memory">💬 单位/工作模式（0B 记忆复用）</button>
+              <button class="lp-chip" type="button" data-followup="repeat" hidden>💬 复述上一答案（0 B）</button>
               <button class="lp-chip" type="button" data-followup="adjacent">📍 相邻铭牌/编号（增量探索）</button>
               <button class="lp-chip" type="button" id="btn-stage-truth" hidden>🔍 舞台淡入原图</button>
             </div>
@@ -1136,7 +1154,7 @@
       <section class="lp-panel">
         <div class="lp-panel__head">
           <div>
-            <div class="lp-panel__title">工业仪表高清测试素材库（10 张 1280×1280 真实场景）</div>
+            <div class="lp-panel__title">仪表演示素材库 <span id="gallery-count"></span></div>
             <p class="lp-dim" style="font-size:12px;margin-top:3px">点击任意一张素材即可载入 Live Demo 舞台，自由切换 Autonomous / Copilot / Manual 及语音提问测试</p>
           </div>
           <span class="lp-badge lp-badge--amber">点击即载入舞台</span>
@@ -1166,11 +1184,11 @@
       <div>
         <div class="lp-kicker">BENCHMARK · RQ1–RQ5 &amp; RQ6 VOICE MULTIMODAL</div>
         <h2 class="lp-h2">四组视觉对照实验与端到端语音协同评测</h2>
-        <p class="lp-lead">严格解耦视觉决策评测（RQ1–RQ5 统一标准文本）与端到端语音协同评测（RQ6：Group D-Text vs D-Voice）。支持直接导入二号位产出的真实评测 JSON。</p>
+        <p class="lp-lead">导入离线汇总 JSON，查看任务准确率、视觉扣账、语音首包耗时、免手操完成率和端到端耗时。缺失指标显示为“未知”。</p>
       </div>
       <div class="lp-row lp-row--wrap">
         <button id="btn-import-bench" class="lp-btn lp-btn--sm" type="button">导入 benchmark JSON</button>
-        <button id="btn-reset-bench" class="lp-btn lp-btn--ghost lp-btn--sm" type="button">恢复参考基线</button>
+        <button id="btn-reset-bench" class="lp-btn lp-btn--ghost lp-btn--sm" type="button">查看模拟示例</button>
         <input id="bench-file-input" type="file" accept=".json,application/json" hidden />
       </div>
     </div>
@@ -1178,28 +1196,28 @@
     <div class="wb-bench-kpis">
       <div class="wb-kpi-card">
         <div class="wb-kpi-label">10KB 任务准确率 (Group C/D)</div>
-        <div class="wb-kpi-val lp-amber" id="kpi-acc">84% / 91%</div>
-        <div class="wb-kpi-sub">对比 Group A 传统整图压缩 (31%)</div>
+        <div class="wb-kpi-val lp-amber" id="kpi-acc">未知</div>
+        <div class="wb-kpi-sub">等待导入</div>
       </div>
       <div class="wb-kpi-card">
         <div class="wb-kpi-label">本局实际视觉流量</div>
-        <div class="wb-kpi-val lp-mint" id="kpi-bytes">6,540 B</div>
+        <div class="wb-kpi-val lp-mint" id="kpi-bytes">未知</div>
         <div class="wb-kpi-sub">严守 10KB = 10,240 Bytes 硬红线</div>
       </div>
       <div class="wb-kpi-card">
         <div class="wb-kpi-label">语音首包延迟 (TTFA)</div>
-        <div class="wb-kpi-val lp-cyan" id="kpi-ttfa">420 ms</div>
+        <div class="wb-kpi-val lp-cyan" id="kpi-ttfa">未知</div>
         <div class="wb-kpi-sub">流式 TTS 口语规范化播报</div>
       </div>
       <div class="wb-kpi-card">
         <div class="wb-kpi-label">RQ6 免手操完成率 (D-Voice)</div>
-        <div class="wb-kpi-val lp-violet" id="kpi-handsfree">94.0%</div>
+        <div class="wb-kpi-val lp-violet" id="kpi-handsfree">未知</div>
         <div class="wb-kpi-sub">语音提问 + 主动澄清 + Barge-in</div>
       </div>
     </div>
 
-    <!-- 五号位 5 张交互式实验评测曲线容器 -->
-    <div id="benchmark-charts-root" class="lp-charts"></div>
+    <!-- 五项报告指标，示例需手动开启 -->
+    <div id="benchmark-charts-root" class="lp-charts" aria-live="polite"></div>
   </main>
 
   <!-- ================= 底部常驻：Signal Lab 语音 × 空间多模态交互舱 ================= -->
@@ -1238,6 +1256,7 @@
         <div class="wb-query-box">
           <span id="pointer-hint-pill" class="lp-badge lp-badge--violet" hidden title="跨模态空间指代坐标（点击×清除）" style="cursor:pointer"></span>
           <input id="query-input" class="wb-query-input" type="text" placeholder="点击麦克风开口提问，或直接输入问题回车（说话时点右侧画布可附加空间指代）…" aria-label="语音转写实时字幕与问题输入框" />
+          <button id="btn-confirm-reveal" type="button" class="lp-btn lp-btn--mint lp-btn--sm" hidden>结束追问并揭晓</button>
           <button id="btn-send-text" class="lp-btn lp-btn--primary lp-btn--sm" type="button">发送提问</button>
         </div>
 

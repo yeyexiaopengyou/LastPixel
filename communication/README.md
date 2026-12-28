@@ -13,7 +13,7 @@
   - 最终揭晓：把响应中的 `reveal_request` POST 到 `/api/sessions/{session_id}/reveal`，网关会补 TTS 与 Ground Truth，返回公共 `FinalReveal`。
 - WebSocket：发送 `{"type": "AgentExplore", "text": "..."}`；服务端在后台任务中运行探索，实时推送 `ProgressHint`，最后推送 `AgentResult`。运行期间发送 `{"type": "BargeIn"}` 会取消当前探索（返回 `status="aborted"` 的 `AgentResult`），`BargeInAck.agent_interrupted` 表示是否命中运行中的探索。
 - **Copilot**：`copilot_confirmed=false` 时返回 `status="copilot_confirmation_required"` 与 `proposed_request`（`copilot_confirmed=false` 的候选 RegionRequest），前端据此画推荐框；确认后以 `{"text": "确认", "copilot_confirmed": true}` 或仅 `{"copilot_confirmed": true}` 再调用，网关复用缓存的候选与原问题，不再重新定位，确认后的请求才进入网关账本。
-- **预算耗尽续跑**：`additional_budget_bytes>0` 时调用 `/budget/topup`，再用同一问题、`reset_memory=false` 调 `agent/explore`；同会话记忆保留，按新账本继续。
+- **预算耗尽续跑**：仅限创建时声明 `experiment=true` 的实验会话，须传 `confirmed_by`（click 或 voice）。`additional_budget_bytes>0` 时调用 `/budget/topup`，再用同一问题、`reset_memory=false` 调 `agent/explore`；同会话记忆保留，按新账本继续。
 - **澄清后续问**：把 `clarification_candidates` 中选中的 label（如 `"电压表A"`）作为下一次 `agent/explore` 的 `text`；四号位按标签消解到该对象并只请求它的区域。
 - **答案与定位**：`answer_text` 可为“数字 + 模式”（如 `12.36V，DC 模式`）；首轮定位器在内存副本上叠加 3×3 编号网格，读者调用仍用原始 crop。
 - `GET /api/health` 的 `agent` 字段展示 VLM/OCR provider/model 与 `configured`（本地 Ollama 无需 Key；远程 Key 只显示 `api_key_configured`，不泄露原文）。

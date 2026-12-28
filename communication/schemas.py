@@ -61,10 +61,11 @@ class VoiceTranscript(BaseModel):
     is_final: bool = True
     text: str
     raw_asr_text: str
-    confidence: float = Field(default=1.0, ge=0.0, le=1.0)
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     hotword_corrected: bool = False
     audio_duration_ms: int = 0
-    asr_latency_ms: int = 0
+    input_source: Literal["text", "manual", "browser_asr", "audio_asr"] = "text"
+    asr_latency_ms: int | None = None
     user_edited: bool = False
     pointer_hint: list[float] | None = None
     intent_type: IntentType = "visual_qa"
@@ -93,7 +94,7 @@ class RegionRequest(BaseModel):
     visual_mode: VisualMode = "color"
     format: ImageFormat = "webp"
     reason: str = ""
-    copilot_confirmed: bool = True
+    copilot_confirmed: bool = Field(default=False, strict=True)
     progress_tts_short: str = ""
 
     @field_validator("bbox_norm")
@@ -102,7 +103,7 @@ class RegionRequest(BaseModel):
         x1, y1, x2, y2 = (float(c) for c in v)
         if not (0.0 <= x1 < x2 <= 1.0 and 0.0 <= y1 < y2 <= 1.0):
             raise ValueError("bbox_norm must satisfy 0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1")
-        return [round(x1, 4), round(y1, 4), round(x2, 4), round(y2, 4)]
+        return [x1, y1, x2, y2]
 
 
 # ---------------------------------------------------------------------------
@@ -127,6 +128,9 @@ class RegionPacket(BaseModel):
     crop: RegionCropObject | None = None
     used_bytes: int
     remaining_bytes: int
+    cache_round: int | None = None
+    patch_id: str | None = None
+    quality_hint: int | None = None
     suggested_topup_bytes: int = 0
 
 
@@ -136,7 +140,7 @@ class RegionPacket(BaseModel):
 class SpeechOutputObject(BaseModel):
     spoken_script: str
     audio_base64: str | None = None
-    ttfa_ms: int = 0
+    ttfa_ms: int | None = None
 
 
 class SummaryMetricsObject(BaseModel):
@@ -152,7 +156,7 @@ class FinalReveal(BaseModel):
     status: RevealStatus = "answered"
     answer_text: str
     evidence_bbox_norm: list[float] | None = None
-    confidence: float = Field(default=0.0, ge=0.0, le=1.0)
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     abstained: bool = False
     speech_output: SpeechOutputObject
     summary_metrics: SummaryMetricsObject
@@ -174,6 +178,7 @@ class CreateSessionRequest(BaseModel):
     control_mode: ControlMode = "autonomous"
     voice_mode: VoiceMode = "full"
     budget_bytes: int = Field(default=10240, ge=1024, le=102400)
+    experiment: bool = Field(default=False, strict=True)
     smart_sender_enabled: bool = False
     thumbnail_format: ImageFormat = "webp"
     thumbnail_target_bytes: int = Field(default=1216, ge=400, le=4096)
@@ -181,11 +186,12 @@ class CreateSessionRequest(BaseModel):
 
 class BudgetTopupRequest(BaseModel):
     additional_bytes: int = Field(ge=256, le=51200)
-    confirmed_by: Literal["voice", "click", "system"] = "voice"
+    confirmed_by: Literal["voice", "click"]
     reason: str = "用户确认追加视觉探索预算"
 
 
 class TranscribeRequest(BaseModel):
+    input_source: Literal["text", "manual", "browser_asr"] = "text"
     audio_base64: str | None = None
     mime_type: str = "audio/webm"
     audio_duration_ms: int = 0
@@ -205,7 +211,7 @@ class RevealRequest(BaseModel):
     spoken_script: str | None = None
     status: RevealStatus = "answered"
     evidence_bbox_norm: list[float] | None = None
-    confidence: float = Field(default=0.9, ge=0.0, le=1.0)
+    confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     abstained: bool = False
     abstention_reason: str | None = None
 

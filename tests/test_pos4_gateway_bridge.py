@@ -164,6 +164,7 @@ class AgentBridgeTests(unittest.TestCase):
             "voice_mode": "mute", "budget_bytes": 10240,
         }).json()
         self.session_id = session["session_id"]
+        self.initial_used = session["used_bytes"]
 
     def test_agent_endpoint_returns_agent_result_and_reveal_request(self):
         fake = FakeExplorer()
@@ -183,9 +184,9 @@ class AgentBridgeTests(unittest.TestCase):
         self.assertGreaterEqual(body["latency_ms"], 0)
         call = fake.calls[0]
         # Current ledger and gateway-only extension fields are passed through safely.
-        self.assertEqual(call["session_init"]["used_bytes"], 1248)
-        self.assertIn("hotspots", call["session_init"])
-        self.assertIn("traditional_baseline_10kb", call["session_init"])
+        self.assertEqual(call["session_init"]["used_bytes"], self.initial_used)
+        self.assertNotIn("hotspots", call["session_init"])
+        self.assertNotIn("traditional_baseline_10kb", call["session_init"])
         self.assertEqual(call["transcript"]["text"], "右上角第三个仪表的电压是多少？")
 
     def test_agent_endpoint_validates_input_and_session(self):
@@ -228,12 +229,16 @@ class AgentBridgeTests(unittest.TestCase):
         second = requester(request)
         self.assertTrue(first["accepted"])
         self.assertFalse(first["cache_hit"])
-        self.assertIn("suggested_topup_bytes", first)
+        self.assertNotIn("suggested_topup_bytes", first)
         decision_packet(first, self.session_id)
         perception_packet(first)
-        # Cache hits reuse data_base64 with encoded_bytes=0 (zero bytes charged).
+        # The wire crop is empty. Only the receiver rehydrates it.
         self.assertTrue(second["cache_hit"])
-        self.assertEqual(second["crop"]["encoded_bytes"], 0)
+        self.assertEqual(second["crop"], first["crop"])
+        self.assertEqual(second["used_bytes"], first["used_bytes"])
+        wire = manager.get_session(self.session_id).steps[-1]
+        self.assertEqual(wire.crop.encoded_bytes, 0)
+        self.assertEqual(wire.crop.data_base64, "")
         decision_packet(second, self.session_id)
         perception_packet(second)
 
@@ -333,7 +338,7 @@ class AgentBridgeTests(unittest.TestCase):
         self.app.state.agent_bridge._explorer = explorer
         session = self.client.post("/api/sessions", json={
             "scene_id": "electronics_lab_01", "control_mode": "autonomous",
-            "voice_mode": "mute", "budget_bytes": 1024,
+            "voice_mode": "mute", "budget_bytes": 1024, "experiment": True,
         }).json()
         session_id = session["session_id"]
         first = self.client.post(f"/api/sessions/{session_id}/agent/explore",
@@ -345,7 +350,7 @@ class AgentBridgeTests(unittest.TestCase):
         self.assertGreater(first_body["additional_budget_bytes"], 0)
 
         topup = self.client.post(f"/api/sessions/{session_id}/budget/topup",
-                                 json={"additional_bytes": 4096})
+                                 json={"additional_bytes": 4096, "confirmed_by":"click"})
         self.assertEqual(topup.status_code, 200, topup.text)
 
         second = self.client.post(f"/api/sessions/{session_id}/agent/explore",
@@ -367,7 +372,8 @@ class AgentBridgeTests(unittest.TestCase):
             "voice_mode": "mute", "budget_bytes": 10240,
         }).json()
         session_id = session["session_id"]
-        memory.start_session(session)
+        from communication.receiver_bridge import decision_input
+        memory.start_session(decision_input(self.app.state.manager.get_session(session_id).init_payload))
         memory.remember_object(session_id, object_id="a", label="电压表A",
                                bbox_norm=(0.1, 0.1, 0.4, 0.4), confidence=0.95)
         memory.remember_object(session_id, object_id="b", label="电压表B",
@@ -388,6 +394,17 @@ class AgentBridgeTests(unittest.TestCase):
         self.assertEqual(second_body["status"], "final_reveal_ready")
         self.assertEqual(second_body["final_reveal"]["status"], "answered")
         self.assertEqual(second_body["answer_text"], "12.36V")
+
+    def test_confirm_requires_pending_and_frozen_session_rejects_agent(self):
+        url = f"/api/sessions/{self.session_id}"
+        fake = FakeExplorer()
+        self.app.state.agent_bridge._explorer = fake
+        self.assertEqual(self.client.post(url+"/agent/explore",
+            json={"text": "确认", "copilot_confirmed": True}).status_code, 400)
+        self.assertEqual(self.client.post(url+"/reveal", json={
+            "status":"abstained", "abstained":True, "abstention_reason":"无证据"}).status_code, 200)
+        self.assertEqual(self.client.post(url+"/agent/explore", json={"text":"电压？"}).status_code, 400)
+        self.assertFalse(fake.calls)
 
     def test_health_reports_agent_configuration_without_keys(self):
         body = self.client.get("/api/health").json()

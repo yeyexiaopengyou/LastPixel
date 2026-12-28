@@ -285,6 +285,23 @@ class AudioIntakeTests(unittest.TestCase):
         self.assertGreater(r_clip.clipping_ratio or 0.0, cfg.max_clipping_ratio)
         self.assertTrue(any("削波" in w for w in r_clip.warnings))
 
+    def test_container_integrity(self):
+        path = self.audio_root / "dev/human_recorded/AUD-DEV-001.wav"
+        write_standard_wav(path, make_pcm_samples())
+        raw = path.read_bytes()
+        index, _ = ai.load_questions_index(self.questions_path)
+        for extra in (raw[12:36], raw[36:]):
+            body = raw[8:] + extra
+            path.write_bytes(b"RIFF" + struct.pack("<I",len(body)) + body)
+            result = ai.inspect_wav_file(path, self.audio_root, "dev", "human_recorded", index, ai.QCConfig())
+            self.assertFalse(result.passed_hard_checks)
+        for offset in (4, 28):
+            data = bytearray(raw)
+            data[offset] ^= 1
+            path.write_bytes(data)
+            result = ai.inspect_wav_file(path, self.audio_root, "dev", "human_recorded", index, ai.QCConfig())
+            self.assertFalse(result.passed_hard_checks)
+
     def test_04_duplicate_sha256_blocked(self) -> None:
         samples = make_pcm_samples(freq_hz=500.0)
         write_standard_wav(self.audio_root / "dev" / "human_recorded" / "AUD-DEV-001.wav", samples)
@@ -304,7 +321,7 @@ class AudioIntakeTests(unittest.TestCase):
         bad_names = [
             "AUD-DEV-001-12.36V.wav",
             "AUD-DEV-001-ON.wav",
-            "AUD-ON-001.wav",
+            "AUD-ON-001.wav", "AUD-LAB-001.wav", "AUD-DEV-0001.wav", "AUD-EVAL-01.wav",
             "左边绿灯亮.wav",
             "AUD-DEV-001.mp3",
         ]

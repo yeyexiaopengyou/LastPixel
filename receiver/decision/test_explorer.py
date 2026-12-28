@@ -394,7 +394,7 @@ class LocatorAndTranscriptTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             validate_voice_transcript(transcript(intent_type="bogus"))
 
-    def test_gateway_extensions_and_zero_byte_cache_hit_are_accepted(self):
+    def test_gateway_only_fields_and_false_zero_cost_payload_are_rejected(self):
         from receiver.decision.models import validate_region_packet as decision_packet
         from receiver.decision.models import validate_session_init
         from receiver.perception import validate_region_packet as perception_packet
@@ -402,15 +402,20 @@ class LocatorAndTranscriptTests(unittest.TestCase):
         payload = session_init()
         payload["hotspots"] = [{"hotspot_id": "h1", "bbox_norm": [0.1, 0.1, 0.2, 0.2],
                                 "score": 0.9, "estimated_bytes": 100, "hint": "hot"}]
-        self.assertEqual(validate_session_init(payload)["session_id"], "s")
+        with self.assertRaises(ValueError):
+            validate_session_init(payload)
 
         cached = {"type": "RegionPacket", "session_id": "s", "round_index": 1, "accepted": True,
                   "reject_reason": None, "cache_hit": True, "bbox_norm": [0.2, 0.2, 0.8, 0.8],
                   "crop": {"format": "webp", "visual_mode": "color", "data_base64": B64,
                            "encoded_bytes": 0, "meta_bytes": 0},
                   "used_bytes": 1228, "remaining_bytes": 9012, "suggested_topup_bytes": 512}
-        self.assertTrue(decision_packet(cached, "s")["cache_hit"])
-        self.assertEqual(perception_packet(cached).frame_bbox_norm, (0.2, 0.2, 0.8, 0.8))
+        for _ in range(2):
+            with self.assertRaises(ValueError):
+                decision_packet(cached, "s")
+            with self.assertRaises(ValueError):
+                perception_packet(cached)
+            cached.pop("suggested_topup_bytes", None)
 
 
 if __name__ == "__main__":

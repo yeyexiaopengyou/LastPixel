@@ -157,16 +157,7 @@ def encode_to_byte_budget(
 
         scale_attempts += 1
         if scale_attempts > 16 or (current.width <= 24 and current.height <= 24):
-            return EncodedImageResult(
-                data=low_data,
-                format=norm_fmt,
-                mime_type=mime_type,
-                visual_mode=visual_mode,
-                width=current.width,
-                height=current.height,
-                quality=min_quality,
-                pixel_bbox=pixel_bbox,
-            )
+            raise ValueError("Cannot encode image under requested byte cap")
         current = current.resize(
             (max(24, int(current.width * 0.78)), max(24, int(current.height * 0.78))),
             Image.Resampling.LANCZOS,

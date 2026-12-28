@@ -354,7 +354,8 @@
         confidence: pick(raw, ['confidence', 'score'], null),
         hotwordCorrected: !!pick(raw, ['hotword_corrected', 'hotwordCorrected', 'termCorrected'], false),
         audioDurationMs: asNumber(pick(raw, ['audio_duration_ms', 'audioDurationMs'], 0), 0),
-        asrLatencyMs: asNumber(pick(raw, ['asr_latency_ms', 'asrLatencyMs'], 0), 0),
+        inputSource: raw.input_source ?? null,
+        asrLatencyMs: pick(raw, ['asr_latency_ms', 'asrLatencyMs'], null),
         userEdited: !!pick(raw, ['user_edited', 'userEdited'], false),
         pointerHint: hint
       };
@@ -569,6 +570,7 @@
 
       f = readField(rep, raw, 'confidence', ['score'], null);
       if (!f.present) field(rep, 'confidence', 'warn', '缺少 confidence');
+      else if (f.value === null) field(rep, 'confidence', 'ok', '未提供');
       else if (f.canonical) field(rep, 'confidence', isNum(f.value) && f.value >= 0 && f.value <= 1 ? 'ok' : 'error', isNum(f.value) && f.value >= 0 && f.value <= 1 ? String(f.value) : 'confidence 应在 0~1 之间');
 
       f = readField(rep, raw, 'hotword_corrected', ['hotwordCorrected', 'termCorrected'], null);
@@ -581,6 +583,7 @@
 
       f = readField(rep, raw, 'asr_latency_ms', ['asrLatencyMs'], null);
       if (!f.present) field(rep, 'asr_latency_ms', 'warn', '缺少 asr_latency_ms');
+      else if (f.value === null) field(rep, 'asr_latency_ms', 'ok', '未知');
       else if (f.canonical) field(rep, 'asr_latency_ms', isNum(f.value) && f.value >= 0 ? 'ok' : 'error', isNum(f.value) && f.value >= 0 ? f.value + ' ms' : 'asr_latency_ms 应为非负数字');
 
       f = readField(rep, raw, 'user_edited', ['userEdited'], null);
@@ -704,7 +707,11 @@
         } else if (!isObj(crop)) {
           field(rep, 'crop', 'error', 'crop 应为对象 { format, visual_mode, data_base64, encoded_bytes, meta_bytes }');
         } else {
-          checkMedia(rep, 'crop', crop, { meta: true, missingMsg: '缺少 crop' });
+          if (cacheHit) {
+            if (!isStr(raw.patch_id) || !isStr(crop.format) || !isStr(crop.visual_mode) ||
+                crop.data_base64 !== '' || crop.encoded_bytes !== 0 || crop.meta_bytes !== 0)
+              field(rep, 'crop', 'error', '缓存包必须引用切片 ID，数据和费用必须为空或零');
+          } else checkMedia(rep, 'crop', crop, { meta: true, missingMsg: '缺少 crop' });
           var vm = pick(crop, ['visual_mode', 'visualMode'], null);
           if (!isStr(vm)) field(rep, 'crop.visual_mode', 'warn', '缺少 crop.visual_mode');
           else field(rep, 'crop.visual_mode', 'ok', vm);
@@ -772,7 +779,7 @@
         if (abstained) field(rep, 'confidence', 'ok', 'null（拒答态）');
         else field(rep, 'confidence', 'warn', '缺少 confidence');
       } else if (f.canonical) {
-        if (f.value === null) field(rep, 'confidence', abstained ? 'ok' : 'warn', 'null');
+        if (f.value === null) field(rep, 'confidence', 'ok', '未知');
         else if (!isNum(f.value) || f.value < 0 || f.value > 1) field(rep, 'confidence', 'error', 'confidence 应在 0~1 之间');
         else field(rep, 'confidence', 'ok', String(f.value));
       }
@@ -1003,6 +1010,7 @@
 
     this._rafId = 0;
     this._chain = Promise.resolve();
+    this._generation = 0;
     this._scanResolve = null;
     this._drag = null;
     this._recEl = null;
@@ -1379,6 +1387,8 @@
     st.groundTruth = null;
     st.revealed = false;
     st.reveal = null;
+    this._generation++;
+    if (this._scanResolve) this._scanResolve(null);
     this._scanResolve = null;
     this._drag = null;
     this._clearBoxes();
@@ -1390,6 +1400,7 @@
     var p = Promise.resolve();
     if (s.thumbnail) {
       p = loadImage(s.thumbnail).then(function (img) {
+        if (st.session !== s) return;
         st.thumbnail = img;
         if (!s._explicitAspect && img.naturalWidth) {
           st.aspect = img.naturalWidth / img.naturalHeight;
@@ -1439,7 +1450,10 @@
    */
   PixelCanvas.prototype.applyRegionPacket = function (raw, opts) {
     var self = this;
-    var run = function () { return self._applyRegionPacket(raw, opts || {}); };
+    const generation = this._generation;
+    var run = function () {
+      if (generation === self._generation) return self._applyRegionPacket(raw, opts || {});
+    };
     this._chain = this._chain.then(run, run);
     return this._chain;
   };
@@ -1450,6 +1464,7 @@
     return new Promise(function (resolve) {
       contracts.audit('RegionPacket', raw, { target: self.root, budgetBytes: st.budget.total, label: 'applyRegionPacket' });
       var p = contracts.regionPacket(raw);
+      if (p.cacheHit) p.image = mediaSrc(opts.cachedCrop);
       if (!p.bbox) {
         console.warn('[LastPixel] RegionPacket 缺少合法 bbox，已忽略：', raw);
         resolve(null);
@@ -1459,6 +1474,10 @@
       if (p.accepted === false) {
         console.warn('[LastPixel] RegionPacket 被网关拒绝：', p.rejectReason || p.reason || 'budget_exceeded');
         self.root.dispatchEvent(new CustomEvent('lp:reject', { detail: p, bubbles: true }));
+        resolve(null);
+        return;
+      }
+      if (p.cacheHit && !p.image) {
         resolve(null);
         return;
       }
@@ -1486,7 +1505,9 @@
         return;
       }
 
+      const generation = self._generation;
       loadImage(p.image).then(function (img) {
+        if (generation !== self._generation) return resolve(null);
         var animate = opts.animate !== false && !isReducedMotion();
         if (!animate) {
           var slice = self._commitSlice({
@@ -1907,6 +1928,8 @@
     st.groundTruth = null;
     st.revealed = false;
     st.reveal = null;
+    this._generation++;
+    if (this._scanResolve) this._scanResolve(null);
     this._scanResolve = null;
     this._drag = null;
     this._clearBoxes();

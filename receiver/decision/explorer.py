@@ -22,6 +22,7 @@ from ..memory.memory_engine import MemoryEngine, MemoryInputError
 from ..perception.engine import PerceptionEngine
 from ..perception.input_validation import VisualInputError
 from .engine import DecisionEngine, DecisionOutcome, DecisionStatus
+from .intent_router import parse_target_attribute
 from .models import ValidationError, validate_region_packet, validate_session_init, validate_voice_transcript
 from .perception_adapter import PerceptionAdapter
 
@@ -122,6 +123,7 @@ class SessionExplorer:
         self.perception = perception
         self.max_rounds = max_rounds
         self._adapter = PerceptionAdapter(perception)
+        self._answered_request = None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None, *, env_file: Any = None,
@@ -324,12 +326,12 @@ class SessionExplorer:
                     return self._max_rounds_outcome(state, outcome, reveal=reveal, result=result)
                 outcome = self.decision.plan(
                     state.raw_session, state.raw_transcript, region_packet=packet,
-                    manual_bbox=state.manual_bbox, copilot_confirmed=state.copilot_confirmed,
+                    manual_bbox=state.manual_bbox, copilot_confirmed=False,
                 )
             else:
                 outcome = self.decision.plan(
                     state.raw_session, state.raw_transcript, region_packet=packet,
-                    manual_bbox=state.manual_bbox, copilot_confirmed=state.copilot_confirmed,
+                    manual_bbox=state.manual_bbox, copilot_confirmed=False,
                 )
 
     @staticmethod
@@ -345,7 +347,26 @@ class SessionExplorer:
         if state.last_plan is None:
             raise ValueError("缺少当前轮次的 DecisionPlan")
         perception_request = self._adapter.request(state.raw_session, state.last_plan, packet)
-        return self.perception.perceive(perception_request)
+        result = self.perception.perceive(perception_request)
+        if result.status == "answered":
+            self._answered_request = (state.session["session_id"], perception_request, packet["round_index"])
+        return result
+
+    def recheck_attribute(self, session_id: str, question: str):
+        """Only reuse the validated crop that produced this session's answer."""
+        if not self._answered_request or self._answered_request[0] != session_id:
+            return None
+        _, attribute = parse_target_attribute(question)
+        request = replace(self._answered_request[1], question=question, requested_attribute=attribute)
+        result = self.perception.perceive(request)
+        if result.status == "answered":
+            try:
+                self.memory.remember_perception(
+                    session_id, result, round_index=self._answered_request[2],
+                    frame_bbox_norm=request.visual.frame_bbox_norm, requested_attribute=attribute)
+            except (MemoryInputError, TypeError, ValueError):
+                pass  # Same advisory cache policy as the initial perception.
+        return result
 
     # ---------------------------------------------------------------- helpers
     def _record(self, state: _RunState, outcome: DecisionOutcome) -> None:
@@ -459,6 +480,7 @@ class SessionManagerRequester:
         self._manager = session_manager
         self._session_id = session_id
         self._model = request_model
+        self._patches = {}
 
     async def __call__(self, request: Mapping[str, Any]) -> dict:
         sent = self._model(**dict(request))
@@ -471,4 +493,20 @@ class SessionManagerRequester:
             packet = packet.dict()
         if not isinstance(packet, Mapping):
             raise TypeError("session_manager.request_region must return a RegionPacket mapping/model")
-        return dict(packet)
+        packet = dict(packet)
+        packet.pop("suggested_topup_bytes", None)
+        packet.pop("cache_round", None)
+        ref = packet.pop("patch_id", None)
+        quality = packet.pop("quality_hint", None)
+        if packet.get("accepted") and (ref is not None or packet.get("cache_hit")):
+            crop = packet["crop"]
+            key = (packet["session_id"], tuple(packet["bbox_norm"]), crop["format"],
+                   crop["visual_mode"], quality)
+            if packet.get("cache_hit"):
+                if ref not in self._patches or self._patches[ref][0] != key:
+                    raise ValueError("Unknown or mismatched cached region")
+                # Private perception projection only. Keep the wire packet untouched.
+                packet["crop"] = dict(self._patches[ref][1])
+            elif ref is not None:
+                self._patches[ref] = (key, dict(crop))
+        return packet

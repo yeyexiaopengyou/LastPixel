@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import os
 import time
 from collections.abc import Mapping
 from typing import Any, Callable, Optional
@@ -32,7 +33,21 @@ class _SyncManagerRequester:
         packet = self._manager.request_region(self._session_id, sent)
         if hasattr(packet, "model_dump"):
             packet = packet.model_dump()
-        return dict(packet)
+        # Resolve cache references privately, never retransmit or rebill a crop.
+        packet = dict(packet)
+        packet.pop("suggested_topup_bytes", None)
+        ref = packet.pop("patch_id", None)
+        packet.pop("cache_round", None)
+        quality = packet.pop("quality_hint", None)
+        if packet.get("cache_hit"):
+            steps = self._manager.get_session(self._session_id).steps
+            original = next((p for p in steps if p.accepted and not p.cache_hit and p.patch_id == ref), None)
+            if (not original or original.quality_hint != quality or original.bbox_norm != packet["bbox_norm"]
+                    or original.crop.format != packet["crop"]["format"]
+                    or original.crop.visual_mode != packet["crop"]["visual_mode"]):
+                raise ValueError("Unknown cached patch")
+            packet["crop"] = original.crop.model_dump()
+        return packet
 
 
 class AgentBridge:
@@ -60,23 +75,35 @@ class AgentBridge:
             try:
                 from receiver.decision import SessionExplorer
 
-                self._explorer = SessionExplorer.from_env()
+                if os.getenv("LASTPIXEL_OFFLINE") == "1":
+                    from receiver.decision import DecisionEngine
+                    from receiver.memory.memory_engine import MemoryEngine
+                    from receiver.perception import PerceptionEngine
+                    memory = MemoryEngine()
+                    self._explorer = SessionExplorer(decision=DecisionEngine(memory=memory),
+                                                     memory=memory, perception=PerceptionEngine())
+                else:
+                    self._explorer = SessionExplorer.from_env()
                 self._init_error = None
             except Exception as exc:  # pragma: no cover - surfaced via /api/health
-                self._init_error = f"{type(exc).__name__}: {exc}"
+                self._init_error = "Agent initialization failed"
                 raise
         return self._explorer
 
     def status(self) -> dict[str, Any]:
         """Safe health summary (provider/model/configured, never the key)."""
+        if os.getenv("LASTPIXEL_OFFLINE") == "1":
+            return {"available": False, "vlm": {}, "ocr": {}, "explorer_initialized": self._explorer is not None}
         try:
             from receiver.perception import describe_perception_config
 
             cfg = describe_perception_config()
         except Exception as exc:
-            return {"available": False, "error": str(exc), "explorer_initialized": self._explorer is not None}
-        vlm = cfg.get("vlm") or {}
-        ocr = cfg.get("ocr") or {}
+            return {"available": False, "error": "Invalid agent configuration", "explorer_initialized": self._explorer is not None}
+        def summary(name):
+            return {k: v for k, v in (cfg.get(name) or {}).items() if k in ("provider", "model", "configured")}
+        vlm = summary("vlm")
+        ocr = summary("ocr")
         return {
             "available": bool(vlm.get("configured")),
             "explorer_initialized": self._explorer is not None,
@@ -90,7 +117,7 @@ class AgentBridge:
     def _current_session_init(record: Any) -> dict[str, Any]:
         if record.init_payload is None:
             raise ValueError("session has no SessionInit payload")
-        payload = record.init_payload.model_dump(mode="json")
+        payload = record.init_payload.model_dump(mode="json", exclude={"hotspots", "traditional_baseline_10kb"})
         snap = record.budget_ledger.snapshot()
         payload["budget_bytes"] = snap.budget_bytes
         payload["used_bytes"] = snap.used_bytes
@@ -134,7 +161,7 @@ class AgentBridge:
             "spoken_script": speech.get("spoken_script"),
             "status": final.get("status") or "answered",
             "evidence_bbox_norm": final.get("evidence_bbox_norm"),
-            "confidence": float(final.get("confidence") or 0.0),
+            "confidence": final.get("confidence"),
             "abstained": bool(final.get("abstained")),
         }
         if final.get("abstained"):
@@ -180,9 +207,13 @@ class AgentBridge:
         progress_sink: Optional[Callable[[str], Any]] = None,
     ) -> dict[str, Any]:
         record = self._manager.get_session(session_id)
+        if record.status != "active" or session_id in self._cancel_events:
+            raise ValueError("Session unavailable")
         explorer = self.explorer()
         session_init = self._current_session_init(record)
         pending = self._pending_copilot.pop(session_id, None)
+        if copilot_confirmed and not pending:
+            raise ValueError("No pending Copilot request")
         use_candidate = None
         explore_transcript = None
         if copilot_confirmed and isinstance(pending, Mapping):

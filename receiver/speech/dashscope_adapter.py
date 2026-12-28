@@ -217,7 +217,10 @@ class DashScopeASR:
         committed = ""
         completed_ids = {}
         completed_intervals = set()
-        last_untimed = None
+        final_by_span = {}
+        completed_starts = set()
+        sequences = []
+        partials = []
         revision = 0
         unfinished = False
         async with aclosing(_events(self.config, "asr", self.config.asr_model,
@@ -244,23 +247,48 @@ class DashScopeASR:
                     raise ProviderError("invalid_sentence") from None
                 if not text.strip():
                     continue
+                duplicate_span = False
+                if end and begin is not None and finish is not None:
+                    span = (begin, finish)
+                    duplicate_span = span in final_by_span
+                    if final_by_span.setdefault(span, text) != text:
+                        raise ProviderError("conflicting_sentence")
                 if sid in completed_ids:
                     if end and completed_ids[sid] != text:
                         raise ProviderError("conflicting_sentence")
                     continue
-                # An explicit ID wins. Otherwise only a matching time span and
-                # text identify a replay, even after intervening sentences.
-                if end and sid is None:
-                    if begin is not None or finish is not None:
-                        interval = (begin, finish, text)
-                        if interval in completed_intervals:
-                            continue
-                        completed_intervals.add(interval)
-                    elif sentence == last_untimed:
+                # Without IDs, identical complete frame sequences are treated as
+                # replay within this stream. Distinct timing or partials survive.
+                if sid is None and begin in completed_starts and not end:
+                    continue
+                if not end:
+                    partials.append(sentence)
+                    unfinished = True
+                    if sid is None and any(partials == old[:len(partials)] for old, _ in sequences):
                         continue
-                # Legacy frames without identity: suppress exact adjacent finals
-                # only. An intervening partial starts a new utterance.
-                last_untimed = sentence if end and sid is None and begin is None and finish is None else None
+                else:
+                    sequence = (partials, sentence)
+                    interval = (begin, finish, text)
+                    if duplicate_span or (sid is None and (sequence in sequences or interval in completed_intervals)):
+                        if sid is not None:
+                            completed_ids[sid] = text
+                        # A replayed final must not swallow a different unfinished utterance.
+                        matches = partials and finish is not None and all(
+                            p.get("sentence_id") in (None, sid) and p.get("begin_time") in (None, begin)
+                            and (p.get("end_time") == finish or
+                                 (p.get("end_time") is None and text.startswith(p["text"])))
+                            for p in partials)
+                        if sequence in sequences or matches:
+                            partials = []
+                            unfinished = False
+                        continue
+                    if sid is None:
+                        sequences.append(sequence)
+                        if begin is not None or finish is not None:
+                            completed_intervals.add(interval)
+                        if begin is not None:
+                            completed_starts.add(begin)
+                    partials = []
                 current = committed + text
                 unfinished = not end
                 if end:

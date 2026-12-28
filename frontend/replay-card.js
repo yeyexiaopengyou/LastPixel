@@ -54,8 +54,10 @@
       question_text: raw.question_text || "",
       answer_text: fr.answer_text || raw.answer_text || "",
       abstained: !!(fr.abstained || fr.status === "abstained"),
-      confidence: fr.confidence != null ? Number(fr.confidence) : null,
+      simulated: raw.simulated === true || fr.simulated === true,
+      confidence: Number.isFinite(fr.confidence) && fr.confidence >= 0 && fr.confidence <= 1 ? fr.confidence : null,
       steps: steps,
+      transcripts: Array.isArray(raw.transcripts) ? raw.transcripts.slice() : [],
       dialogue: Array.isArray(raw.dialogue) ? raw.dialogue : [],
       session_init: si,
       final_reveal: fr,
@@ -76,7 +78,8 @@
     var mBadge = MODE_BADGE[item.control_mode] || MODE_BADGE.autonomous;
     var statusBadge = item.abstained
       ? '<span class="lp-badge lp-badge--red">诚实拒答</span>'
-      : '<span class="lp-badge lp-badge--mint">' + (item.confidence != null ? ("置信度 " + item.confidence.toFixed(2)) : "已核验") + '</span>';
+      : '<span class="lp-badge lp-badge--mint">' + (item.confidence != null ? ("置信度 " + item.confidence.toFixed(2)) : "置信度未知") + '</span>';
+    if (item.simulated) statusBadge = '<span class="lp-badge">模拟回放</span>' + statusBadge;
 
     var stepsHtml = item.steps.length
       ? item.steps.map(function (s, idx) {
@@ -173,6 +176,7 @@
       question_text: item.question_text,
       session_init: item.session_init,
       steps: item.steps,
+      transcripts: item.transcripts,
       dialogue: item.dialogue,
       final_reveal: item.final_reveal
     };

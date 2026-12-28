@@ -500,11 +500,11 @@
     var rawText = (finalTranscript + interimTranscript).trim();
     var uiText = inp ? inp.value.trim() : "";
     var userEdited = !!(opts.userEdited || (inp && inp.dataset.edited === "1"));
-    var chosen = opts.overrideText ? String(opts.overrideText).trim() : (userEdited ? (uiText || rawText) : (rawText || uiText));
+    var chosen = opts.overrideText ? String(opts.overrideText).trim() : (userEdited ? (uiText || rawText) : rawText);
     var hw = applyHotwords(chosen);
     var sid = opts.sessionId || global.LastPixelApp?.state?.sessionId || "sess_pending";
-    var dur = startedAt > 0 ? Math.max(120, Math.round(performance.now() - startedAt)) : 0;
-    var lat = (asrDoneAt > startedAt) ? Math.min(900, Math.max(45, Math.round(performance.now() - asrDoneAt))) : 180;
+    var dur = startedAt > 0 ? Math.round(performance.now() - startedAt) : 0;
+    var lat = (asrDoneAt > startedAt) ? Math.round(asrDoneAt - startedAt) : null;
 
     return {
       type: "VoiceTranscript",
@@ -512,10 +512,11 @@
       is_final: true,
       text: hw.text,
       raw_asr_text: rawText || hw.text,
-      confidence: hw.text ? (userEdited ? 1.0 : 0.96) : 0,
+      input_source: userEdited ? "manual" : rawText ? "browser_asr" : "text",
+      confidence: null,
       hotword_corrected: hw.corrected,
       audio_duration_ms: dur,
-      asr_latency_ms: hw.text ? lat : 0,
+      asr_latency_ms: rawText && !userEdited ? lat : null,
       user_edited: userEdited,
       pointer_hint: pointerHint ? [Number(pointerHint[0].toFixed(4)), Number(pointerHint[1].toFixed(4))] : null,
       wake_triggered: !!(opts.wakeTriggered || wakeTriggeredFlag)
@@ -559,11 +560,14 @@
     return new Blob(audioChunks, { type: "audio/webm" });
   }
 
+  var speechGeneration = 0;
   function stopSpeech() {
+    speechGeneration++;
     isSpeaking = false;
     if (ttsTimeoutTimer) { clearTimeout(ttsTimeoutTimer); ttsTimeoutTimer = null; }
     if (audioEl) {
       try {
+        audioEl.onplay = audioEl.onended = audioEl.onerror = null;
         audioEl.pause();
         audioEl.currentTime = 0;
       } catch (_) {}
@@ -586,9 +590,17 @@
     var utter = new SpeechSynthesisUtterance(text);
     utter.lang = "zh-CN";
     utter.rate = 1.04;
-    utter.onstart = function () { setState("speaking", 0.65); };
-    utter.onend = function () { isSpeaking = false; setState(afterState, 0); };
-    utter.onerror = function () { isSpeaking = false; setState(afterState, 0); };
+    const generation = speechGeneration;
+    const requestedAt = performance.now();
+    utter.onstart = function () {
+      if (generation !== speechGeneration) return;
+      global.dispatchEvent(new CustomEvent("lp-browser-speech-start", {
+        detail: {requestToStartMs: performance.now() - requestedAt}
+      }));
+      setState("speaking", 0.65);
+    };
+    utter.onend = function () { if (generation !== speechGeneration) return; isSpeaking = false; setState(afterState, 0); };
+    utter.onerror = function () { if (generation !== speechGeneration) return; isSpeaking = false; setState(afterState, 0); };
     try {
       global.speechSynthesis.speak(utter);
       return true;
@@ -630,11 +642,12 @@
     if (b64) {
       try {
         var settled = false;
+        const generation = speechGeneration;
         audioEl = new Audio("data:audio/mp3;base64," + b64);
         isSpeaking = true;
         // 云端 TTS 音频流 2.5s 超时自动回退浏览器原生 SpeechSynthesis
         ttsTimeoutTimer = setTimeout(function () {
-          if (!settled) {
+          if (!settled && generation === speechGeneration) {
             settled = true;
             speakWithBrowserTTS(script, afterState);
           }
@@ -646,10 +659,10 @@
         };
         audioEl.onended = function () { isSpeaking = false; setState(afterState, 0); };
         audioEl.onerror = function () {
-          if (!settled) { settled = true; speakWithBrowserTTS(script, afterState); }
+          if (!settled && generation === speechGeneration) { settled = true; speakWithBrowserTTS(script, afterState); }
         };
         audioEl.play().catch(function () {
-          if (!settled) { settled = true; speakWithBrowserTTS(script, afterState); }
+          if (!settled && generation === speechGeneration) { settled = true; speakWithBrowserTTS(script, afterState); }
         });
         return true;
       } catch (_) {}

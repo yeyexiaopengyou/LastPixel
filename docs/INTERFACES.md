@@ -52,6 +52,7 @@
   "session_id": "sess_20261226_001",
   "is_final": true,
   "text": "右上角第三个仪表的电压是多少？",
+  "input_source": "audio_asr",
   "raw_asr_text": "右上角第三个仪表的电压是多少",
   "confidence": 0.97,
   "hotword_corrected": true,
@@ -62,6 +63,8 @@
 }
 ```
 > 当用户在 Copilot 模式边说话边点击画布时，`pointer_hint` 可传入归一化坐标 `[x, y]`（范围 `0.0 ~ 1.0`）。
+
+`input_source` 可为 `text`、`manual`、`browser_asr` 或 `audio_asr`。缺失的置信度与识别延迟用 `null` 表示，实测零值保留。网关仅统计实际音频识别调用。无句子编号或时间戳时，流式 ASR 将本次流中完全相同的中间帧序列与终句视作重放，无法区分的真实重复也会合并。
 
 ### 3. `RegionRequest`
 ```json
@@ -89,6 +92,8 @@
   "accepted": true,
   "reject_reason": null,
   "cache_hit": false,
+  "patch_id": "1",
+  "quality_hint": 75,
   "bbox_norm": [0.68, 0.08, 0.92, 0.34],
   "crop": {
     "format": "webp",
@@ -102,7 +107,12 @@
 }
 ```
 
+`patch_id` 在会话内唯一，轮号只用于显示。缓存命中沿用原 ID，须匹配坐标、编码、视觉模式和质量。此时 `crop.data_base64` 为空字符串，`encoded_bytes` 和 `meta_bytes` 均为 0。渲染和感知从各自缓存读取原图块，归档保留线上原包。
+
 ### 5. `FinalReveal`
+
+普通上传自主模式下，WebSocket 可先返回 `Clarification` 或 `TurnAnswer`，此时允许继续提问，尚未下发原图。确定回答的 TurnAnswer 保留 decision_status=final_reveal_ready，memory_hit 表示是否复用答案。重复同一问题或要求“再说一遍”可复用上一答案。发送 `{"type":"RequestReveal"}` 确认当前答案。证据不足可直接终局拒答。回答的证据必须完整落在已收切片的覆盖并集内，允许拼接，不能有空隙，未提供置信度时为 `null`。终局冻结后，取图和提问需要开启新会话。
+
 ```json
 {
   "type": "FinalReveal",
@@ -177,7 +187,7 @@
   - `status` 取四号位内部决策状态（如 `final_reveal_ready`、`no_new_evidence`、`clarification_required`、`budget_exhausted`、`max_rounds_reached`、`copilot_confirmation_required`、`aborted` 等）。
 - **Copilot 候选确认**：`control_mode=copilot` 且 `copilot_confirmed=false` 时，不向网关发送 RegionRequest，只返回 `status="copilot_confirmation_required"` 与 `proposed_request`（契约字段的 RegionRequest，`copilot_confirmed=false`），前端据此渲染推荐虚线框。用户确认后以 `{"text": "确认", "copilot_confirmed": true}` 或仅 `{"copilot_confirmed": true}`（复用原 transcript）再次调用同一会话的 `agent/explore`；网关会复用待确认候选与原问题，不重新定位、不重新消耗定位算力，确认后的 RegionRequest 才可能触发网关扣费。
 - **WebSocket**：发送 `{"type": "AgentExplore", "text": "..."}`（或携带 `transcript`）；服务端在后台任务中运行探索，实时推送 `ProgressHint`，完成后推送一条 `AgentResult`。运行期间可发送 `{"type": "BargeIn"}` 打断：服务端置位取消信号，正在运行的探索在下一检查点停止并返回 `status="aborted"`（无 `final_reveal`），`BargeInAck` 增加 `agent_interrupted: true|false` 表示是否命中运行中的探索。
-- **预算耗尽续跑**：`AgentResult` 的 `additional_budget_bytes > 0` 时，客户端调用 `POST /api/sessions/{session_id}/budget/topup` 追加预算，再用**同一 `text`/`transcript`、`reset_memory=false`** 重新调用 `agent/explore`；四号位按新账本继续，同会话记忆保留，不需要重新开始问题。
+- **预算耗尽续跑**：仅限创建时声明 `experiment=true` 的实验会话，须传 `confirmed_by`（click 或 voice）。`AgentResult` 的 `additional_budget_bytes > 0` 时，客户端调用 `POST /api/sessions/{session_id}/budget/topup` 追加预算，再用**同一 `text`/`transcript`、`reset_memory=false`** 重新调用 `agent/explore`；四号位按新账本继续，同会话记忆保留，不需要重新开始问题。
 - **多目标澄清续跑**：`clarification_question/clarification_candidates` 返回后，客户端把用户选中的 label（如 `"电压表A"`）作为下一次 `agent/explore` 的 `text`（保持同一会话、`reset_memory=false`）；四号位按标签/指针消解到候选对象并只请求该对象的区域。
 - **答案内容**：`final_reveal.answer_text` 可为多字段口语结论，例如 `12.36V，DC 模式`；数值冲突判定仍只比较读数与兼容单位，不把模式文本当作冲突。
 - **网格定位**：首轮缩略图定位器会在仅用于定位的内存副本上叠加 3×3 编号网格（`grid.py`），不改变分辨率；读数（reader）调用始终使用原始 crop。可用 `ThumbnailVLMLocator(..., use_grid=False)` 关闭。

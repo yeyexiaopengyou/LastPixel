@@ -317,6 +317,61 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
         results = await self.recognize_frames(sentence("一", True), sentence("一"), sentence("一", True))
         self.assertEqual(results[-1], Hypothesis(4, "一一", True))
 
+    async def test_partial_and_final_replay(self):
+        partial = sentence("1", begin_time=0, end_time=None)
+        final = sentence("12V", True, begin_time=0, end_time=320)
+        results = await self.recognize_frames(partial, final, partial, final)
+        self.assertEqual(results, [Hypothesis(1, "1"), Hypothesis(2, "12V"),
+                                   Hypothesis(3, "12V", True)])
+
+    async def test_replayed_sequence_without_start(self):
+        for fields in ({}, {"end_time": 320}):
+            partial = sentence("测")
+            final = sentence("测量值", True, **fields)
+            results = await self.recognize_frames(partial, final, partial, final)
+            self.assertTrue(results[-1].final)
+            self.assertEqual(results, [Hypothesis(1, "测"), Hypothesis(2, "测量值"),
+                                       Hypothesis(3, "测量值", True)])
+
+    async def test_same_span_across_sentence_ids(self):
+        def final(text, sid):
+            fields = {} if sid is None else {"sentence_id": sid}
+            return sentence(text, True, begin_time=0, end_time=100, **fields)
+
+        for a, b in ((None, None), (1, 1), (1, 2), (None, 2), (1, None)):
+            with self.subTest(first=a, second=b):
+                with self.assertRaisesRegex(ds.ProviderError, "conflicting_sentence"):
+                    await self.recognize_frames(final("5", a), final("6", b))
+                result = await self.recognize_frames(final("5", a), final("5", b))
+                self.assertEqual(result, [Hypothesis(1, "5"), Hypothesis(2, "5", True)])
+
+    async def test_replayed_span_preserves_unrelated_partial(self):
+        with self.assertRaisesRegex(ds.AudioError, "missing_final"):
+            await self.recognize_frames(
+                sentence("5", True, sentence_id=1, begin_time=0, end_time=100),
+                sentence("新", sentence_id=3, begin_time=100),
+                sentence("5", True, sentence_id=2, begin_time=0, end_time=100))
+
+    async def test_end_only_replay_changed_partial(self):
+        for fields in ({}, {"end_time": 199}):
+            final = sentence("电流值", True, end_time=199)
+            results = await self.recognize_frames(sentence("电", **fields), final,
+                                                  sentence("电流", **fields), final)
+            self.assertEqual(results[-1].text, "电流值")
+            self.assertTrue(results[-1].final)
+
+    async def test_old_final_does_not_complete_unrelated_partial(self):
+        final = sentence("读数", True, end_time=100)
+        with self.assertRaisesRegex(ds.AudioError, "missing_final"):
+            await self.recognize_frames(final, sentence("新"), final)
+
+    async def test_multi_sentence_replay(self):
+        for a, b in (({}, {}), ({"end_time": 99}, {"end_time": 199})):
+            frames = [sentence("测", **a), sentence("测量值", True, **a),
+                      sentence("电", **b), sentence("电流值", True, **b)]
+            result = await self.recognize_frames(*frames, *frames)
+            self.assertEqual(result[-1], Hypothesis(5, "测量值电流值", True))
+
     async def test_invalid_heartbeat(self):
         frame = sentence("12伏", True)
         frame["output"]["sentence"]["heartbeat"] = "false"
