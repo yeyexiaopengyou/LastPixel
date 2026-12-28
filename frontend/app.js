@@ -2089,6 +2089,29 @@
 
     if (agRes.additional_budget_bytes && agRes.additional_budget_bytes > 0) {
       appendLog("amber", "TopupHint", "四号位 Agent 建议追加预算 +" + fmt(agRes.additional_budget_bytes) + " B");
+      var addBytes = agRes.additional_budget_bytes;
+      var budgetChoice = await askVoiceClarification({
+        question: "当前视觉预算不足，是否追加 " + fmt(addBytes) + " 字节继续确认？",
+        options: ["追加预算并继续", "先不追加"]
+      });
+      if (token !== state.runToken) return;
+      if (budgetChoice === "追加预算并继续") {
+        var topupOk = await requestBudgetTopup(addBytes, "click");
+        if (topupOk) {
+          await wait(250);
+          var retryRes = await sendWsAgentExploreAndWait({
+            type: "AgentExplore",
+            text: state.questionText,
+            copilot_confirmed: state.controlMode === "autonomous",
+            max_rounds: 4,
+            reset_memory: false
+          }, 35000);
+          if (retryRes && token === state.runToken) {
+            await handleAgentResult(retryRes, token);
+          }
+          return;
+        }
+      }
     }
 
     if (agRes.reveal_request) {
