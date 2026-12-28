@@ -25,6 +25,7 @@ frontend/dist/
 .vite/
 
 # Runtime / Logs / Temporary Data
+/artifacts/
 logs/
 *.log
 tmp/

@@ -1,5 +1,0 @@
-# R5 Frame Table (S08 Pre-Reveal Gate + Triptych)
-# FPS = 30
-
-prereveal_gate_audit: {"truthUrl": null, "revealHtmlLen": 0, "bannerHtmlLen": 0, "usedBytes": 3040}
-final_reveal_triggered: {"t_s": 4.327, "frame": 130}

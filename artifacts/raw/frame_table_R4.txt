@@ -1,7 +1,0 @@
-# R4 Frame Table (S07 Copilot Clarify + Confirm)
-# FPS = 30
-
-clarify_open: {"t_s": 0.473, "frame": 15}
-copilot_recommend_open: {"t_s": 2.962, "frame": 89, "used_before": 1207}
-copilot_confirm: {"t_s": 5.92, "frame": 178}
-after_confirm: {"t_s": 7.725, "frame": 232, "used_after": 3831}
