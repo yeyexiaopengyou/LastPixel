@@ -136,6 +136,25 @@ class PerceptionTests(unittest.TestCase):
         self.assertIn("ocr_unavailable", result.ambiguities)
         self.assertEqual(result.confidence, 0.3938)
 
+    def test_ocr_alternative_can_confirm_vlm_value(self):
+        vlm = Observation(answer="12.36 V", bbox_norm=(0.65, 0.07, 0.95, 0.34), confidence=0.98)
+        ocr = Observation(answer="20V", bbox_norm=(0.745, 0.256, 0.81, 0.278), confidence=0.969,
+                          alternatives=("-03", "DC VOLTS", "12.36"))
+        result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr)).perceive(make_request())
+        self.assertEqual(result.status, "answered")
+        self.assertEqual(result.answer_candidate, "12.36 V")
+        self.assertEqual(result.confidence, 0.9411)
+        self.assertEqual(result.bbox_norm, (0.65, 0.07, 0.95, 0.34))
+
+    def test_nested_vlm_and_ocr_boxes_count_as_spatially_consistent(self):
+        vlm = Observation(answer="12.36V", bbox_norm=(0.1, 0.1, 0.9, 0.9), confidence=0.98)
+        ocr = Observation(answer="12.36V", bbox_norm=(0.3, 0.3, 0.5, 0.5), confidence=0.97)
+        result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr)).perceive(make_request())
+        self.assertEqual(result.status, "answered")
+        self.assertEqual(result.answer_candidate, "12.36V")
+        self.assertEqual(result.confidence, 0.9415)
+        self.assertEqual(result.bbox_norm, (0.1, 0.1, 0.9, 0.9))
+
     def test_public_mapper_uses_only_final_reveal_fields(self):
         vlm = Observation(answer="12.36V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.99)
         result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(vlm)).perceive(make_request())

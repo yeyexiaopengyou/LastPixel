@@ -73,7 +73,7 @@ elif outcome.status.value == "budget_exhausted":
 - 网关侧同步/异步调用：`run(...)` 接收同步 `request_region`；`run_async(...)` 接收返回 packet 或 awaitable 的 `request_region`。两者共用同一状态机。`SessionManagerRequester(session_manager, session_id, RegionRequest)` 可直接作为 `request_region` 使用，把公共 `RegionRequest` 发给三号位网关并返回 `RegionPacket` 字典。
 - Barge-in：`should_stop` 回调在每轮请求前检查；返回真时立即停止并给出 `DecisionStatus.ABORTED`，不再请求下一轮或调用模型。
 - 记忆会话：默认自动为新 `session_id` 建会话；同一 `session_id` 的后续追问会复用已有记忆，`reset_memory=True` 可强制重置。
-- 当前 `communication/` 网关尚未自动调用 `SessionExplorer`（仅自动探测 `route_voice_intent`）；接入需要在 `server.py/session_manager.py` 增加一个 agent turn 入口，把上面的 `requester` 适配到 `request_region`。四号位内部闭环与测试已完成。
+- 已通过网关 `POST /api/sessions/{session_id}/agent/explore` 与 WebSocket `AgentExplore` 接入（`communication/agent_bridge.py`，见 `docs/INTERFACES.md` 第四节的联调扩展）。网关仍独占 RegionPacket/账本/Sender；四号位只处理缩略图与已计费 crop。
 
 ## 契约约束
 

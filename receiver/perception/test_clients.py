@@ -264,6 +264,13 @@ class BootstrapTests(unittest.TestCase):
 
 
 class OCRSelectionTests(unittest.TestCase):
+    def test_prefers_more_precise_reading_over_short_rating_label(self):
+        lines = [
+            _Line("5 V", 0.99, (0.5, 0.7, 0.6, 0.8)),
+            _Line("12.36 V", 0.90, (0.2, 0.2, 0.8, 0.5)),
+        ]
+        self.assertEqual(_select(lines, "电压是多少")[1], "12.36 V")
+
     def test_selection_prefers_requested_unit_and_state(self):
         lines = [
             _Line("DC", 0.99, (0.3, 0.7, 0.5, 0.8)),

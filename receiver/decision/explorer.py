@@ -91,6 +91,8 @@ class _RunState:
     latest_packet: Optional[Mapping[str, Any]] = None
     last_outcome: Optional[DecisionOutcome] = None
     last_plan: Any = None
+    last_accepted_bbox: Optional[tuple[float, ...]] = None
+    last_accepted_max_bytes: int = 0
 
 
 class SessionExplorer:
@@ -239,6 +241,19 @@ class SessionExplorer:
                                            internal_plan=outcome.internal_plan)
             if outcome.status != DecisionStatus.REQUEST_READY or not outcome.region_request:
                 return outcome
+            if state.last_accepted_bbox is not None:
+                requested_bbox = tuple(outcome.region_request.get("bbox_norm") or ())
+                requested_max = int(outcome.region_request.get("max_bytes") or 0)
+                if requested_bbox == state.last_accepted_bbox and requested_max <= state.last_accepted_max_bytes:
+                    return DecisionOutcome(
+                        DecisionStatus.NO_NEW_EVIDENCE, outcome.intent, None,
+                        "该区域已获取过且未提高清晰度，没有新的视觉证据，停止继续请求。",
+                        internal_plan=outcome.internal_plan,
+                        final_reveal=self._abstain_reveal(
+                            state, "该区域已获取过且未提高清晰度，没有新的视觉证据，系统拒绝继续猜测。"
+                        ),
+                        perception_result=state.latest_result,
+                    )
             if state.rounds >= state.max_rounds:
                 return self._max_rounds_outcome(state, outcome)
             request = outcome.region_request
@@ -253,6 +268,8 @@ class SessionExplorer:
             state.latest_packet = safe_packet
             self._record_packet(state, safe_packet)
             if safe_packet["accepted"]:
+                state.last_accepted_bbox = tuple(safe_packet["bbox_norm"])
+                state.last_accepted_max_bytes = int(request.get("max_bytes") or 0)
                 try:
                     self.memory.remember_region(packet, request)
                 except (MemoryInputError, TypeError, ValueError):

@@ -129,10 +129,13 @@ def _candidate_key(text: str, score: float, attribute: str | None) -> tuple:
         return (has_alpha and has_digit, has_alpha, score)
     if attribute == "text":
         return (has_alpha, score)
+    # For instrument readings prefer the most precise numeric token (e.g.
+    # 12.36V over a nearby "5 V" rating label), then the OCR score.
+    precision = min(6, max((sum(ch.isdigit() for ch in reading) for reading in readings), default=0))
     wanted = _ATTRIBUTE_UNITS.get(attribute or "")
     if wanted:
-        return (bool(units & wanted), bool(readings), bool(units), score)
-    return (bool(readings), bool(units), score)
+        return (bool(units & wanted), precision, bool(readings), bool(units), score)
+    return (bool(readings), precision, bool(units), score)
 
 
 def _answer_text(line: str, attribute: str | None) -> str:

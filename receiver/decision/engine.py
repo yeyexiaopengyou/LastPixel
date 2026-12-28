@@ -30,6 +30,7 @@ class DecisionStatus(str, Enum):
     MAX_ROUNDS_REACHED = "max_rounds_reached"
     GATEWAY_UNAVAILABLE = "gateway_unavailable"
     ABORTED = "aborted"
+    NO_NEW_EVIDENCE = "no_new_evidence"
 
 
 @dataclass(frozen=True)
