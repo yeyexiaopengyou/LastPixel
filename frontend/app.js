@@ -1808,7 +1808,12 @@
           appendLog("mint", "BudgetUpdated", "预算已追加至 " + fmtBytes(state.budgetBytes));
         }
       } else if (msg.type === "BargeInAck") {
-        appendLog("red", "BargeInAck", "后端网关已确认终止当前播报流");
+        if (msg.agent_interrupted) {
+          appendLog("red", "BargeInAck", "后端已中断进行中的 AI 探索");
+          setSubtitle("已打断当前探索，等待您的下一个问题");
+        } else {
+          appendLog("red", "BargeInAck", "后端网关已确认终止当前播报流");
+        }
       } else if (msg.type === "AgentResult") {
         appendLog("mint", "AgentResult", "四号位探索完成 · 状态 " + (msg.status || "done") + " · " + (msg.rounds || 0) + " 轮 · " + (msg.latency_ms || 0) + "ms");
         if (state.pendingAgentResultResolver) {
@@ -2032,6 +2037,38 @@
   async function handleAgentResult(agRes, token) {
     await syncMissingStepsFromGatewayReplay();
     if (token !== state.runToken) return;
+
+    if (agRes.status === "aborted") {
+      appendLog("red", "Agent", "探索已被用户打断，未输出最终结论");
+      setSubtitle("已打断当前探索，等待新的提问");
+      return;
+    }
+
+    // Copilot：后端返回候选 RegionRequest，前端展示虚线推荐框，确认后复用同一候选继续。
+    if (agRes.status === "copilot_confirmation_required" && agRes.proposed_request) {
+      var proposed = agRes.proposed_request;
+      var copilotDecision = await showCopilotBar(
+        proposed.bbox_norm, proposed.max_bytes || 1800, proposed.reason, "Copilot 候选区"
+      );
+      if (token !== state.runToken) return;
+      if (copilotDecision === "confirm") {
+        appendLog("violet", "Copilot", "已确认候选区域，继续读取局部读数");
+        var confirmedRes = await sendWsAgentExploreAndWait({
+          type: "AgentExplore",
+          copilot_confirmed: true,
+          max_rounds: 4,
+          reset_memory: false
+        }, 35000);
+        if (confirmedRes && token === state.runToken) {
+          await handleAgentResult(confirmedRes, token);
+        }
+      } else if (copilotDecision === "skip") {
+        appendLog("violet", "Copilot", "人工跳过候选区，未消耗视觉字节");
+      } else if (copilotDecision === "takeover") {
+        setSubtitle("已接管控制权：请在右侧舞台拖拽选区并点击「发送选区请求」");
+      }
+      return;
+    }
 
     if (agRes.clarification_question) {
       var opts = Array.isArray(agRes.clarification_candidates) && agRes.clarification_candidates.length

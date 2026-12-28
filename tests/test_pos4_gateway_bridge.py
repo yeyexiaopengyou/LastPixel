@@ -263,6 +263,26 @@ class AgentBridgeTests(unittest.TestCase):
         self.assertEqual(result["status"], "aborted")
         self.assertIsNone(result["final_reveal"])
 
+    def test_copilot_confirmation_without_text_reuses_pending_candidate(self):
+        session = self.client.post("/api/sessions", json={
+            "scene_id": "electronics_lab_01", "control_mode": "copilot",
+            "voice_mode": "mute", "budget_bytes": 10240,
+        }).json()
+        session_id = session["session_id"]
+        fake = CopilotFakeExplorer()
+        self.app.state.agent_bridge._explorer = fake
+        first = self.client.post(f"/api/sessions/{session_id}/agent/explore",
+                                 json={"text": "右上角仪表的电压是多少？"})
+        self.assertEqual(first.json()["status"], "copilot_confirmation_required")
+        # A UI confirmation may send only the flag, without repeating the question.
+        second = self.client.post(f"/api/sessions/{session_id}/agent/explore",
+                                  json={"copilot_confirmed": True})
+        self.assertEqual(second.status_code, 200, second.text)
+        self.assertEqual(second.json()["status"], "final_reveal_ready")
+        call = fake.calls[1]
+        self.assertEqual(call["transcript"]["text"], "右上角仪表的电压是多少？")
+        self.assertEqual(call["kwargs"]["copilot_candidate"]["bbox_norm"], [0.65, 0.07, 0.95, 0.34])
+
     def test_barge_in_without_active_run_reports_not_interrupted(self):
         self.assertFalse(self.app.state.agent_bridge.cancel("unknown-session"))
         with self.client.websocket_connect(f"/ws/sessions/{self.session_id}") as websocket:

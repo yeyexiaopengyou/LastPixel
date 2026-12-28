@@ -182,16 +182,27 @@ class AgentBridge:
         record = self._manager.get_session(session_id)
         explorer = self.explorer()
         session_init = self._current_session_init(record)
-        vt_payload = await self._resolve_transcript(session_id, transcript, text, pointer_hint)
         pending = self._pending_copilot.pop(session_id, None)
         use_candidate = None
-        explore_transcript = vt_payload
+        explore_transcript = None
         if copilot_confirmed and isinstance(pending, Mapping):
             candidate = pending.get("request")
             if isinstance(candidate, Mapping):
                 use_candidate = dict(candidate)
                 if isinstance(pending.get("transcript"), Mapping):
                     explore_transcript = dict(pending["transcript"])
+                # A confirmation may omit text entirely and reuse the pending
+                # candidate; if a transcript is supplied, still validate it.
+                if transcript is not None:
+                    supplied = transcript if isinstance(transcript, VoiceTranscript) else (
+                        VoiceTranscript(**dict(transcript)) if isinstance(transcript, Mapping) else None
+                    )
+                    if supplied is None:
+                        raise TypeError("transcript must be a VoiceTranscript or mapping")
+                    if supplied.session_id != session_id:
+                        raise ValueError("transcript.session_id does not match the path session_id")
+        if explore_transcript is None:
+            explore_transcript = await self._resolve_transcript(session_id, transcript, text, pointer_hint)
         requester = _SyncManagerRequester(self._manager, session_id)
         loop = asyncio.get_running_loop()
         stop_event = threading.Event()
