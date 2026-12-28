@@ -153,16 +153,29 @@
 | `POST` | `/api/sessions/{session_id}/budget/topup` | 用户语音/点击确认后追加视觉预算 |
 | `POST` | `/api/sessions/{session_id}/voice/transcribe` | 语音转写或文本兜底，返回 `VoiceTranscript`（独立记入语音账本，不占 10KB） |
 | `POST` | `/api/sessions/{session_id}/voice/speak` | 口语规范化与 TTS 合成（缺 Key 或超时返回 `audio_base64: null` 由前端浏览器兜底） |
+| `POST` | `/api/sessions/{session_id}/agent/explore` | 四号位多轮 VLM/OCR 自主探索：输入 `text` 或 `VoiceTranscript`，返回 `AgentResult`（含四号位 FinalReveal 形状与过程提示） |
 | `POST` | `/api/sessions/{session_id}/reveal` | 结束探索并输出 `FinalReveal`（仅此时允许导出 `ground_truth_image_base64`） |
 | `GET` | `/api/sessions/{session_id}/replay` | 导出单局完整回放 JSON（含逐字节审计账本） |
 | `GET` | `/api/baseline/traditional` | 对指定 `scene_id` 与 `budget_bytes` 运行 Group A 传统整图二分压缩 |
 | `GET` | `/api/replays/sample` | 读取 `datasets/sample-replays.json` 离线预置演示包 |
 
 ### 2. WebSocket 双向实时通道（`/ws/sessions/{session_id}`）
-- 客户端可发送：`VoiceInput`、`RegionRequest`、`BudgetTopup`、`BargeIn`、`RequestReveal`、`ping`
-- 服务端实时推送：`SessionState`、`VoiceTranscript`、`ProgressHint`（≤12 字）、`RegionPacket`、`BudgetUpdated`、`BargeInAck`、`FinalReveal`
+- 客户端可发送：`VoiceInput`、`AgentExplore`、`RegionRequest`、`BudgetTopup`、`BargeIn`、`RequestReveal`、`ping`
+- 服务端实时推送：`SessionState`、`VoiceTranscript`、`ProgressHint`（≤12 字）、`AgentResult`、`RegionPacket`、`BudgetUpdated`、`BargeInAck`、`FinalReveal`
 
 ### 3. 队友模块无缝挂载 Hook（`communication/gateway.py` 自动探测）
 - **二号位（`receiver/speech/`）**：`transcribe_audio(audio_bytes, mime_type, hotwords)`、`synthesize_speech(text, voice_mode)`、`normalize_spoken_text(text)`
 - **四号位（`receiver/decision/`）**：`route_voice_intent(text, session_state)`
+
+### 4. 四号位 Agent 探索入口（网关 ↔ SessionExplorer 联调扩展）
+
+`communication/agent_bridge.py` 把网关会话接到四号位 `SessionExplorer`。四号位负责 VLM/OCR、记忆、多轮规划与拒答；网关仍是 RegionPacket / 10KB 账本 / Sender 的唯一所有者。
+
+- **HTTP**：`POST /api/sessions/{session_id}/agent/explore`
+  - 请求体：`{"text": "..."}` 或 `{"transcript": VoiceTranscript, ...}`；可选 `pointer_hint`、`manual_bbox`、`copilot_confirmed`、`max_rounds`、`reset_memory`。
+  - 响应 `AgentResult`：`status`、`message`、`final_reveal`（四号位映射的 FinalReveal 形状，`ground_truth_image_base64` 为 `null`）、`answer_text`、`abstained`、`confidence`、`clarification_question`、`clarification_candidates`、`additional_budget_bytes`、`rounds`、`progress_hints`、`status_history`、`latency_ms`、`reveal_request`、`voice_transcript`。
+  - `status` 取四号位内部决策状态（如 `final_reveal_ready`、`no_new_evidence`、`clarification_required`、`budget_exhausted`、`max_rounds_reached` 等）。
+- **WebSocket**：发送 `{"type": "AgentExplore", "text": "..."}`（或携带 `transcript`）；服务端实时推送 `ProgressHint`，完成后推送一条 `AgentResult`。
+- **终局**：客户端用 `AgentResult.reveal_request` 调用既有的 `POST /api/sessions/{session_id}/reveal`，由网关填充 TTS 与 `ground_truth_image_base64` 并输出最终公共 `FinalReveal`。
+- `/api/health` 的 `agent` 字段返回当前 VLM/OCR provider/model 与是否已配置（不暴露 Key），用于核验本地模型/API Key 配置。
 

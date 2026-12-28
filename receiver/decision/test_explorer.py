@@ -49,13 +49,18 @@ class ErrorOCR:
 
 
 class FixedLocator:
-    def __init__(self, bbox=(0.2, 0.2, 0.8, 0.8)):
+    def __init__(self, bbox=(0.2, 0.2, 0.8, 0.8), sequence=None):
         self.bbox = bbox
+        self.sequence = list(sequence) if sequence else None
         self.calls = 0
 
     def locate(self, session_id, target_text, attribute, spatial_description, thumbnail):
+        if self.sequence:
+            bbox = self.sequence[min(self.calls, len(self.sequence) - 1)]
+        else:
+            bbox = self.bbox
         self.calls += 1
-        return self.bbox
+        return bbox
 
 
 def observation(answer="12.36V", confidence=0.99, bbox=(0.2, 0.2, 0.8, 0.8), target="数字万用表"):
@@ -117,6 +122,7 @@ class ExplorerTests(unittest.TestCase):
         explorer, memory, _ = self.build_explorer(
             [observation(confidence=0.5), observation(confidence=0.99)],
             [observation(confidence=0.5), observation(confidence=0.99)],
+            locator=FixedLocator(sequence=[(0.2, 0.2, 0.8, 0.8), (0.3, 0.3, 0.7, 0.7)]),
         )
         requester, calls = accepted_gateway("s", [(3000, 7240), (4000, 6240)])
         hints = []
@@ -131,7 +137,7 @@ class ExplorerTests(unittest.TestCase):
         self.assertEqual(reveal["status"], "answered")
         self.assertFalse(reveal["abstained"])
         self.assertEqual(reveal["answer_text"], "12.36V")
-        for actual, expected in zip(reveal["evidence_bbox_norm"], [0.32, 0.32, 0.68, 0.68]):
+        for actual, expected in zip(reveal["evidence_bbox_norm"], [0.38, 0.38, 0.62, 0.62]):
             self.assertAlmostEqual(actual, expected, places=9)
         self.assertGreater(reveal["confidence"], 0.9)
         self.assertEqual(reveal["summary_metrics"]["request_count"], 2)
@@ -162,7 +168,10 @@ class ExplorerTests(unittest.TestCase):
         self.assertEqual(reveal["confidence"], 0.0)
 
     def test_max_rounds_returns_honest_abstain(self):
-        explorer, _, _ = self.build_explorer([observation(confidence=0.5)], [observation(confidence=0.5)], max_rounds=2)
+        explorer, _, _ = self.build_explorer(
+            [observation(confidence=0.5)], [observation(confidence=0.5)], max_rounds=2,
+            locator=FixedLocator(sequence=[(0.2, 0.2, 0.8, 0.8), (0.3, 0.3, 0.7, 0.7), (0.35, 0.35, 0.65, 0.65)]),
+        )
         requester, calls = accepted_gateway("s", [(2000, 8240), (3000, 7240), (4000, 6240)])
         result = explorer.run(session_init(), transcript(), requester)
         self.assertEqual(result.status, DecisionStatus.MAX_ROUNDS_REACHED)
@@ -172,6 +181,18 @@ class ExplorerTests(unittest.TestCase):
         self.assertEqual(reveal["status"], "abstained")
         self.assertTrue(reveal["abstained"])
         self.assertIsNone(reveal["evidence_bbox_norm"])
+
+    def test_repeated_region_without_more_clarity_stops_as_abstained(self):
+        explorer, _, _ = self.build_explorer([observation(confidence=0.5)], [observation(confidence=0.5)])
+        requester, calls = accepted_gateway("s", [(3000, 7240), (4000, 6240)])
+        result = explorer.run(session_init(), transcript(), requester)
+        self.assertEqual(result.status, DecisionStatus.NO_NEW_EVIDENCE)
+        self.assertEqual(result.rounds, 1)
+        self.assertEqual(len(calls), 1)
+        reveal = result.final_reveal
+        self.assertEqual(reveal["status"], "abstained")
+        self.assertTrue(reveal["abstained"])
+        self.assertIn("没有新的视觉证据", reveal["answer_text"])
 
     def test_ambiguity_finalizes_abstain_without_extra_rounds(self):
         memory = MemoryEngine()
@@ -315,6 +336,24 @@ class LocatorAndTranscriptTests(unittest.TestCase):
         self.assertEqual(safe["intent_type"], "spatial_copilot")
         with self.assertRaises(ValidationError):
             validate_voice_transcript(transcript(intent_type="bogus"))
+
+    def test_gateway_extensions_and_zero_byte_cache_hit_are_accepted(self):
+        from receiver.decision.models import validate_region_packet as decision_packet
+        from receiver.decision.models import validate_session_init
+        from receiver.perception import validate_region_packet as perception_packet
+
+        payload = session_init()
+        payload["hotspots"] = [{"hotspot_id": "h1", "bbox_norm": [0.1, 0.1, 0.2, 0.2],
+                                "score": 0.9, "estimated_bytes": 100, "hint": "hot"}]
+        self.assertEqual(validate_session_init(payload)["session_id"], "s")
+
+        cached = {"type": "RegionPacket", "session_id": "s", "round_index": 1, "accepted": True,
+                  "reject_reason": None, "cache_hit": True, "bbox_norm": [0.2, 0.2, 0.8, 0.8],
+                  "crop": {"format": "webp", "visual_mode": "color", "data_base64": B64,
+                           "encoded_bytes": 0, "meta_bytes": 0},
+                  "used_bytes": 1228, "remaining_bytes": 9012, "suggested_topup_bytes": 512}
+        self.assertTrue(decision_packet(cached, "s")["cache_hit"])
+        self.assertEqual(perception_packet(cached).frame_bbox_norm, (0.2, 0.2, 0.8, 0.8))
 
 
 if __name__ == "__main__":

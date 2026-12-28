@@ -196,7 +196,7 @@ class MemoryEngine:
         if not isinstance(packet, Mapping) or packet.get("type") != "RegionPacket":
             raise MemoryInputError("type must be RegionPacket")
         session = self._session(packet.get("session_id"))
-        allowed = {"type", "session_id", "round_index", "accepted", "reject_reason", "cache_hit", "bbox_norm", "crop", "used_bytes", "remaining_bytes"}
+        allowed = {"type", "session_id", "round_index", "accepted", "reject_reason", "cache_hit", "bbox_norm", "crop", "used_bytes", "remaining_bytes", "suggested_topup_bytes"}
         if set(packet) - allowed:
             raise MemoryInputError("RegionPacket contains unsupported fields")
         if not isinstance(packet.get("accepted"), bool):

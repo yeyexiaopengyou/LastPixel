@@ -15,10 +15,13 @@ from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnec
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from communication.agent_bridge import AgentBridge
 from communication.budget import utc_now_iso
 from communication.config import GatewaySettings, load_settings
 from communication.gateway import ExternalModelGateway
 from communication.schemas import (
+    AgentExploreRequest,
+    AgentExploreResponse,
     BudgetTopupRequest,
     CreateSessionRequest,
     FinalReveal,
@@ -48,6 +51,7 @@ def create_app(
     img_vault = vault or RawImageVault(preload_builtins=True)
     gateway = ExternalModelGateway(cfg)
     manager = SessionManager(vault=img_vault, gateway=gateway)
+    agent_bridge = AgentBridge(manager)
 
     app = FastAPI(
         title="LastPixel Communication & Sender Gateway",
@@ -66,6 +70,7 @@ def create_app(
     app.state.vault = img_vault
     app.state.gateway = gateway
     app.state.manager = manager
+    app.state.agent_bridge = agent_bridge
 
     @app.get("/api/health")
     async def health() -> dict[str, Any]:
@@ -77,6 +82,7 @@ def create_app(
             "sample_replays_ready": SAMPLE_REPLAYS_PATH.is_file(),
             "gateway": cfg.public_status(),
             "teammate_modules": gateway.module_status(),
+            "agent": agent_bridge.status(),
             "timestamp": utc_now_iso(),
         }
 
@@ -163,6 +169,33 @@ def create_app(
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.post("/api/sessions/{session_id}/agent/explore", response_model=AgentExploreResponse)
+    async def agent_explore(session_id: str, req: AgentExploreRequest) -> AgentExploreResponse:
+        """Run Role #4's multi-round VLM/OCR exploration for one question.
+
+        Returns an AgentResult with Role #4's FinalReveal shape. Call
+        POST /api/sessions/{id}/reveal with `reveal_request` to let the gateway
+        populate TTS + ground truth and emit the final public FinalReveal.
+        """
+        try:
+            result = await agent_bridge.explore(
+                session_id,
+                transcript=req.transcript,
+                text=req.text,
+                pointer_hint=req.pointer_hint,
+                manual_bbox=req.manual_bbox,
+                copilot_confirmed=req.copilot_confirmed,
+                max_rounds=req.max_rounds,
+                reset_memory=req.reset_memory,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail=f"Agent unavailable: {exc}") from exc
+        return AgentExploreResponse(**result)
+
     @app.post("/api/sessions/{session_id}/reveal", response_model=FinalReveal)
     async def reveal_session(session_id: str, req: RevealRequest) -> FinalReveal:
         try:
@@ -231,6 +264,27 @@ def create_app(
                         pointer_hint=payload.get("pointer_hint"),
                     )
                     await websocket.send_json(vt.model_dump())
+
+                elif event_type in ("AgentExplore", "agent_explore"):
+                    try:
+                        agent_req = AgentExploreRequest(**payload)
+                        result = await agent_bridge.explore(
+                            session_id,
+                            transcript=agent_req.transcript,
+                            text=agent_req.text,
+                            pointer_hint=agent_req.pointer_hint,
+                            manual_bbox=agent_req.manual_bbox,
+                            copilot_confirmed=agent_req.copilot_confirmed,
+                            max_rounds=agent_req.max_rounds,
+                            reset_memory=agent_req.reset_memory,
+                            progress_sink=lambda message: websocket.send_json(
+                                {"type": "ProgressHint", "session_id": session_id, "text": message}
+                            ),
+                        )
+                    except Exception as exc:
+                        await websocket.send_json({"type": "Error", "message": str(exc)})
+                    else:
+                        await websocket.send_json(result)
 
                 elif event_type in ("RegionRequest", "region_request"):
                     req_data = {k: v for k, v in payload.items() if k != "type"}
