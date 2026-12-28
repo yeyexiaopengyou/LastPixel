@@ -205,7 +205,16 @@ class PerceptionTests(unittest.TestCase):
                       "audio_duration_ms": 1, "user_edited": False, "pointer_hint": None}
         outcome = DecisionEngine().plan(session, transcript, copilot_confirmed=False)
         self.assertEqual(outcome.status, DecisionStatus.COPILOT_CONFIRMATION_REQUIRED)
-        self.assertIsNone(outcome.region_request)
+        self.assertIsNotNone(outcome.region_request)
+        self.assertFalse(outcome.region_request["copilot_confirmed"])
+        self.assertEqual(outcome.region_request["requester"], "copilot")
+        confirmed = DecisionEngine().plan(session, transcript, copilot_confirmed=True,
+                                          copilot_candidate=outcome.region_request)
+        self.assertEqual(confirmed.status, DecisionStatus.REQUEST_READY)
+        self.assertTrue(confirmed.region_request["copilot_confirmed"])
+        self.assertEqual(confirmed.region_request["bbox_norm"], outcome.region_request["bbox_norm"])
+        invalid = DecisionEngine().plan(session, transcript, copilot_confirmed=True, copilot_candidate={"bad": True})
+        self.assertEqual(invalid.status, DecisionStatus.INVALID_INPUT)
         self.assertEqual(DecisionEngine().plan({**session, "control_mode": "autonomous"}, transcript).status,
                          DecisionStatus.REQUEST_READY)
         packet = {"type": "RegionPacket", "session_id": "s", "round_index": 1,

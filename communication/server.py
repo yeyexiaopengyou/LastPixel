@@ -6,6 +6,7 @@ Run locally:
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 from pathlib import Path
@@ -247,6 +248,33 @@ def create_app(
         await websocket.accept()
         await websocket.send_json({"type": "SessionState", "payload": state})
 
+        send_lock = asyncio.Lock()
+        agent_task: asyncio.Task | None = None
+
+        async def ws_send(payload: dict[str, Any]) -> None:
+            async with send_lock:
+                await websocket.send_json(payload)
+
+        async def run_agent(agent_req: AgentExploreRequest) -> None:
+            try:
+                result = await agent_bridge.explore(
+                    session_id,
+                    transcript=agent_req.transcript,
+                    text=agent_req.text,
+                    pointer_hint=agent_req.pointer_hint,
+                    manual_bbox=agent_req.manual_bbox,
+                    copilot_confirmed=agent_req.copilot_confirmed,
+                    max_rounds=agent_req.max_rounds,
+                    reset_memory=agent_req.reset_memory,
+                    progress_sink=lambda message: ws_send(
+                        {"type": "ProgressHint", "session_id": session_id, "text": message}
+                    ),
+                )
+            except Exception as exc:
+                await ws_send({"type": "Error", "message": str(exc)})
+            else:
+                await ws_send(result)
+
         try:
             while True:
                 msg = await websocket.receive_json()
@@ -263,62 +291,65 @@ def create_app(
                         user_edited=bool(payload.get("user_edited", False)),
                         pointer_hint=payload.get("pointer_hint"),
                     )
-                    await websocket.send_json(vt.model_dump())
+                    await ws_send(vt.model_dump())
 
                 elif event_type in ("AgentExplore", "agent_explore"):
+                    if agent_task is not None and not agent_task.done():
+                        await ws_send({"type": "Error", "message": "已有探索进行中，请先发送 BargeIn 打断。"})
+                        continue
                     try:
                         agent_req = AgentExploreRequest(**payload)
-                        result = await agent_bridge.explore(
-                            session_id,
-                            transcript=agent_req.transcript,
-                            text=agent_req.text,
-                            pointer_hint=agent_req.pointer_hint,
-                            manual_bbox=agent_req.manual_bbox,
-                            copilot_confirmed=agent_req.copilot_confirmed,
-                            max_rounds=agent_req.max_rounds,
-                            reset_memory=agent_req.reset_memory,
-                            progress_sink=lambda message: websocket.send_json(
-                                {"type": "ProgressHint", "session_id": session_id, "text": message}
-                            ),
-                        )
                     except Exception as exc:
-                        await websocket.send_json({"type": "Error", "message": str(exc)})
-                    else:
-                        await websocket.send_json(result)
+                        await ws_send({"type": "Error", "message": str(exc)})
+                        continue
+                    # Run in a background task so the receive loop stays free to
+                    # observe BargeIn while the model/exploration loop is active.
+                    agent_task = asyncio.create_task(run_agent(agent_req))
 
                 elif event_type in ("RegionRequest", "region_request"):
                     req_data = {k: v for k, v in payload.items() if k != "type"}
                     req_model = RegionRequest(**req_data)
                     hint_text = (req_model.progress_tts_short or req_model.reason or "")[:12]
                     if hint_text:
-                        await websocket.send_json(
+                        await ws_send(
                             {"type": "ProgressHint", "round_index": req_model.round_index, "text": hint_text}
                         )
                     pkt = manager.request_region(session_id, req_model)
-                    await websocket.send_json(pkt.model_dump())
+                    await ws_send(pkt.model_dump())
 
                 elif event_type in ("BudgetTopup", "budget_topup"):
                     req_data = {k: v for k, v in payload.items() if k != "type"}
                     budget = manager.topup_budget(session_id, BudgetTopupRequest(**req_data))
-                    await websocket.send_json({"type": "BudgetUpdated", "budget": budget})
+                    await ws_send({"type": "BudgetUpdated", "budget": budget})
 
                 elif event_type in ("BargeIn", "barge_in"):
-                    await websocket.send_json(
-                        {"type": "BargeInAck", "session_id": session_id, "stopped_tts": True, "timestamp": utc_now_iso()}
+                    interrupted = agent_bridge.cancel(session_id)
+                    await ws_send(
+                        {
+                            "type": "BargeInAck",
+                            "session_id": session_id,
+                            "stopped_tts": True,
+                            "agent_interrupted": interrupted,
+                            "timestamp": utc_now_iso(),
+                        }
                     )
 
                 elif event_type in ("RequestReveal", "request_reveal"):
                     req_data = {k: v for k, v in payload.items() if k != "type"}
                     reveal = await manager.finalize_and_reveal(session_id, RevealRequest(**req_data))
-                    await websocket.send_json(reveal.model_dump())
+                    await ws_send(reveal.model_dump())
 
                 elif event_type == "ping":
-                    await websocket.send_json({"type": "pong", "timestamp": utc_now_iso()})
+                    await ws_send({"type": "pong", "timestamp": utc_now_iso()})
 
                 else:
-                    await websocket.send_json({"type": "Error", "message": f"Unsupported event type: {event_type}"})
+                    await ws_send({"type": "Error", "message": f"Unsupported event type: {event_type}"})
         except WebSocketDisconnect:
             return
+        finally:
+            if agent_task is not None and not agent_task.done():
+                agent_bridge.cancel(session_id)
+                agent_task.cancel()
 
     if FRONTEND_DIR.is_dir():
         app.mount("/app", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

@@ -11,7 +11,8 @@
   - 请求：`{"text": "右上角第三个仪表的电压是多少？"}`，或直接传完整 `VoiceTranscript`（`{"transcript": {...}}`）；可选 `pointer_hint`、`manual_bbox`、`copilot_confirmed`、`max_rounds`、`reset_memory`。
   - 响应：`AgentResult`（`status`、`final_reveal`、`answer_text`、`confidence`、`rounds`、`progress_hints`、`latency_ms`、`reveal_request` 等）。
   - 最终揭晓：把响应中的 `reveal_request` POST 到 `/api/sessions/{session_id}/reveal`，网关会补 TTS 与 Ground Truth，返回公共 `FinalReveal`。
-- WebSocket：发送 `{"type": "AgentExplore", "text": "..."}`；服务端实时推送 `ProgressHint`，最后推送 `AgentResult`。
+- WebSocket：发送 `{"type": "AgentExplore", "text": "..."}`；服务端在后台任务中运行探索，实时推送 `ProgressHint`，最后推送 `AgentResult`。运行期间发送 `{"type": "BargeIn"}` 会取消当前探索（返回 `status="aborted"` 的 `AgentResult`），`BargeInAck.agent_interrupted` 表示是否命中运行中的探索。
+- **Copilot**：`copilot_confirmed=false` 时返回 `status="copilot_confirmation_required"` 与 `proposed_request`（`copilot_confirmed=false` 的候选 RegionRequest），前端据此画推荐框；确认后以 `{"text": "确认", "copilot_confirmed": true}` 再调用，网关复用缓存的候选与原问题，不再重新定位，确认后的请求才进入网关账本。
 - `GET /api/health` 的 `agent` 字段展示 VLM/OCR provider/model 与 `configured`（本地 Ollama 无需 Key；远程 Key 只显示 `api_key_configured`，不泄露原文）。
 
 启动：

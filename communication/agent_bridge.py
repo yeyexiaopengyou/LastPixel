@@ -11,6 +11,7 @@ RegionPacket. This bridge only:
 from __future__ import annotations
 
 import asyncio
+import threading
 import time
 from collections.abc import Mapping
 from typing import Any, Callable, Optional
@@ -40,6 +41,18 @@ class AgentBridge:
         self._explorer: Any = None
         self._init_error: Optional[str] = None
         self._run_lock = asyncio.Lock()
+        # Session-scoped pending Copilot proposal awaiting user confirmation.
+        self._pending_copilot: dict[str, dict[str, Any]] = {}
+        # Per-run thread-safe cancel events, set by BargeIn while a run is active.
+        self._cancel_events: dict[str, threading.Event] = {}
+
+    def cancel(self, session_id: str) -> bool:
+        """Request Barge-in: ask the active exploration for this session to stop."""
+        event = self._cancel_events.get(session_id)
+        if event is None:
+            return False
+        event.set()
+        return True
 
     # ------------------------------------------------------------------ setup
     def explorer(self) -> Any:
@@ -140,6 +153,7 @@ class AgentBridge:
             "answer_text": final.get("answer_text") if final else None,
             "abstained": final.get("abstained") if final else None,
             "confidence": final.get("confidence") if final else None,
+            "proposed_request": getattr(outcome, "proposed_request", None),
             "clarification_question": outcome.clarification_question,
             "clarification_candidates": [dict(item) for item in outcome.clarification_candidates],
             "additional_budget_bytes": outcome.additional_budget_bytes,
@@ -169,8 +183,19 @@ class AgentBridge:
         explorer = self.explorer()
         session_init = self._current_session_init(record)
         vt_payload = await self._resolve_transcript(session_id, transcript, text, pointer_hint)
+        pending = self._pending_copilot.pop(session_id, None)
+        use_candidate = None
+        explore_transcript = vt_payload
+        if copilot_confirmed and isinstance(pending, Mapping):
+            candidate = pending.get("request")
+            if isinstance(candidate, Mapping):
+                use_candidate = dict(candidate)
+                if isinstance(pending.get("transcript"), Mapping):
+                    explore_transcript = dict(pending["transcript"])
         requester = _SyncManagerRequester(self._manager, session_id)
         loop = asyncio.get_running_loop()
+        stop_event = threading.Event()
+        self._cancel_events[session_id] = stop_event
 
         def on_progress(message: str) -> None:
             if progress_sink is None:
@@ -183,14 +208,26 @@ class AgentBridge:
                 pass  # progress must never break the exploration
 
         started = time.perf_counter()
-        async with self._run_lock:
-            outcome = await asyncio.to_thread(
-                explorer.run, session_init, vt_payload, requester,
-                manual_bbox=manual_bbox,
-                copilot_confirmed=copilot_confirmed,
-                max_rounds=max_rounds,
-                reset_memory=reset_memory,
-                on_progress=on_progress if progress_sink is not None else None,
-            )
+        try:
+            async with self._run_lock:
+                outcome = await asyncio.to_thread(
+                    explorer.run, session_init, explore_transcript, requester,
+                    manual_bbox=manual_bbox,
+                    copilot_confirmed=copilot_confirmed,
+                    max_rounds=max_rounds,
+                    reset_memory=reset_memory,
+                    on_progress=on_progress if progress_sink is not None else None,
+                    should_stop=stop_event.is_set,
+                    copilot_candidate=use_candidate,
+                )
+        finally:
+            if self._cancel_events.get(session_id) is stop_event:
+                self._cancel_events.pop(session_id, None)
         latency_ms = max(0, int((time.perf_counter() - started) * 1000))
-        return self._response(session_id, outcome, latency_ms, vt_payload)
+        response = self._response(session_id, outcome, latency_ms, explore_transcript)
+        if response.get("status") == "copilot_confirmation_required" and response.get("proposed_request"):
+            self._pending_copilot[session_id] = {
+                "request": dict(response["proposed_request"]),
+                "transcript": dict(explore_transcript),
+            }
+        return response

@@ -236,6 +236,7 @@ class AgentExploreResponse(BaseModel):
     answer_text: str | None = None
     abstained: bool | None = None
     confidence: float | None = None
+    proposed_request: dict[str, Any] | None = None
     clarification_question: str | None = None
     clarification_candidates: list[dict[str, Any]] = Field(default_factory=list)
     additional_budget_bytes: int = 0

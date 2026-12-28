@@ -78,3 +78,9 @@ elif outcome.status.value == "budget_exhausted":
 ## 契约约束
 
 公共请求通过 `RegionRequestBuilder` 生成，字段与 `docs/INTERFACES.md` 示例完全一致，坐标为 `[x1, y1, x2, y2]` 且范围为 `[0,1]`。Contract 当前只给出 `visual_mode: "color"` 样例；其他枚举、拒绝态扩展及追加预算消息结构须由三号位确认，Decision 不自行扩展公共字段。
+
+## Copilot 候选确认与 Barge-in
+
+- `DecisionEngine.plan(..., copilot_confirmed=False)` 在 Copilot 模式下返回 `COPILOT_CONFIRMATION_REQUIRED`，并把候选 `RegionRequest`（`copilot_confirmed=false`）放在 `region_request` 中；该候选只是给前端画推荐框，不会发送给网关。
+- 确认时调用 `plan(..., copilot_confirmed=True, copilot_candidate=<候选>)` 或 `SessionExplorer.run(..., copilot_confirmed=True, copilot_candidate=<候选>)`：跳过定位器、复用候选 bbox/字节/质量，并只在这时才允许产生要提交网关的请求。
+- `SessionExplorer.run/run_async(..., should_stop=callable)` 在每个候选检查点（请求前、感知后返回前）检查打断；返回 `DecisionStatus.ABORTED` 且不产生 `final_reveal`。网关 WebSocket 的 `BargeIn` 通过 `AgentBridge.cancel(session_id)` 置位线程安全事件。

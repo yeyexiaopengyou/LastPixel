@@ -1,6 +1,8 @@
 """Gateway <-> Role #4 bridge tests (no real model required)."""
 from __future__ import annotations
 
+import threading
+import time
 import unittest
 from types import SimpleNamespace
 
@@ -41,6 +43,79 @@ class FakeExplorer:
             additional_budget_bytes=0, rounds=1,
             progress_hints=("正在定位目标区域", "正在识别局部读数"),
             status_history=("request_ready", "final_reveal_ready"),
+        )
+
+
+class CopilotFakeExplorer:
+    """Proposes a candidate first, then answers when confirmed with that candidate."""
+
+    def __init__(self):
+        self.calls = []
+
+    def run(self, session_init, voice_transcript, requester, **kwargs):
+        self.calls.append({"session_init": session_init, "transcript": voice_transcript, "kwargs": kwargs})
+        session_id = session_init["session_id"]
+        candidate = {
+            "type": "RegionRequest", "session_id": session_id, "round_index": 1,
+            "requester": "copilot", "bbox_norm": [0.65, 0.07, 0.95, 0.34],
+            "max_bytes": 1800, "quality_hint": 72, "visual_mode": "color",
+            "reason": "定位右上角仪表", "copilot_confirmed": False,
+            "progress_tts_short": "正在定位目标区域",
+        }
+        if kwargs.get("copilot_confirmed") and kwargs.get("copilot_candidate") is not None:
+            final = {
+                "type": "FinalReveal", "session_id": session_id, "status": "answered",
+                "answer_text": "12.36V", "evidence_bbox_norm": [0.65, 0.07, 0.95, 0.34],
+                "confidence": 0.94, "abstained": False,
+                "speech_output": {"spoken_script": "12.36V", "audio_base64": None, "ttfa_ms": None},
+                "summary_metrics": {"total_used_bytes": 3048, "remaining_bytes": 7192,
+                                    "request_count": 1, "total_latency_ms": 10},
+                "ground_truth_image_base64": None,
+            }
+            return SimpleNamespace(
+                status=DecisionStatus.FINAL_REVEAL_READY,
+                outcome=SimpleNamespace(message="Perception 已完成并转换为公共 FinalReveal。",
+                                        clarification_question=None, clarification_candidates=(),
+                                        additional_budget_bytes=0),
+                final_reveal=final, clarification_question=None, clarification_candidates=(),
+                additional_budget_bytes=0, rounds=1, progress_hints=(), status_history=("request_ready",),
+            )
+        return SimpleNamespace(
+            status=DecisionStatus.COPILOT_CONFIRMATION_REQUIRED,
+            outcome=SimpleNamespace(message="已准备候选区域，请确认后发送。",
+                                    clarification_question=None, clarification_candidates=(),
+                                    additional_budget_bytes=0),
+            final_reveal=None, proposed_request=candidate,
+            clarification_question=None, clarification_candidates=(),
+            additional_budget_bytes=0, rounds=0, progress_hints=(), status_history=(),
+        )
+
+
+class BlockingExplorer:
+    """Waits until should_stop() turns true, exercising the BargeIn cancel path."""
+
+    def __init__(self):
+        self.started = threading.Event()
+        self.finished = threading.Event()
+
+    def run(self, session_init, voice_transcript, requester, **kwargs):
+        should_stop = kwargs.get("should_stop")
+        self.started.set()
+        deadline = time.monotonic() + 5.0
+        while time.monotonic() < deadline:
+            if should_stop is not None and should_stop():
+                break
+            time.sleep(0.01)
+        self.finished.set()
+        aborted = should_stop is not None and should_stop()
+        status = DecisionStatus.ABORTED if aborted else DecisionStatus.REQUEST_READY
+        return SimpleNamespace(
+            status=status,
+            outcome=SimpleNamespace(message="用户打断，已停止探索。" if aborted else "done",
+                                    clarification_question=None, clarification_candidates=(),
+                                    additional_budget_bytes=0),
+            final_reveal=None, clarification_question=None, clarification_candidates=(),
+            additional_budget_bytes=0, rounds=1, progress_hints=(), status_history=(status.value,),
         )
 
 
@@ -127,6 +202,75 @@ class AgentBridgeTests(unittest.TestCase):
         self.assertEqual(second["crop"]["encoded_bytes"], 0)
         decision_packet(second, self.session_id)
         perception_packet(second)
+
+    def test_copilot_proposal_then_confirm_reuses_candidate_and_original_transcript(self):
+        session = self.client.post("/api/sessions", json={
+            "scene_id": "electronics_lab_01", "control_mode": "copilot",
+            "voice_mode": "mute", "budget_bytes": 10240,
+        }).json()
+        session_id = session["session_id"]
+        fake = CopilotFakeExplorer()
+        self.app.state.agent_bridge._explorer = fake
+
+        first = self.client.post(f"/api/sessions/{session_id}/agent/explore",
+                                 json={"text": "右上角仪表的电压是多少？"})
+        self.assertEqual(first.status_code, 200, first.text)
+        body = first.json()
+        self.assertEqual(body["status"], "copilot_confirmation_required")
+        self.assertIsNone(body["final_reveal"])
+        self.assertIsNone(body["reveal_request"])
+        proposed = body["proposed_request"]
+        self.assertIsNotNone(proposed)
+        self.assertFalse(proposed["copilot_confirmed"])
+        self.assertEqual(proposed["requester"], "copilot")
+        self.assertEqual(proposed["bbox_norm"], [0.65, 0.07, 0.95, 0.34])
+        self.assertIsNone(fake.calls[0]["kwargs"]["copilot_candidate"])
+
+        second = self.client.post(f"/api/sessions/{session_id}/agent/explore",
+                                  json={"text": "确认", "copilot_confirmed": True})
+        self.assertEqual(second.status_code, 200, second.text)
+        confirmed = second.json()
+        self.assertEqual(confirmed["status"], "final_reveal_ready")
+        self.assertEqual(confirmed["answer_text"], "12.36V")
+        call = fake.calls[1]
+        self.assertTrue(call["kwargs"]["copilot_confirmed"])
+        self.assertEqual(call["kwargs"]["copilot_candidate"]["bbox_norm"], proposed["bbox_norm"])
+        # Confirmation resumes the original question, not the word "确认".
+        self.assertEqual(call["transcript"]["text"], "右上角仪表的电压是多少？")
+
+        # A following unrelated turn must not reuse the consumed candidate.
+        self.client.post(f"/api/sessions/{session_id}/agent/explore", json={"text": "另一个问题"})
+        self.assertIsNone(fake.calls[2]["kwargs"]["copilot_candidate"])
+
+    def test_websocket_barge_in_cancels_active_agent_explore(self):
+        blocking = BlockingExplorer()
+        self.app.state.agent_bridge._explorer = blocking
+        with self.client.websocket_connect(f"/ws/sessions/{self.session_id}") as websocket:
+            self.assertEqual(websocket.receive_json()["type"], "SessionState")
+            websocket.send_json({"type": "AgentExplore", "text": "右上角仪表的电压是多少？"})
+            self.assertTrue(blocking.started.wait(3.0), "explorer did not start")
+            websocket.send_json({"type": "BargeIn"})
+            messages = []
+            seen_ack = seen_result = False
+            while not (seen_ack and seen_result):
+                message = websocket.receive_json()
+                messages.append(message)
+                seen_ack = seen_ack or message["type"] == "BargeInAck"
+                seen_result = seen_result or message["type"] == "AgentResult"
+        ack = next(message for message in messages if message["type"] == "BargeInAck")
+        self.assertTrue(ack["agent_interrupted"])
+        result = next(message for message in messages if message["type"] == "AgentResult")
+        self.assertEqual(result["status"], "aborted")
+        self.assertIsNone(result["final_reveal"])
+
+    def test_barge_in_without_active_run_reports_not_interrupted(self):
+        self.assertFalse(self.app.state.agent_bridge.cancel("unknown-session"))
+        with self.client.websocket_connect(f"/ws/sessions/{self.session_id}") as websocket:
+            self.assertEqual(websocket.receive_json()["type"], "SessionState")
+            websocket.send_json({"type": "BargeIn"})
+            ack = websocket.receive_json()
+        self.assertEqual(ack["type"], "BargeInAck")
+        self.assertFalse(ack["agent_interrupted"])
 
     def test_health_reports_agent_configuration_without_keys(self):
         body = self.client.get("/api/health").json()

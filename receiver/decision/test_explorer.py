@@ -263,6 +263,49 @@ class ExplorerTests(unittest.TestCase):
         self.assertEqual(manager.calls[0][0], "s")
         self.assertEqual(manager.calls[0][1]["round_index"], 1)
 
+    def test_copilot_returns_candidate_without_request_and_confirm_reuses_it(self):
+        explorer, _, _ = self.build_explorer([observation()], [observation()])
+        locator = explorer.decision.planner.locator
+        requester, calls = accepted_gateway("s", [(3000, 7240)])
+        first = explorer.run(session_init(mode="copilot"), transcript(text="仪表电压是多少？"), requester)
+        self.assertEqual(first.status, DecisionStatus.COPILOT_CONFIRMATION_REQUIRED)
+        self.assertEqual(calls, [])
+        self.assertIsNotNone(first.proposed_request)
+        self.assertFalse(first.proposed_request["copilot_confirmed"])
+        self.assertEqual(first.proposed_request["requester"], "copilot")
+        self.assertEqual(first.proposed_request["round_index"], 1)
+        locator_calls = locator.calls
+        self.assertGreaterEqual(locator_calls, 1)
+
+        confirmed = explorer.run(
+            session_init(mode="copilot"), transcript(text="确认"),
+            requester, copilot_confirmed=True, copilot_candidate=first.proposed_request,
+        )
+        self.assertEqual(confirmed.status, DecisionStatus.FINAL_REVEAL_READY)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["bbox_norm"], first.proposed_request["bbox_norm"])
+        self.assertTrue(calls[0]["copilot_confirmed"])
+        self.assertEqual(confirmed.final_reveal["answer_text"], "12.36V")
+        # Confirming resumes from the stored candidate and must not re-run the locator.
+        self.assertEqual(locator.calls, locator_calls)
+
+    def test_should_stop_aborts_after_perception_before_final_reveal(self):
+        explorer, _, _ = self.build_explorer([observation()], [observation()])
+        gateway, calls = accepted_gateway("s", [(3000, 7240), (4000, 6240)])
+        stop = {"value": False}
+
+        def requester(request):
+            packet = gateway(request)
+            stop["value"] = True
+            return packet
+
+        result = explorer.run(session_init(), transcript(text="仪表电压是多少？"), requester,
+                              should_stop=lambda: stop["value"])
+        self.assertEqual(result.status, DecisionStatus.ABORTED)
+        self.assertEqual(result.rounds, 1)
+        self.assertEqual(len(calls), 1)
+        self.assertIsNone(result.final_reveal)
+
     def test_ambiguous_pointer_returns_clarification_without_region_requests(self):
         memory = MemoryEngine()
         memory.start_session(session_init())
