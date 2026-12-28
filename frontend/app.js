@@ -1001,20 +1001,22 @@
         var audioB64 = null;
         var audioMime = "audio/webm";
         var audioBlob = global.VoiceController?.getLastAudioBlob?.();
-        if (audioBlob && audioBlob.size > 0 && customTranscriptObj && customTranscriptObj.audio_duration_ms > 0) {
+        if (audioBlob && audioBlob.size > 0 && customTranscriptObj && customTranscriptObj.audio_duration_ms > 0 && !customTranscriptObj._transcribedByBackend) {
           audioMime = audioBlob.type || "audio/webm";
           audioB64 = await blobToBase64(audioBlob);
         }
         var baselinePktCount = state.backendAutoPackets;
-        sendWS({
-          type: "VoiceInput",
-          text: vt.text,
-          audio_base64: audioB64,
-          mime_type: audioMime,
-          audio_duration_ms: vt.audio_duration_ms || 0,
-          user_edited: !!vt.user_edited,
-          pointer_hint: vt.pointer_hint
-        });
+        if (!customTranscriptObj || !customTranscriptObj._transcribedByBackend) {
+          sendWS({
+            type: "VoiceInput",
+            text: vt.text,
+            audio_base64: audioB64,
+            mime_type: audioMime,
+            audio_duration_ms: vt.audio_duration_ms || 0,
+            user_edited: !!vt.user_edited,
+            pointer_hint: vt.pointer_hint
+          });
+        }
         setSubtitle("已发送 VoiceInput 至三号位网关，等待实时多轮视觉流…");
 
         if (state.controlMode === "manual") {
@@ -2039,33 +2041,28 @@
     if (token !== state.runToken) return;
 
     if (agRes.status === "aborted") {
-      appendLog("red", "Agent", "探索已被用户打断，未输出最终结论");
-      setSubtitle("已打断当前探索，等待新的提问");
+      appendLog("red", "AgentAborted", "后端探索任务已被 Barge-in 打断中止");
+      setSubtitle("已中止本轮后端探索，随时可以重新提问");
+      global.VoiceController?.setState?.("idle", 0);
       return;
     }
 
-    // Copilot：后端返回候选 RegionRequest，前端展示虚线推荐框，确认后复用同一候选继续。
     if (agRes.status === "copilot_confirmation_required" && agRes.proposed_request) {
-      var proposed = agRes.proposed_request;
-      var copilotDecision = await showCopilotBar(
-        proposed.bbox_norm, proposed.max_bytes || 1800, proposed.reason, "Copilot 候选区"
-      );
-      if (token !== state.runToken) return;
-      if (copilotDecision === "confirm") {
-        appendLog("violet", "Copilot", "已确认候选区域，继续读取局部读数");
+      var prop = agRes.proposed_request;
+      auditAndShowPacket("RegionRequest", prop);
+      var act = await showCopilotBar(prop.bbox_norm, prop.max_bytes || 1800, prop.reason || "四号位 AI 推荐候选区域", "Copilot AI 候选区");
+      if (token !== state.runToken || act === "cancel" || act === "takeover") return;
+      if (act === "confirm") {
         var confirmedRes = await sendWsAgentExploreAndWait({
           type: "AgentExplore",
+          text: "确认",
           copilot_confirmed: true,
-          max_rounds: 4,
+          max_rounds: 3,
           reset_memory: false
         }, 35000);
         if (confirmedRes && token === state.runToken) {
           await handleAgentResult(confirmedRes, token);
         }
-      } else if (copilotDecision === "skip") {
-        appendLog("violet", "Copilot", "人工跳过候选区，未消耗视觉字节");
-      } else if (copilotDecision === "takeover") {
-        setSubtitle("已接管控制权：请在右侧舞台拖拽选区并点击「发送选区请求」");
       }
       return;
     }
@@ -2800,8 +2797,39 @@
     var vc = global.VoiceController;
     if (vc) {
       vc.setHandlers({
-        onTranscript: function (tr, reason) {
+        onTranscript: async function (tr, reason) {
+          var recBlob = vc.getLastAudioBlob ? vc.getLastAudioBlob() : null;
+          // 后端在线且采集到了真实录音 Blob：优先走三号位 POST /api/sessions/{id}/voice/transcribe（对接二号位后端 ASR + 热词纠错）
+          if (state.gatewayAvailable && state.backendSessionActive && state.sessionId && recBlob && recBlob.size > 0) {
+            setSubtitle("正在将录音上传至后端 ASR（二号位语音管线）转写…");
+            var b64 = await blobToBase64(recBlob);
+            if (b64) {
+              var serverVt = await fetchJsonWithTimeout(
+                state.apiBase + "/api/sessions/" + encodeURIComponent(state.sessionId) + "/voice/transcribe",
+                {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    audio_base64: b64,
+                    mime_type: recBlob.type || "audio/webm",
+                    audio_duration_ms: (tr && tr.audio_duration_ms) || 1500,
+                    text_fallback: (tr && tr.text) || null,
+                    user_edited: false,
+                    pointer_hint: state.pointerHint
+                  })
+                },
+                10000
+              );
+              if (serverVt && serverVt.text) {
+                tr = Object.assign({}, serverVt, { _transcribedByBackend: true });
+                auditAndShowPacket("VoiceTranscript", serverVt);
+                appendLog("mint", "BackendASR", "录音已由三号位/二号位完成转写：“" + serverVt.text + "”");
+              }
+            }
+          }
+
           if (!tr || !tr.text) {
+            vc.setState("idle", 0);
             toast("未捕获到清晰语音，可直接编辑输入框点击「发送提问」");
             return;
           }
