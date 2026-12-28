@@ -141,6 +141,53 @@ def check_budget_lock(page, width):
     print(width, "busy 1 KB rejected at", used, "B, archived", page.inner_text("#used-bytes"), "B")
 
 
+def check_copilot_budget(page, width):
+    import random
+    buf = io.BytesIO()
+    Image.frombytes("L", (720,540), random.Random(422).randbytes(720*540)).save(buf, "PNG")
+    page.click('[data-mode="copilot"]')
+    for change in (False, True):
+        old = page.evaluate("LastPixelApp.state.sessionId")
+        page.set_input_files("#file-input", dict(name="meter.png", mimeType="image/png", buffer=buf.getvalue()))
+        page.wait_for_function("""old => LastPixelApp.state.sessionId !== old &&
+            LastPixelApp.state.wsOnline && LastPixelApp.state.remoteMode === 'copilot'""", arg=old)
+        sid = page.evaluate("LastPixelApp.state.sessionId")
+        page.fill("#query-input", "这个仪表读数是多少？")
+        page.click("#btn-send-text")
+        page.click("#btn-copilot-confirm")
+        page.wait_for_selector("#copilot-bar.is-open")
+
+        def check_ledger(status):
+            gateway = page.evaluate("async id => (await fetch('/api/sessions/'+id)).json()", sid)
+            used = gateway["budget"]["used_bytes"]
+            assert gateway["status"] == status and gateway["step_count"] == 1
+            assert used > 1024 and gateway["budget"]["remaining_bytes"] == 10240 - used
+            assert page.evaluate("""() => {const s=LastPixelApp.state;
+                return [s.sessionId,s.busy,s.budgetBytes,s.usedBytes,s.trace.length,s.contractErrors]}""") == [
+                    sid, status == "active", 10240, used, 1, 0]
+            assert page.inner_text("#used-bytes") == f"{used:,}"
+            assert page.inner_text("#remaining-bytes") == f"{10240-used:,}"
+            assert page.inner_text("#round-text") == "1 / 3"
+            return used
+
+        used = check_ledger("active")
+        if change:
+            page.click('[data-kb="1"]')
+            page.press("#budget-slider", "ArrowLeft")
+            assert page.input_value("#budget-slider") == "10"
+            assert page.inner_text("#budget-label") == "10,240 B"
+            assert page.locator("#budget-presets .is-active").get_attribute("data-kb") == "10"
+            assert page.is_visible("#copilot-bar.is-open")
+            assert check_ledger("active") == used
+        page.click("#btn-copilot-skip")
+        page.click("#btn-copilot-skip")
+        page.wait_for_function("LastPixelApp.state.archived && LastPixelApp.state.truthUrl")
+        assert check_ledger("revealed") == used
+        print(width, "Copilot budget attempt" if change else "Copilot control", used, "B, same session revealed")
+        page.evaluate("LastPixelApp.state.remote.close()")
+        page.wait_for_function("!LastPixelApp.state.wsOnline")
+
+
 def main():
     with server() as origin, sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
@@ -169,6 +216,7 @@ def main():
                     page.click("#btn-tour-skip")
                 page.select_option("#tts-mode-select", "mute")
                 check_budget_lock(page, width)
+                check_copilot_budget(page, width)
                 page.reload(wait_until="networkidle")
                 if page.is_visible("#btn-tour-skip"):
                     page.click("#btn-tour-skip")

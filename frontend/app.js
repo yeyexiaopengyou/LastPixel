@@ -643,17 +643,53 @@
     state.remote = ws;
     state.remoteRound = 0;
     state.remotePatches = new Map();
+    let copilot = null;
+    const current = () => ws === state.remote && init.session_id === state.sessionId;
+    function endTurn() {
+      if (!current()) return;
+      copilot = null;
+      hideCopilotBar();
+      if ($("btn-manual-final").disabled) {
+        $("btn-manual-final").disabled = false;
+        $("btn-manual-send").disabled = !state.pendingManualReq;
+      }
+      state.busy = false;
+    }
+    function failTurn(err) {
+      if (!current()) return;
+      endTurn();
+      appendLog("red", "Gateway", String(err));
+      toast("网关请求失败，请重试");
+    }
+    // Human confirmation must never block the inbound packet queue.
+    async function recommend(turn) {
+      while (current() && copilot === turn && ws.readyState === 1) {
+        const slice = scene.slices[turn.index++];
+        if (!slice) {
+          copilot = null;
+          return declineUpload();
+        }
+        const choice = await showCopilotBar(slice.bbox,1800,slice.reason,slice.label);
+        if (!current() || copilot !== turn || ws.readyState !== 1) return;
+        if (choice === "skip") continue;
+        if (choice !== "confirm") return endTurn();
+        turn.pending = ++state.remoteRound;
+        ws.send(JSON.stringify({type:"RegionRequest", requester:"copilot",
+          round_index:turn.pending, bbox_norm:slice.bbox, max_bytes:1800, copilot_confirmed:true}));
+        return;
+      }
+    }
     ws.onclose = () => {
-      if (ws === state.remote) {
+      if (current()) {
         state.wsOnline = false;
         updateWsBadge();
-        state.busy = false;
+        endTurn();
       }
     };
     let sequence = Promise.resolve();
     ws.onmessage = ev => {
       sequence = sequence.then(async () => {
-        if (ws !== state.remote) return;
+        if (!current() || ws.readyState !== 1) return;
         const msg = JSON.parse(ev.data);
         switch (msg.type) {
           case "SessionState":
@@ -665,41 +701,46 @@
             state.transcripts.push(msg);
             auditAndShowPacket(msg.type,msg);
             setSubtitle(msg.text);
-            if (state.controlMode === "copilot") {
-              for (const slice of scene.slices) {
-                const choice = await showCopilotBar(slice.bbox,1800,slice.reason,slice.label);
-                if (ws !== state.remote || !["skip","confirm"].includes(choice)) return;
-                if (choice === "confirm") ws.send(JSON.stringify({type:"RegionRequest", requester:"copilot",
-                  round_index:++state.remoteRound, bbox_norm:slice.bbox, max_bytes:1800, copilot_confirmed:true}));
-              }
-              declineUpload();
-            }
+            if (init.control_mode === "copilot") {
+              copilot = {index:0, pending:null};
+              recommend(copilot).catch(failTurn);
+            } else if (init.control_mode === "manual") endTurn();
             break;
           case "RegionPacket":
             await consumeRegionPacket(msg,null);
+            if (!current()) return;
+            if (copilot && copilot.pending === msg.round_index) {
+              copilot.pending = null;
+              recommend(copilot).catch(failTurn);
+            } else if (init.control_mode === "manual" || state.copilotTakeover) {
+              endTurn();
+            }
             break;
           case "ProgressHint": setSubtitle(msg.text); break;
           case "Clarification":
           case "TurnAnswer":
+            endTurn();
             $("answer-banner-host").textContent = (msg.message || msg.answer_text) +
               (msg.memory_hit ? " · 复用本会话记忆，新增 0 B" : "") + " · 可继续提问";
             $("btn-confirm-reveal").hidden = msg.type !== "TurnAnswer";
             break;
           case "FinalReveal":
+            endTurn();
             state.archived = true;
             await consumeFinalReveal(msg);
             break;
           case "BargeInAck": setSubtitle("播报已停止"); break;
-          case "TurnStopped": freezeSession(); break;
-          case "Error": toast(msg.message); break;
+          case "TurnStopped": endTurn(); freezeSession(); break;
+          case "Error": endTurn(); toast(msg.message); break;
         }
-      }).catch(err => appendLog("red","Gateway",String(err)));
+      }).catch(failTurn);
     };
   }
 
   function declineUpload() {
     state.remote.send(JSON.stringify({type:"RequestReveal",status:"abstained",abstained:true,
       abstention_reason:"无可用识别模型",answer_text:"证据不足，未识别，无法确认答案。"}));
+    state.busy = true;
   }
 
   function clearSelection() {
@@ -709,6 +750,7 @@
     activeStage?.clearPending();
     $("manual-bbox-text").textContent = "请在当前图重新框选";
     $("btn-manual-send").disabled = true;
+    $("btn-manual-final").disabled = false;
     $("btn-confirm-reveal").hidden = true;
   }
 
@@ -720,6 +762,7 @@
   }
 
   function invalidateImage() {
+    state.busy = false;
     clearSelection();
     hideCopilotBar();
     hideClarifyBar();
@@ -1132,6 +1175,7 @@
     if (!state.sessionId || !state.senderImage) return toast("等待图像载入");
     var token = ++state.runToken;
     state.busy = true;
+    let awaitingGateway = false;
     state.startedAt = performance.now();
 
     try {
@@ -1174,6 +1218,7 @@
         if (state.remote?.readyState !== 1) return toast("等待网关连接");
         $("btn-confirm-reveal").hidden = true;
         state.remote.send(JSON.stringify({type:"VoiceInput",text:qText,input_source:vt.input_source || "text",user_edited:vt.user_edited,pointer_hint:vt.pointer_hint}));
+        awaitingGateway = true;
         clearPointerHint();
         return;
       }
@@ -1210,7 +1255,7 @@
       console.error("[LastPixel] Explore error:", err);
       toast("探索执行异常：" + (err && err.message ? err.message : String(err)));
     } finally {
-      if (token === state.runToken) state.busy = false;
+      if (!awaitingGateway && token === state.runToken) state.busy = false;
     }
   }
 
@@ -1521,6 +1566,7 @@
   }
 
   async function sendManualRegionRequest() {
+    if (state.remote && state.busy) return;
     if (state.archived || !state.senderImage || !state.sessionId ||
         state.pendingManualReq?.sessionId !== state.sessionId ||
         state.pendingManualReq.version !== state.imageVersion) {
@@ -1555,6 +1601,9 @@
       if (state.remote.readyState !== 1) return toast("等待网关连接");
       req.round_index = ++state.remoteRound;
       state.remote.send(JSON.stringify(req));
+      state.busy = true;
+      $("btn-manual-send").disabled = true;
+      $("btn-manual-final").disabled = true;
       return;
     }
     var curSt = activeStage.getState();
@@ -2372,7 +2421,10 @@
 
     // 5) 开始 / 重置 / 侧栏折叠 / 舞台揭晓原图 / 连续追问
     $("btn-confirm-reveal").addEventListener("click", () => {
-      if (!state.archived && state.wsOnline) state.remote.send(JSON.stringify({type:"RequestReveal"}));
+      if (!state.archived && !state.busy && state.remote?.readyState === 1) {
+        state.remote.send(JSON.stringify({type:"RequestReveal"}));
+        state.busy = true;
+      }
     });
     $("btn-start")?.addEventListener("click", function () { startExplore(null, null); });
     $("btn-reset")?.addEventListener("click", function () {
