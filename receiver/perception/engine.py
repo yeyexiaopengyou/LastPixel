@@ -20,6 +20,11 @@ class PerceptionEngine:
         self._vlm = vlm_client
         self._ocr = ocr_client
 
+    @property
+    def vlm_client(self):
+        """Injected VLM client (used by the optional grid locator)."""
+        return self._vlm
+
     @classmethod
     def from_env(cls, env=None, *, env_file=None, verify: bool = True) -> "PerceptionEngine":
         """Build an engine with real VLM/OCR clients from the server-side .env."""

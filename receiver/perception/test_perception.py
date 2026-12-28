@@ -136,6 +136,47 @@ class PerceptionTests(unittest.TestCase):
         self.assertIn("ocr_unavailable", result.ambiguities)
         self.assertEqual(result.confidence, 0.3938)
 
+    def test_multi_field_answer_keeps_number_and_mode(self):
+        vlm = Observation(answer="12.36 V，DC 模式", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.98)
+        ocr = Observation(answer="12.36 V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.97)
+        result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr)).perceive(make_request())
+        self.assertEqual(result.status, "answered")
+        self.assertEqual(result.answer_candidate, "12.36 V，DC 模式")
+        self.assertAlmostEqual(result.confidence, 0.979, places=3)
+
+    def test_mode_suffix_is_normalized(self):
+        vlm = Observation(answer="12.36V，DC", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.98)
+        ocr = Observation(answer="12.36V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.97)
+        result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr)).perceive(make_request())
+        self.assertEqual(result.status, "answered")
+        self.assertEqual(result.answer_candidate, "12.36V，DC 模式")
+
+    def test_mode_is_composed_from_visible_ocr_text(self):
+        vlm = Observation(answer="12.36 V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.98)
+        ocr = Observation(answer="12.36 V", text="12.36 V\nDC VOLTS", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.97)
+        result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr)).perceive(make_request())
+        self.assertEqual(result.status, "answered")
+        self.assertEqual(result.answer_candidate, "12.36 V，DC 模式")
+
+    def test_ocr_alternative_can_confirm_vlm_value(self):
+        vlm = Observation(answer="12.36 V", bbox_norm=(0.65, 0.07, 0.95, 0.34), confidence=0.98)
+        ocr = Observation(answer="20V", bbox_norm=(0.745, 0.256, 0.81, 0.278), confidence=0.969,
+                          alternatives=("-03", "DC VOLTS", "12.36"))
+        result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr)).perceive(make_request())
+        self.assertEqual(result.status, "answered")
+        self.assertEqual(result.answer_candidate, "12.36 V")
+        self.assertEqual(result.confidence, 0.9411)
+        self.assertEqual(result.bbox_norm, (0.65, 0.07, 0.95, 0.34))
+
+    def test_nested_vlm_and_ocr_boxes_count_as_spatially_consistent(self):
+        vlm = Observation(answer="12.36V", bbox_norm=(0.1, 0.1, 0.9, 0.9), confidence=0.98)
+        ocr = Observation(answer="12.36V", bbox_norm=(0.3, 0.3, 0.5, 0.5), confidence=0.97)
+        result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr)).perceive(make_request())
+        self.assertEqual(result.status, "answered")
+        self.assertEqual(result.answer_candidate, "12.36V")
+        self.assertEqual(result.confidence, 0.9415)
+        self.assertEqual(result.bbox_norm, (0.1, 0.1, 0.9, 0.9))
+
     def test_public_mapper_uses_only_final_reveal_fields(self):
         vlm = Observation(answer="12.36V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.99)
         result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(vlm)).perceive(make_request())
@@ -186,7 +227,16 @@ class PerceptionTests(unittest.TestCase):
                       "audio_duration_ms": 1, "user_edited": False, "pointer_hint": None}
         outcome = DecisionEngine().plan(session, transcript, copilot_confirmed=False)
         self.assertEqual(outcome.status, DecisionStatus.COPILOT_CONFIRMATION_REQUIRED)
-        self.assertIsNone(outcome.region_request)
+        self.assertIsNotNone(outcome.region_request)
+        self.assertFalse(outcome.region_request["copilot_confirmed"])
+        self.assertEqual(outcome.region_request["requester"], "copilot")
+        confirmed = DecisionEngine().plan(session, transcript, copilot_confirmed=True,
+                                          copilot_candidate=outcome.region_request)
+        self.assertEqual(confirmed.status, DecisionStatus.REQUEST_READY)
+        self.assertTrue(confirmed.region_request["copilot_confirmed"])
+        self.assertEqual(confirmed.region_request["bbox_norm"], outcome.region_request["bbox_norm"])
+        invalid = DecisionEngine().plan(session, transcript, copilot_confirmed=True, copilot_candidate={"bad": True})
+        self.assertEqual(invalid.status, DecisionStatus.INVALID_INPUT)
         self.assertEqual(DecisionEngine().plan({**session, "control_mode": "autonomous"}, transcript).status,
                          DecisionStatus.REQUEST_READY)
         packet = {"type": "RegionPacket", "session_id": "s", "round_index": 1,

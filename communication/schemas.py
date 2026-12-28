@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -214,3 +214,41 @@ class RevealRequest(BaseModel):
     confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     abstained: bool = False
     abstention_reason: str | None = None
+
+
+# ---------------------------------------------------------------------------
+# Role #4 agent turn (gateway <-> SessionExplorer bridge)
+# ---------------------------------------------------------------------------
+class AgentExploreRequest(BaseModel):
+    """Ask Role #4 to explore a session autonomously for one voice question."""
+
+    transcript: VoiceTranscript | None = None
+    text: str | None = None
+    pointer_hint: list[float] | None = None
+    manual_bbox: list[float] | None = None
+    copilot_confirmed: bool = False
+    max_rounds: int | None = Field(default=None, ge=1, le=20)
+    reset_memory: bool = False
+
+
+class AgentExploreResponse(BaseModel):
+    type: Literal["AgentResult"] = "AgentResult"
+    session_id: str
+    status: str
+    message: str = ""
+    # Role #4 FinalReveal shape (ground_truth_image_base64 is null here; the
+    # gateway populates GT/TTS when the client calls POST /reveal).
+    final_reveal: dict[str, Any] | None = None
+    answer_text: str | None = None
+    abstained: bool | None = None
+    confidence: float | None = None
+    proposed_request: dict[str, Any] | None = None
+    clarification_question: str | None = None
+    clarification_candidates: list[dict[str, Any]] = Field(default_factory=list)
+    additional_budget_bytes: int = 0
+    rounds: int = 0
+    progress_hints: list[str] = Field(default_factory=list)
+    status_history: list[str] = Field(default_factory=list)
+    latency_ms: int = 0
+    reveal_request: dict[str, Any] | None = None
+    voice_transcript: dict[str, Any] | None = None

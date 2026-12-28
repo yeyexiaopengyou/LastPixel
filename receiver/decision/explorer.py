@@ -70,6 +70,12 @@ class ExplorationOutcome:
     def perception_result(self) -> Any:
         return self.outcome.perception_result
 
+    @property
+    def proposed_request(self) -> Optional[dict]:
+        if self.outcome.status is DecisionStatus.COPILOT_CONFIRMATION_REQUIRED:
+            return self.outcome.region_request
+        return None
+
 
 @dataclass
 class _RunState:
@@ -82,6 +88,7 @@ class _RunState:
     on_progress: Optional[Callable[[str], Any]]
     started: float
     should_stop: Optional[Callable[[], bool]] = None
+    copilot_candidate: Any = None
     rounds: int = 0
     used_bytes: int = 0
     remaining_bytes: int = 0
@@ -92,6 +99,8 @@ class _RunState:
     latest_packet: Optional[Mapping[str, Any]] = None
     last_outcome: Optional[DecisionOutcome] = None
     last_plan: Any = None
+    last_accepted_bbox: Optional[tuple[float, ...]] = None
+    last_accepted_max_bytes: int = 0
 
 
 class SessionExplorer:
@@ -134,12 +143,14 @@ class SessionExplorer:
             request_region: Callable[[dict], Mapping[str, Any]], *, manual_bbox: Any = None,
             copilot_confirmed: bool = False, max_rounds: Optional[int] = None,
             on_progress: Optional[Callable[[str], Any]] = None,
-            reset_memory: bool = False, should_stop: Optional[Callable[[], bool]] = None) -> ExplorationOutcome:
+            reset_memory: bool = False, should_stop: Optional[Callable[[], bool]] = None,
+            copilot_candidate: Optional[Mapping[str, Any]] = None) -> ExplorationOutcome:
         """Synchronous loop; ``request_region`` must return a RegionPacket mapping."""
         requester = _as_callable(request_region)
         state = self._prepare_state(session_init, voice_transcript, manual_bbox=manual_bbox,
                                     copilot_confirmed=copilot_confirmed, max_rounds=max_rounds,
-                                    on_progress=on_progress, reset_memory=reset_memory, should_stop=should_stop)
+                                    on_progress=on_progress, reset_memory=reset_memory,
+                                    should_stop=should_stop, copilot_candidate=copilot_candidate)
         if isinstance(state, ExplorationOutcome):
             return state
         generator = self._explore(state)
@@ -165,12 +176,14 @@ class SessionExplorer:
                         request_region: Callable[[dict], Any], *, manual_bbox: Any = None,
                         copilot_confirmed: bool = False, max_rounds: Optional[int] = None,
                         on_progress: Optional[Callable[[str], Any]] = None,
-                        reset_memory: bool = False, should_stop: Optional[Callable[[], bool]] = None) -> ExplorationOutcome:
+                        reset_memory: bool = False, should_stop: Optional[Callable[[], bool]] = None,
+                        copilot_candidate: Optional[Mapping[str, Any]] = None) -> ExplorationOutcome:
         """Async loop for gateway/session-manager callers (awaits the requester)."""
         requester = _as_callable(request_region)
         state = self._prepare_state(session_init, voice_transcript, manual_bbox=manual_bbox,
                                     copilot_confirmed=copilot_confirmed, max_rounds=max_rounds,
-                                    on_progress=on_progress, reset_memory=reset_memory, should_stop=should_stop)
+                                    on_progress=on_progress, reset_memory=reset_memory,
+                                    should_stop=should_stop, copilot_candidate=copilot_candidate)
         if isinstance(state, ExplorationOutcome):
             return state
         generator = self._explore(state)
@@ -195,7 +208,8 @@ class SessionExplorer:
     def _prepare_state(self, session_init: Mapping[str, Any], voice_transcript: Mapping[str, Any], *,
                        manual_bbox: Any, copilot_confirmed: bool, max_rounds: Optional[int],
                        on_progress: Optional[Callable[[str], Any]], reset_memory: bool,
-                       should_stop: Optional[Callable[[], bool]] = None) -> _RunState | ExplorationOutcome:
+                       should_stop: Optional[Callable[[], bool]] = None,
+                       copilot_candidate: Optional[Mapping[str, Any]] = None) -> _RunState | ExplorationOutcome:
         rounds = self.max_rounds if max_rounds is None else max_rounds
         if isinstance(rounds, bool) or not isinstance(rounds, int) or not 1 <= rounds <= 20:
             return self._invalid("max_rounds must be an integer within [1, 20]")
@@ -213,7 +227,8 @@ class SessionExplorer:
         return _RunState(
             raw_session=session_init, raw_transcript=voice_transcript, session=session,
             manual_bbox=manual_bbox, copilot_confirmed=bool(copilot_confirmed), max_rounds=rounds,
-            on_progress=on_progress, should_stop=should_stop, started=time.perf_counter(),
+            on_progress=on_progress, should_stop=should_stop, copilot_candidate=copilot_candidate,
+            started=time.perf_counter(),
             used_bytes=session["used_bytes"], remaining_bytes=session["remaining_bytes"],
         )
 
@@ -226,6 +241,7 @@ class SessionExplorer:
         outcome = self.decision.plan(
             state.raw_session, state.raw_transcript,
             manual_bbox=state.manual_bbox, copilot_confirmed=state.copilot_confirmed,
+            copilot_candidate=state.copilot_candidate,
         )
         while True:
             self._record(state, outcome)
@@ -241,6 +257,19 @@ class SessionExplorer:
                                            internal_plan=outcome.internal_plan)
             if outcome.status != DecisionStatus.REQUEST_READY or not outcome.region_request:
                 return outcome
+            if state.last_accepted_bbox is not None:
+                requested_bbox = tuple(outcome.region_request.get("bbox_norm") or ())
+                requested_max = int(outcome.region_request.get("max_bytes") or 0)
+                if requested_bbox == state.last_accepted_bbox and requested_max <= state.last_accepted_max_bytes:
+                    return DecisionOutcome(
+                        DecisionStatus.NO_NEW_EVIDENCE, outcome.intent, None,
+                        "该区域已获取过且未提高清晰度，没有新的视觉证据，停止继续请求。",
+                        internal_plan=outcome.internal_plan,
+                        final_reveal=self._abstain_reveal(
+                            state, "该区域已获取过且未提高清晰度，没有新的视觉证据，系统拒绝继续猜测。"
+                        ),
+                        perception_result=state.latest_result,
+                    )
             if state.rounds >= state.max_rounds:
                 return self._max_rounds_outcome(state, outcome)
             request = outcome.region_request
@@ -255,6 +284,8 @@ class SessionExplorer:
             state.latest_packet = safe_packet
             self._record_packet(state, safe_packet)
             if safe_packet["accepted"]:
+                state.last_accepted_bbox = tuple(safe_packet["bbox_norm"])
+                state.last_accepted_max_bytes = int(request.get("max_bytes") or 0)
                 try:
                     self.memory.remember_region(packet, request)
                 except (MemoryInputError, TypeError, ValueError):
@@ -277,6 +308,9 @@ class SessionExplorer:
                     )
                 except (MemoryInputError, TypeError, ValueError):
                     pass  # untrusted/ambiguous results are simply not remembered
+                if self._stop_requested(state):
+                    return DecisionOutcome(DecisionStatus.ABORTED, outcome.intent, None, "用户打断，已停止探索。",
+                                           internal_plan=state.last_plan)
                 reveal = self._reveal(state, result, safe_packet)
                 if result.status == "answered":
                     return DecisionOutcome(DecisionStatus.FINAL_REVEAL_READY, outcome.intent, None,
@@ -299,6 +333,15 @@ class SessionExplorer:
                     state.raw_session, state.raw_transcript, region_packet=packet,
                     manual_bbox=state.manual_bbox, copilot_confirmed=state.copilot_confirmed,
                 )
+
+    @staticmethod
+    def _stop_requested(state: _RunState) -> bool:
+        if state.should_stop is None:
+            return False
+        try:
+            return bool(state.should_stop())
+        except Exception:
+            return False
 
     def _perceive(self, state: _RunState, packet: Mapping[str, Any]):
         if state.last_plan is None:

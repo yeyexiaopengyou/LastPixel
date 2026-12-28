@@ -49,6 +49,8 @@ bbox = locator.locate(session_id, "电压表", "电压", "右上角", session["t
 
 定位失败（缩略图非法、模型无框、置信度低于阈值）返回 `None`，Decision 继续回退到点击/空间规则/整图首轮。`SessionExplorer.from_env()` 已自动装配它。
 
+**编号网格防框偏**：`locator.py` 默认会在**仅用于定位的内存副本**上叠加 3×3 编号网格（`grid.py: overlay_numbered_grid`），提示 VLM 网格只作定位参考；叠加图与原图尺寸一致，所以返回的 `bbox_norm` 仍对应原图 0-1 坐标。读者（读数）调用始终使用原始 crop，不受网格影响；可通过 `ThumbnailVLMLocator(..., use_grid=False)` 关闭。
+
 ## 接入真实 VLM（本地 Qwen3-VL / 远程 Qwen-VL、GPT-4o、Gemini）
 
 > **重要：`qwen3:8b` 是纯文本模型，不能看图。** 本机 Ollama 中 `qwen3:8b` 的 `capabilities` 只有 `completion/tools/thinking`，没有 `vision`。如果把它配成 VLM，模型会无视图片并凭语言先验编造读数。`check_ollama_vision()` 会在构建客户端时直接报错阻止这种静默降级。
@@ -142,7 +144,7 @@ RapidOCR 的选择策略：优先选与问题属性单位匹配的读数行（�
 
 内部 `PerceptionResult` 字段为 `status`、`target`、`bbox_norm`、`answer_candidate`、`confidence`、`evidence_text`、`needs_refinement`、`ambiguities` 与 `fallback_used`；VLM/OCR 原始结构也保留在 Python 对象中供审计。它不是 `FinalReveal`，不得直接作为公共 JSON 发送。`status` 使用内部值 `answered`、`needs_refinement`、`ambiguity`、`insufficient_evidence`。
 
-融合置信度为：`clamp(0.45 × VLM置信度 + 0.40 × OCR置信度 + 0.15 × 空间一致性, 0, 1)`。空间一致性：两框 IoU ≥ 0.35 为 1；仅一方有框为 0.5；两框不匹配为 0。只有单一模型结果（另一方失败或无客户端）时再乘 0.75。各模型分值先限制在 `[0,1]`。
+融合置信度为：`clamp(0.45 × VLM置信度 + 0.40 × OCR置信度 + 0.15 × 空间一致性, 0, 1)`。空间一致性：两框 IoU ≥ 0.35 为 1；一个框包含另一个框（嵌套证据）为 0.75；仅一方有框为 0.5；两框不匹配为 0。只有单一模型结果（另一方失败或无客户端）时再乘 0.75。各模型分值先限制在 `[0,1]`。数值一致性按归一化字符串或“数字+兼容单位”比较（`12.36 V` 与 OCR 的 `12.36` 视为一致；`V` 与 `A` 不一致）；若 OCR 只选中了错误的行首候选但其 `alternatives` 中存在与 VLM 一致的读数，也按一致处理并保留带单位的 VLM 写法。**多字段答案**：当结论是电压/电流/功率读数且画面文字中出现 DC/AC 时，`answer_candidate` 会规范化为“读数，DC 模式”（例如 `12.36V，DC 模式`）；VLM 已给出的单位/模式优先保留，不会把模式判断混入数值冲突判定。
 
 VLM 与 OCR 的规范化读数不一致时不选择任一答案，返回 `needs_refinement`，答案置空并记录双方候选。目标类型或证据框明显冲突时返回 `ambiguity`。模型 bbox 非法或不在请求 crop 的全局 bbox 内时拒绝该融合结果并要求 refinement。高置信度、存在答案和证据框、且无冲突时才标记 `answered`。
 

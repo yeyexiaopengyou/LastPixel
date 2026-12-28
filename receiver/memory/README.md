@@ -28,7 +28,8 @@
 3. “刚才那个”“它”“这个仪表”“这个”关联最近一次显式记忆对象（不在“旁边”短语内时）。
 4. 未有可靠候选时返回 unresolved，不能猜测对象。
 5. 歧义时 `resolve_reference` 额外返回 `candidates`（`object_id/label/bbox_norm`）与 `clarification_question`（如“你指的是电压表A、电压表B中的哪一个？”）；它们只供 Decision/编排层内部使用，不进入公共 JSON。
-6. `has_session(session_id)` 供编排层判断是否需要为新会话初始化记忆；同一会话的追问复用已有对象/区域/转写历史。
+6. **澄清回复按标签消解**：后续 transcript 恰好等于某个候选 label 时返回 `rule="label_match"`；带 ASCII 区分后缀的 label（如“电压表A”）也允许在句子中匹配。泛化 label（“仪表/屏幕”）只做精确匹配，不会抢走 `pointer_hint` 优先解析；多个标签同时命中返回 `ambiguous_label`。Decision 会把原始 transcript 一并传给记忆，避免目标词解析截断“电压表A”的 A。
+7. `has_session(session_id)` 供编排层判断是否需要为新会话初始化记忆；同一会话的追问复用已有对象/区域/转写历史。
 
 `pointer_hint` 在契约中是 VoiceTranscript 的归一化二维坐标。模块调用方可从该字段传值；对象与点击的最终关联语义还需一号位确认画布坐标映射及点击与转写的配对时序。
 

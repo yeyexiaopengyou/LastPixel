@@ -618,11 +618,38 @@
     });
   }
 
+  const options = new URLSearchParams(global.location.search);
+  const agentEnabled = options.get("agent") === "1";
+  const experiment = agentEnabled && options.get("experiment") === "1";
+
+  async function recordedWav(blob) {
+    const audio = new OfflineAudioContext(1, 1, 16000);
+    const decoded = await audio.decodeAudioData(await blob.arrayBuffer());
+    const mono = new OfflineAudioContext(1, decoded.length, 16000);
+    const src = mono.createBufferSource();
+    src.buffer = decoded;
+    src.connect(mono.destination);
+    src.start();
+    const samples = (await mono.startRendering()).getChannelData(0);
+    const bytes = new Uint8Array(44 + samples.length * 2);
+    const view = new DataView(bytes.buffer);
+    for (const [offset, tag] of [[0,"RIFF"],[8,"WAVEfmt "],[36,"data"]])
+      bytes.set(new TextEncoder().encode(tag), offset);
+    for (const [offset, value] of [[4,bytes.length-8],[16,16],[24,16000],[28,32000],[40,bytes.length-44]])
+      view.setUint32(offset,value,true);
+    for (const [offset, value] of [[20,1],[22,1],[32,2],[34,16]])
+      view.setUint16(offset,value,true);
+    samples.forEach((x,i) => view.setInt16(44+2*i,clamp(x,-1,1)*32767,true));
+    let binary = "";
+    for (let i=0; i<bytes.length; i+=8192) binary += String.fromCharCode(...bytes.subarray(i,i+8192));
+    return {audio_base64:btoa(binary), mime_type:"audio/wav", audio_duration_ms:Math.round(samples.length/16)};
+  }
+
   async function startUpload(scene, img, version) {
     const canvas = drawScaled(img, img.naturalWidth, img.naturalHeight, "color");
     const uploaded = await postJSON("/api/scenes/upload", {image_base64:canvas.toDataURL("image/png"), scene_name:scene.name});
     const init = await postJSON("/api/sessions", {scene_id:uploaded.scene.scene_id,
-      control_mode:state.controlMode, budget_bytes:Math.min(10240,state.budgetBytes)});
+      control_mode:state.controlMode, experiment, budget_bytes:Math.min(10240,state.budgetBytes)});
     if (version !== state.runToken) return;
     state.sessionId = init.session_id;
     state.lastSessionInit = init;
@@ -686,6 +713,36 @@
         endTurn();
       }
     };
+    function askAgent(fields) {
+      ws.send(JSON.stringify({type:"AgentExplore", stream_steps:true, ...fields}));
+    }
+    async function handleAgent(msg) {
+      const proposal = msg.proposed_request;
+      if (msg.status === "copilot_confirmation_required" && proposal) {
+        const choice = await showCopilotBar(proposal.bbox_norm, proposal.max_bytes, proposal.reason);
+        if (!current() || ws.readyState !== 1) return;
+        if (choice === "confirm") return askAgent({copilot_confirmed:true});
+        return endTurn();
+      }
+      if (experiment && msg.additional_budget_bytes > 0) {
+        const add = Math.max(1024, Math.ceil(msg.additional_budget_bytes / 1024)*1024);
+        if (state.budgetBytes + add <= 51200 && global.confirm("实验会话需要追加 " + add + " B，确认后继续原问题？")) {
+          const updated = await postJSON("/api/sessions/"+init.session_id+"/budget/topup",
+            {additional_bytes:add, confirmed_by:"click"});
+          if (!current()) return;
+          syncBudgetControls(updated.budget_bytes);
+          activeStage.state.budget.total = updated.budget_bytes;
+          syncTelemetryUI();
+          return askAgent({transcript:msg.voice_transcript, reset_memory:false});
+        }
+      }
+      if (msg.reveal_request && msg.status !== "clarification_required") {
+        ws.send(JSON.stringify({type:"RequestReveal", ...msg.reveal_request}));
+        return;
+      }
+      endTurn();
+      $("answer-banner-host").textContent = msg.clarification_question || msg.message || "探索已停止";
+    }
     let sequence = Promise.resolve();
     ws.onmessage = ev => {
       sequence = sequence.then(async () => {
@@ -701,10 +758,15 @@
             state.transcripts.push(msg);
             auditAndShowPacket(msg.type,msg);
             setSubtitle(msg.text);
-            if (init.control_mode === "copilot") {
+            if (agentEnabled && init.control_mode !== "manual") {
+              askAgent({transcript:msg});
+            } else if (init.control_mode === "copilot") {
               copilot = {index:0, pending:null};
               recommend(copilot).catch(failTurn);
             } else if (init.control_mode === "manual") endTurn();
+            break;
+          case "AgentResult":
+            handleAgent(msg).catch(failTurn);
             break;
           case "RegionPacket":
             await consumeRegionPacket(msg,null);
@@ -1155,7 +1217,7 @@
   /* --------------------------------------------------------------------------
    * 主探索流程：语音/文本提问 → 意图识别 → 多轮主动视觉请求 / 记忆复用 → 终局播报
    * ------------------------------------------------------------------------ */
-  async function startExplore(customTranscriptObj, exploreModeHint) {
+  async function startExplore(customTranscriptObj, exploreModeHint, recording) {
     if (state.archived) return toast("归档只读，请先选择新场景");
     if (state.currentScene.unverified && location.pathname.startsWith("/app/") && state.remote?.readyState !== 1)
       return toast("等待网关连接");
@@ -1217,7 +1279,15 @@
       if (state.currentScene.unverified && location.pathname.startsWith("/app/")) {
         if (state.remote?.readyState !== 1) return toast("等待网关连接");
         $("btn-confirm-reveal").hidden = true;
-        state.remote.send(JSON.stringify({type:"VoiceInput",text:qText,input_source:vt.input_source || "text",user_edited:vt.user_edited,pointer_hint:vt.pointer_hint}));
+        let audio = {};
+        if (recording?.size && options.get("asr") === "1") {
+          try { audio = await recordedWav(recording); }
+          catch { return toast("录音解码失败，请重录或手动发送文字"); }
+          if (state.runToken !== token || state.remote?.readyState !== 1) return;
+        }
+        state.remote.send(JSON.stringify({type:"VoiceInput", text:audio.audio_base64 ? undefined : qText,
+          input_source:vt.input_source || "text",user_edited:vt.user_edited,pointer_hint:vt.pointer_hint,
+          transcribe_only:agentEnabled, ...audio}));
         awaitingGateway = true;
         clearPointerHint();
         return;
@@ -2544,7 +2614,7 @@
     var vc = global.VoiceController;
     if (vc) {
       vc.setHandlers({
-        onTranscript: function (tr, reason) {
+        onTranscript: function (tr, reason, recording) {
           if (!tr || !tr.text) {
             toast("未捕获到清晰语音，可直接编辑输入框点击「发送提问」");
             return;
@@ -2560,7 +2630,7 @@
             toast("已填入实时字幕，核对微调后点击发送");
             return;
           }
-          startExplore(tr, null);
+          startExplore(tr, null, recording);
         },
         onWakeTriggered: function () {
           appendLog("mint", "WakeWord", "命中免手语音唤醒词（播放 0.2s Ding! 提示音，激活聆听态）");

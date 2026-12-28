@@ -17,10 +17,13 @@ from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnec
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from communication.agent_bridge import AgentBridge
 from communication.budget import utc_now_iso
 from communication.config import GatewaySettings, load_settings
 from communication.gateway import ExternalModelGateway
 from communication.schemas import (
+    AgentExploreRequest,
+    AgentExploreResponse,
     BudgetTopupRequest,
     CreateSessionRequest,
     FinalReveal,
@@ -50,6 +53,7 @@ def create_app(
     img_vault = vault or RawImageVault(preload_builtins=True)
     gateway = ExternalModelGateway(cfg)
     manager = SessionManager(vault=img_vault, gateway=gateway)
+    agent_bridge = AgentBridge(manager)
 
     app = FastAPI(
         title="LastPixel Communication & Sender Gateway",
@@ -68,6 +72,7 @@ def create_app(
     app.state.vault = img_vault
     app.state.gateway = gateway
     app.state.manager = manager
+    app.state.agent_bridge = agent_bridge
 
     @app.exception_handler(ValueError)
     async def invalid_input(request, exc):
@@ -83,6 +88,7 @@ def create_app(
             "sample_replays_ready": SAMPLE_REPLAYS_PATH.is_file(),
             "gateway": cfg.public_status(),
             "teammate_modules": gateway.module_status(),
+            "agent": agent_bridge.status(),
             "timestamp": utc_now_iso(),
         }
 
@@ -169,6 +175,33 @@ def create_app(
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.post("/api/sessions/{session_id}/agent/explore", response_model=AgentExploreResponse)
+    async def agent_explore(session_id: str, req: AgentExploreRequest) -> AgentExploreResponse:
+        """Run Role #4's multi-round VLM/OCR exploration for one question.
+
+        Returns an AgentResult with Role #4's FinalReveal shape. Call
+        POST /api/sessions/{id}/reveal with `reveal_request` to let the gateway
+        populate TTS + ground truth and emit the final public FinalReveal.
+        """
+        try:
+            result = await agent_bridge.explore(
+                session_id,
+                transcript=req.transcript,
+                text=req.text,
+                pointer_hint=req.pointer_hint,
+                manual_bbox=req.manual_bbox,
+                copilot_confirmed=req.copilot_confirmed,
+                max_rounds=req.max_rounds,
+                reset_memory=req.reset_memory,
+            )
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(status_code=400, detail="Invalid agent input") from exc
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Agent unavailable") from exc
+        return AgentExploreResponse(**result)
+
     @app.post("/api/sessions/{session_id}/reveal", response_model=FinalReveal)
     async def reveal_session(session_id: str, req: RevealRequest) -> FinalReveal:
         try:
@@ -237,13 +270,44 @@ def create_app(
             try:
                 result = await manager.finalize_and_reveal(session_id, req)
                 if result.speech_output.spoken_script:
-                    await websocket.send_json(result.model_dump())
+                    await ws_send(result.model_dump())
                 else:
-                    await websocket.send_json({"type": "TurnStopped", "session_id": session_id})
+                    await ws_send({"type": "TurnStopped", "session_id": session_id})
             except ValueError:
-                await websocket.send_json({"type": "Error", "message": "Invalid reveal"})
+                await ws_send({"type": "Error", "message": "Invalid reveal"})
             except (WebSocketDisconnect, RuntimeError):
                 return
+        send_lock = asyncio.Lock()
+        agent_task: asyncio.Task | None = None
+
+        async def ws_send(payload: dict[str, Any]) -> None:
+            async with send_lock:
+                await websocket.send_json(payload)
+
+        async def run_agent(agent_req: AgentExploreRequest, stream_steps: bool) -> None:
+            record = manager.get_session(session_id)
+            start = len(record.steps)
+            try:
+                result = await agent_bridge.explore(
+                    session_id,
+                    transcript=agent_req.transcript,
+                    text=agent_req.text,
+                    pointer_hint=agent_req.pointer_hint,
+                    manual_bbox=agent_req.manual_bbox,
+                    copilot_confirmed=agent_req.copilot_confirmed,
+                    max_rounds=agent_req.max_rounds,
+                    reset_memory=agent_req.reset_memory,
+                    progress_sink=lambda message: ws_send(
+                        {"type": "ProgressHint", "session_id": session_id, "text": message}
+                    ),
+                )
+            except Exception as exc:
+                await ws_send({"type": "Error", "message": "Invalid agent request or unavailable agent"})
+            else:
+                if stream_steps:
+                    for step in record.steps[start:]:
+                        await ws_send(step.model_dump())
+                await ws_send(result)
 
         try:
             while True:
@@ -263,41 +327,54 @@ def create_app(
                             input_source=payload.get("input_source", "text"),
                             pointer_hint=payload.get("pointer_hint"),
                         )
-                        await websocket.send_json(vt.model_dump())
-                        if state["control_mode"] == "autonomous" and (
+                        await ws_send(vt.model_dump())
+                        if not payload.get("transcribe_only") and state["control_mode"] == "autonomous" and (
                                 payload.get("explore") or not img_vault.get_scene_summary(state["scene_id"]).is_builtin):
                             from communication.receiver_bridge import explore_upload
                             packets, turn = await explore_upload(manager, session_id, vt)
                             for packet in packets:
-                                await websocket.send_json(packet)
+                                await ws_send(packet)
                             if isinstance(turn, dict):
-                                await websocket.send_json(dict(turn, session_id=session_id))
+                                await ws_send(dict(turn, session_id=session_id))
                                 continue
                             task = asyncio.create_task(finish(turn))
                             jobs.add(task)
                             task.add_done_callback(jobs.discard)
                             await asyncio.sleep(0)
 
+                    elif event_type in ("AgentExplore", "agent_explore"):
+                        if agent_task is not None and not agent_task.done():
+                            await ws_send({"type": "Error", "message": "已有探索进行中，请先发送 BargeIn 打断。"})
+                            continue
+                        try:
+                            agent_req = AgentExploreRequest(**payload)
+                        except Exception as exc:
+                            await ws_send({"type": "Error", "message": "Invalid agent request or unavailable agent"})
+                            continue
+                        # Run in a background task so the receive loop stays free to
+                        # observe BargeIn while the model/exploration loop is active.
+                        agent_task = asyncio.create_task(run_agent(agent_req, payload.get("stream_steps") is True))
+
                     elif event_type in ("RegionRequest", "region_request"):
                         req_data = {k: v for k, v in payload.items() if k != "type"}
                         req_model = RegionRequest(**req_data)
                         hint_text = (req_model.progress_tts_short or req_model.reason or "")[:12]
                         if hint_text:
-                            await websocket.send_json(
+                            await ws_send(
                                 {"type": "ProgressHint", "round_index": req_model.round_index, "text": hint_text}
                             )
                         pkt = manager.request_region(session_id, req_model)
-                        await websocket.send_json(pkt.model_dump())
+                        await ws_send(pkt.model_dump())
 
                     elif event_type in ("BudgetTopup", "budget_topup"):
                         req_data = {k: v for k, v in payload.items() if k != "type"}
                         budget = manager.topup_budget(session_id, BudgetTopupRequest(**req_data))
-                        await websocket.send_json({"type": "BudgetUpdated", "budget": budget})
+                        await ws_send({"type": "BudgetUpdated", "budget": budget})
 
                     elif event_type in ("BargeIn", "barge_in"):
                         stopped = manager.interrupt(session_id)
-                        await websocket.send_json(
-                            {"type": "BargeInAck", "session_id": session_id, "stopped_tts": stopped, "timestamp": utc_now_iso()}
+                        await ws_send(
+                            {"type": "BargeInAck", "session_id": session_id, "agent_interrupted": agent_bridge.cancel(session_id), "stopped_tts": stopped, "timestamp": utc_now_iso()}
                         )
 
                     elif event_type in ("RequestReveal", "request_reveal"):
@@ -309,14 +386,18 @@ def create_app(
                         await asyncio.sleep(0)
 
                     elif event_type == "ping":
-                        await websocket.send_json({"type": "pong", "timestamp": utc_now_iso()})
+                        await ws_send({"type": "pong", "timestamp": utc_now_iso()})
 
                     else:
-                        await websocket.send_json({"type": "Error", "message": f"Unsupported event type: {event_type}"})
+                        await ws_send({"type": "Error", "message": f"Unsupported event type: {event_type}"})
                 except (ValueError, TypeError, AttributeError):
-                    await websocket.send_json({"type": "Error", "message": "Invalid request or session state"})
+                    await ws_send({"type": "Error", "message": "Invalid request or session state"})
         except WebSocketDisconnect:
             return
+        finally:
+            if agent_task is not None and not agent_task.done():
+                agent_bridge.cancel(session_id)
+                agent_task.cancel()
 
     if FRONTEND_DIR.is_dir():
         app.mount("/app", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

@@ -264,6 +264,13 @@ class BootstrapTests(unittest.TestCase):
 
 
 class OCRSelectionTests(unittest.TestCase):
+    def test_prefers_more_precise_reading_over_short_rating_label(self):
+        lines = [
+            _Line("5 V", 0.99, (0.5, 0.7, 0.6, 0.8)),
+            _Line("12.36 V", 0.90, (0.2, 0.2, 0.8, 0.5)),
+        ]
+        self.assertEqual(_select(lines, "电压是多少")[1], "12.36 V")
+
     def test_selection_prefers_requested_unit_and_state(self):
         lines = [
             _Line("DC", 0.99, (0.3, 0.7, 0.5, 0.8)),
@@ -345,6 +352,47 @@ class LiveOllamaTests(unittest.TestCase):
             PerceptionRequest("屏幕上的电压是多少？", VisualInput(blank.getvalue(), "thumbnail")))
         self.assertNotEqual(result.status, "answered")
         self.assertIsNone(result.answer_candidate)
+
+
+class GridLocatorTests(unittest.TestCase):
+    def test_overlay_keeps_dimensions_and_changes_pixels(self):
+        if not can_make_image():
+            self.skipTest("Pillow/numpy not installed")
+        from PIL import Image
+
+        from receiver.perception.grid import overlay_numbered_grid
+
+        original = test_png()
+        overlay = overlay_numbered_grid(original)
+        self.assertTrue(overlay.startswith(b"\x89PNG"))
+        self.assertNotEqual(overlay, original)
+        with Image.open(io.BytesIO(original)) as before, Image.open(io.BytesIO(overlay)) as after:
+            self.assertEqual(before.size, after.size)
+
+    def test_locator_sends_numbered_grid_and_returns_original_coordinates(self):
+        if not can_make_image():
+            self.skipTest("Pillow/numpy not installed")
+        from receiver.perception.locator import ThumbnailVLMLocator
+
+        class RecordingVLM:
+            def __init__(self):
+                self.images = []
+                self.questions = []
+
+            def analyze(self, image, *, question, target_hint=None):
+                self.images.append(image)
+                self.questions.append(question)
+                return Observation(target="仪表", answer="仪表", bbox_norm=(0.2, 0.2, 0.8, 0.8), confidence=0.99)
+
+        vlm = RecordingVLM()
+        engine = PerceptionEngine(vlm_client=vlm)
+        png = test_png()
+        thumbnail = {"format": "png", "data_base64": base64.b64encode(png).decode("ascii"),
+                     "encoded_bytes": len(png), "meta_bytes": 0}
+        bbox = ThumbnailVLMLocator(engine, use_grid=True).locate("s", "仪表", None, "右上角", thumbnail)
+        self.assertEqual(tuple(bbox), (0.2, 0.2, 0.8, 0.8))
+        self.assertEqual(vlm.images[0].mime_type, "image/png")
+        self.assertIn("编号网格", vlm.questions[0])
 
 
 if __name__ == "__main__":

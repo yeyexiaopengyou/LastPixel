@@ -196,7 +196,7 @@ class MemoryEngine:
         if not isinstance(packet, Mapping) or packet.get("type") != "RegionPacket":
             raise MemoryInputError("type must be RegionPacket")
         session = self._session(packet.get("session_id"))
-        allowed = {"type", "session_id", "round_index", "accepted", "reject_reason", "cache_hit", "bbox_norm", "crop", "used_bytes", "remaining_bytes"}
+        allowed = {"type", "session_id", "round_index", "accepted", "reject_reason", "cache_hit", "bbox_norm", "crop", "used_bytes", "remaining_bytes", "suggested_topup_bytes"}
         if set(packet) - allowed:
             raise MemoryInputError("RegionPacket contains unsupported fields")
         if not isinstance(packet.get("accepted"), bool):
@@ -280,7 +280,32 @@ class MemoryEngine:
         selected: Optional[RememberedObject] = None
         rule = "unresolved"
         candidates_objects: list[RememberedObject] = []
-        if pointer_hint is not None:
+        # A clarification reply names the chosen candidate label (e.g. "电压表A").
+        # Explicit labels take precedence over a possibly stale pointer_hint.
+        # Generic labels ("仪表"/"屏幕") only match an exact reply; substring
+        # matching is limited to labels with a distinguishing ASCII suffix.
+        normalized_text = normalized.casefold()
+        labelled = [
+            (re.sub(r"\s+", "", (obj.label or "")).casefold(), obj)
+            for obj in objects
+        ]
+        exact = [obj for label, obj in labelled if label and normalized_text == label]
+        label_matches: list[tuple[int, RememberedObject]] = []
+        if exact:
+            label_matches = [(0, obj) for obj in exact]
+        else:
+            for label, obj in labelled:
+                if label and label in normalized_text and any(ch.isascii() and ch.isalnum() for ch in label):
+                    label_matches.append((len(label), obj))
+        if label_matches:
+            longest = max(length for length, _ in label_matches)
+            best = [obj for length, obj in label_matches if length == longest]
+            if len(best) == 1:
+                selected, rule = best[0], "label_match"
+            else:
+                selected, rule = None, "ambiguous_label"
+                candidates_objects = best
+        if selected is None and rule == "unresolved" and pointer_hint is not None:
             if not isinstance(pointer_hint, (list, tuple)) or len(pointer_hint) != 2:
                 raise MemoryInputError("pointer_hint must be null or [x, y]")
             x, y = pointer_hint

@@ -14,17 +14,17 @@ class RegionMemory(Protocol):
     def resolve_reference(self, session_id: str, text: str, *, pointer_hint: Optional[Sequence[float]] = None) -> Mapping[str, Any]: ...
 
 
-_AMBIGUOUS_RULES = {"ambiguous_pointer", "ambiguous_adjacent"}
+_AMBIGUOUS_RULES = {"ambiguous_pointer", "ambiguous_adjacent", "ambiguous_label"}
 
 
-def _resolve_reference(memory: RegionMemory, session_id: str, target_text: str, attribute: Optional[str], spatial_description: Optional[str], pointer_hint: Optional[tuple[float, float]]) -> Optional[Mapping[str, Any]]:
+def _resolve_reference(memory: RegionMemory, session_id: str, target_text: str, attribute: Optional[str], spatial_description: Optional[str], pointer_hint: Optional[tuple[float, float]], source_text: Optional[str] = None) -> Optional[Mapping[str, Any]]:
     """Translate parsed intent into MemoryEngine's reference API.
 
-    Reference resolution receives the original target phrase plus pointer hint.
-    Attribute/spatial qualifiers remain in the reference text to avoid falsely
-    matching a different remembered target.
+    Reference resolution receives the parsed target phrase plus pointer hint.
+    The original transcript is also included so clarification replies that name
+    a remembered label (e.g. "电压表A") are not truncated by target parsing.
     """
-    query = " ".join(part for part in (target_text, attribute or "", spatial_description or "") if part)
+    query = " ".join(part for part in (source_text or "", target_text, attribute or "", spatial_description or "") if part)
     return memory.resolve_reference(session_id, query, pointer_hint=pointer_hint)
 
 
@@ -37,7 +37,7 @@ class SpatialPlanner:
         self.memory = memory
         self.locator = locator
 
-    def plan(self, session_id: str, target_text: str, attribute: Optional[str], spatial_description: Optional[str], pointer_hint: Optional[tuple[float, float]], thumbnail: Optional[Mapping[str, Any]], round_index: int, last_packet: Optional[Mapping[str, Any]]) -> tuple[Optional[tuple[float, float, float, float]], bool, str, Optional[Mapping[str, Any]]]:
+    def plan(self, session_id: str, target_text: str, attribute: Optional[str], spatial_description: Optional[str], pointer_hint: Optional[tuple[float, float]], thumbnail: Optional[Mapping[str, Any]], round_index: int, last_packet: Optional[Mapping[str, Any]], source_text: Optional[str] = None) -> tuple[Optional[tuple[float, float, float, float]], bool, str, Optional[Mapping[str, Any]]]:
         """Return (bbox, remembered, reason, memory_resolution).
 
         ``memory_resolution`` is passed through so the engine can surface an
@@ -48,7 +48,7 @@ class SpatialPlanner:
         resolution: Optional[Mapping[str, Any]] = None
         if self.memory is not None:
             try:
-                resolution = _resolve_reference(self.memory, session_id, target_text, attribute, spatial_description, pointer_hint)
+                resolution = _resolve_reference(self.memory, session_id, target_text, attribute, spatial_description, pointer_hint, source_text)
                 if isinstance(resolution, Mapping) and resolution.get("resolved") is True and resolution.get("bbox_norm") is not None:
                     # Memory is only a region hint; gateway cache_hit remains authoritative.
                     return validate_bbox(resolution["bbox_norm"]), True, "基于会话记忆定位区域", resolution

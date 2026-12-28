@@ -73,8 +73,14 @@ elif outcome.status.value == "budget_exhausted":
 - 网关侧同步/异步调用：`run(...)` 接收同步 `request_region`；`run_async(...)` 接收返回 packet 或 awaitable 的 `request_region`。两者共用同一状态机。`SessionManagerRequester(session_manager, session_id, RegionRequest)` 可直接作为 `request_region` 使用，把公共 `RegionRequest` 发给三号位网关并返回 `RegionPacket` 字典。
 - Barge-in：`should_stop` 回调在每轮请求前检查；返回真时立即停止并给出 `DecisionStatus.ABORTED`，不再请求下一轮或调用模型。
 - 记忆会话：默认自动为新 `session_id` 建会话；同一 `session_id` 的后续追问会复用已有记忆，`reset_memory=True` 可强制重置。
-- 当前 `communication/` 网关尚未自动调用 `SessionExplorer`（仅自动探测 `route_voice_intent`）；接入需要在 `server.py/session_manager.py` 增加一个 agent turn 入口，把上面的 `requester` 适配到 `request_region`。四号位内部闭环与测试已完成。
+- 已通过网关 `POST /api/sessions/{session_id}/agent/explore` 与 WebSocket `AgentExplore` 接入（`communication/agent_bridge.py`，见 `docs/INTERFACES.md` 第四节的联调扩展）。网关仍独占 RegionPacket/账本/Sender；四号位只处理缩略图与已计费 crop。
 
 ## 契约约束
 
 公共请求通过 `RegionRequestBuilder` 生成，字段与 `docs/INTERFACES.md` 示例完全一致，坐标为 `[x1, y1, x2, y2]` 且范围为 `[0,1]`。Contract 当前只给出 `visual_mode: "color"` 样例；其他枚举、拒绝态扩展及追加预算消息结构须由三号位确认，Decision 不自行扩展公共字段。
+
+## Copilot 候选确认与 Barge-in
+
+- `DecisionEngine.plan(..., copilot_confirmed=False)` 在 Copilot 模式下返回 `COPILOT_CONFIRMATION_REQUIRED`，并把候选 `RegionRequest`（`copilot_confirmed=false`）放在 `region_request` 中；该候选只是给前端画推荐框，不会发送给网关。
+- 确认时调用 `plan(..., copilot_confirmed=True, copilot_candidate=<候选>)` 或 `SessionExplorer.run(..., copilot_confirmed=True, copilot_candidate=<候选>)`：跳过定位器、复用候选 bbox/字节/质量，并只在这时才允许产生要提交网关的请求。
+- `SessionExplorer.run/run_async(..., should_stop=callable)` 在每个候选检查点（请求前、感知后返回前）检查打断；返回 `DecisionStatus.ABORTED` 且不产生 `final_reveal`。网关 WebSocket 的 `BargeIn` 通过 `AgentBridge.cancel(session_id)` 置位线程安全事件。

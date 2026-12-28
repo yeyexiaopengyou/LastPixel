@@ -14,10 +14,76 @@ def _answer(obs: Observation | None) -> str | None:
     return (obs.answer or obs.text or "").strip() or None
 
 
+_PURE_READING_RE = re.compile(r"^([+-]?\d+(?:\.\d+)?)\s*([A-Za-z%°℃µμ]+)?$")
+
+
+def _pure_reading(value: str) -> tuple[str, str] | None:
+    """Return (number, unit) only for a standalone reading like 12.36 V / 20V."""
+    match = _PURE_READING_RE.match(value.strip())
+    if not match:
+        return None
+    unit = (match.group(2) or "").casefold().replace("volt", "v").replace("伏特", "v").replace("伏", "v")
+    return match.group(1), unit
+
+
+_READING_TOKEN_RE = re.compile(r"([+-]?\d+(?:\.\d+)?)\s*([A-Za-z%°℃µμ]+)?")
+_MODE_RE = re.compile(r"(?<![A-Za-z0-9])(AC|DC)(?![A-Za-z0-9])", re.IGNORECASE)
+
+
+def _first_reading(value: str) -> tuple[str, str] | None:
+    """First numeric reading (number, normalized unit) in a longer answer."""
+    match = _READING_TOKEN_RE.search(value or "")
+    if not match:
+        return None
+    unit = (match.group(2) or "").casefold().replace("volt", "v").replace("伏特", "v").replace("伏", "v")
+    return match.group(1), unit
+
+
 def _same_value(a: str, b: str) -> bool:
     def normalize(s: str) -> str:
         return s.casefold().replace(" ", "").replace("volt", "v").replace("伏特", "v").replace("伏", "v")
-    return normalize(a) == normalize(b)
+    if normalize(a) == normalize(b):
+        return True
+    # OCR may read the display digits without the nearby "V" unit while the VLM
+    # includes it; numeric equality with compatible units is still agreement.
+    left, right = _pure_reading(a), _pure_reading(b)
+    if left and right:
+        if left[0] == right[0] and (left[1] == right[1] or not left[1] or not right[1]):
+            return True
+    # One side may carry extra context (e.g. "12.36 V，DC 模式") while the other
+    # is a pure reading. Compare the first numeric reading in that case.
+    if left is not None or right is not None:
+        fa, fb = _first_reading(a), _first_reading(b)
+        if fa and fb and fa[0] == fb[0] and (fa[1] == fb[1] or not fa[1] or not fb[1]):
+            return True
+    return False
+
+
+def _compose_mode_answer(chosen: str | None, *texts: str | None) -> str | None:
+    """Append a visible DC/AC mode to an electrical reading (multi-field answer)."""
+    if not chosen:
+        return chosen
+    reading = _first_reading(chosen)
+    if not reading or reading[1] not in {"v", "mv", "kv", "a", "ma", "ua", "w", "kw"}:
+        return chosen
+    mode = None
+    for text in texts:
+        match = _MODE_RE.search(text or "")
+        if match:
+            mode = match.group(1).upper()
+            break
+    if not mode:
+        own_match = _MODE_RE.search(chosen)
+        if own_match:
+            mode = own_match.group(1).upper()
+    if not mode:
+        return chosen
+    mode_pattern = rf"(?<![A-Za-z0-9]){mode}(?![A-Za-z0-9])"
+    if re.search(mode_pattern, chosen, re.IGNORECASE):
+        if "模式" in chosen:
+            return chosen
+        return re.sub(mode_pattern, f"{mode} 模式", chosen, count=1, flags=re.IGNORECASE)
+    return f"{chosen}，{mode} 模式"
 
 
 def _valid_obs(obs: Observation | None, frame: Sequence[float]) -> Observation | None:
@@ -54,24 +120,55 @@ def fuse_observations(
     vb, ob = (vlm.bbox_norm if vlm else None), (ocr.bbox_norm if ocr else None)
     spatial = 0.0
     if vb and ob:
-        spatial = 1.0 if bbox_iou(vb, ob) >= 0.35 else 0.0
+        iou = bbox_iou(vb, ob)
+        if iou >= 0.35:
+            spatial = 1.0
+        elif contains_bbox(vb, ob) or contains_bbox(ob, vb):
+            # A VLM region box commonly encloses the smaller OCR text box;
+            # nested evidence is spatially consistent even when IoU is low.
+            spatial = 0.75
     elif vb or ob:
         spatial = 0.5
 
     if va and oa and not _same_value(va, oa):
-        conflict_confidence = round(0.45 * (vlm.confidence if vlm else 0) + 0.40 * (ocr.confidence if ocr else 0) + 0.15 * spatial, 4)
-        return PerceptionResult("needs_refinement", request.target_hint or (vlm.target if vlm else None),
-                                vb if vb and vb == ob else None, None, conflict_confidence,
-                                "VLM 与 OCR 识别结果冲突", vlm, ocr,
-                                (f"vlm={va}", f"ocr={oa}"), True, False)
+        # OCR reads several lines in one crop; if the VLM value matches any OCR
+        # candidate (not just the OCR client's top pick), the two agree on the
+        # value. Keep VLM's fuller unit-bearing spelling when possible.
+        matched = False
+        if ocr is not None:
+            for alternative in ocr.alternatives:
+                if _same_value(va, alternative):
+                    oa = va
+                    matched = True
+                    break
+        if not matched and vlm is not None:
+            for alternative in vlm.alternatives:
+                if _same_value(oa, alternative):
+                    va = oa
+                    matched = True
+                    break
+        if not matched:
+            conflict_confidence = round(0.45 * (vlm.confidence if vlm else 0) + 0.40 * (ocr.confidence if ocr else 0) + 0.15 * spatial, 4)
+            return PerceptionResult("needs_refinement", request.target_hint or (vlm.target if vlm else None),
+                                    vb if vb and vb == ob else None, None, conflict_confidence,
+                                    "VLM 与 OCR 识别结果冲突", vlm, ocr,
+                                    (f"vlm={va}", f"ocr={oa}"), True, False)
 
     ambiguities: list[str] = []
     if vlm and ocr and vlm.target and ocr.target and vlm.target.casefold() != ocr.target.casefold():
         ambiguities.append("VLM 与 OCR 对目标类别的判断不一致")
-    if vb and ob and bbox_iou(vb, ob) < 0.10:
+    if vb and ob and bbox_iou(vb, ob) < 0.10 and not (contains_bbox(vb, ob) or contains_bbox(ob, vb)):
         ambiguities.append("VLM 与 OCR 证据框位置不一致")
 
     chosen = oa or va
+    if va and oa and _same_value(va, oa):
+        # Keep the richer of two agreeing answers (e.g. VLM unit/mode details).
+        chosen = va if len(va) >= len(oa) else oa
+    chosen = _compose_mode_answer(
+        chosen,
+        vlm.text if vlm else None, ocr.text if ocr else None,
+        vlm.evidence_text if vlm else None, ocr.evidence_text if ocr else None,
+    )
     target = request.target_hint or (vlm.target if vlm else None) or (ocr.target if ocr else None)
     bbox = vb or ob
     if vb and ob and bbox_iou(vb, ob) >= 0.35:
