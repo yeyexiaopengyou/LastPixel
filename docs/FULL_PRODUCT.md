@@ -1,11 +1,16 @@
 # LastPixel 本地整合与运行手册
 
-2026-12-28 香港时间 00:39 拉取后以 origin/dev 为基底。远端 10 个分支与拉取前的跟踪引用一致，未发现标签。仅在本地 integration/full-product-20261228 整合。
+2026-12-28 香港时间 15:23 起整合，基线为本地 8548fff。仅在 integration/full-product-20261228 合入 origin/dev，保留原有离线工作台和正式预算约束。
+
+普通上传默认沿用已验收的离线、多轮记忆路径。访问 `/app/?agent=1` 可在自主和 Copilot 模式下使用 AgentExplore。Copilot 每次确认只授权一张切片。服务端先发实际切片，再发 AgentResult，揭晓前不会下发原图。启用 `LASTPIXEL_OFFLINE=1` 时不加载真实模型，证据不足时拒答。
+
+实验追加仅在 `/app/?agent=1&experiment=1` 下启用，明确确认后继续同一问题，不计入正式评测。可单独用 `asr=1` 开启录音上传，浏览器将录音转为单声道 16 kHz PCM16 WAV，需另行配置识别服务。未开启时保留浏览器转写。离线运行 `python -m tools.check_agent_workbench` 可复验双屏追加与确认。
 
 | origin 分支 | 头提交 | 内容与处理 |
 |---|---|---|
 | main | 59e7d02 | 发送端保险库、网关、回放，已包含 |
-| dev | 2d6237a | 最新多轮决策整合，基底 |
+| dev | fd799ea | 网关、追加续跑、澄清、多字段读数和网格定位 |
+| feature/pos4-gateway-bridge | 8276084 | 已由 dev 包含 |
 | feature/pos1-workbench | 70b1877 | 工作台、引导和回放，已包含 |
 | feature/pos2-speech-bench | 3602517 | 语音、数据和评测，已包含 |
 | feature/pos3-gateway-sender | 0431097 | 初始骨架，正式实现已在 main |

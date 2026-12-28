@@ -137,7 +137,7 @@ def validate_voice_transcript(payload: Mapping[str, Any], expected_session_id: O
     }
 
 
-def _validate_visual_container(value: Any, name: str, *, required: bool, allowed_fields: Optional[set[str]] = None, allow_zero_bytes: bool = False) -> Optional[dict]:
+def _validate_visual_container(value: Any, name: str, *, required: bool, allowed_fields: Optional[set[str]] = None) -> Optional[dict]:
     if value is None and not required:
         return None
     if not isinstance(value, Mapping):
@@ -160,10 +160,7 @@ def _validate_visual_container(value: Any, name: str, *, required: bool, allowed
     if not decoded:
         raise ValidationError(f"{name}.data_base64 must not be empty")
     if "encoded_bytes" in value and len(decoded) != value["encoded_bytes"]:
-        # Gateway cache hits carry encoded_bytes=0 (zero visual bytes charged)
-        # while data_base64 is the reused image payload.
-        if not (allow_zero_bytes and value["encoded_bytes"] == 0):
-            raise ValidationError(f"{name}.encoded_bytes does not match decoded data")
+        raise ValidationError(f"{name}.encoded_bytes does not match decoded data")
     # Return only the thumbnail fields the decision-side locator is allowed to see.
     return {key: value[key] for key in ("format", "data_base64", "encoded_bytes", "meta_bytes") if key in value}
 
@@ -171,7 +168,7 @@ def _validate_visual_container(value: Any, name: str, *, required: bool, allowed
 def validate_session_init(payload: Mapping[str, Any]) -> dict:
     if not isinstance(payload, Mapping) or payload.get("type") != "SessionInit":
         raise ValidationError("type must be SessionInit")
-    _reject_extra_fields(payload, {"type", "session_id", "scene_type", "control_mode", "budget_bytes", "used_bytes", "remaining_bytes", "aspect_ratio", "thumbnail", "traditional_baseline_10kb", "hotspots"}, "SessionInit")
+    _reject_extra_fields(payload, {"type", "session_id", "scene_type", "control_mode", "budget_bytes", "used_bytes", "remaining_bytes", "aspect_ratio", "thumbnail", "traditional_baseline_10kb"}, "SessionInit")
     for key in ("session_id", "control_mode", "budget_bytes", "used_bytes", "remaining_bytes"):
         if key not in payload:
             raise ValidationError(f"missing SessionInit field: {key}")
@@ -197,7 +194,7 @@ def validate_session_init(payload: Mapping[str, Any]) -> dict:
 def validate_region_packet(payload: Mapping[str, Any], session_id: str) -> dict:
     if not isinstance(payload, Mapping) or payload.get("type") != "RegionPacket":
         raise ValidationError("type must be RegionPacket")
-    _reject_extra_fields(payload, {"type", "session_id", "round_index", "accepted", "reject_reason", "cache_hit", "bbox_norm", "crop", "used_bytes", "remaining_bytes", "suggested_topup_bytes"}, "RegionPacket")
+    _reject_extra_fields(payload, {"type", "session_id", "round_index", "accepted", "reject_reason", "cache_hit", "bbox_norm", "crop", "used_bytes", "remaining_bytes"}, "RegionPacket")
     for key in ("reject_reason",):
         if key in payload and payload[key] is not None and not isinstance(payload[key], str):
             raise ValidationError(f"RegionPacket {key} must be a string or null")
@@ -216,7 +213,7 @@ def validate_region_packet(payload: Mapping[str, Any], session_id: str) -> dict:
     if payload["accepted"]:
         bbox = validate_bbox(payload.get("bbox_norm"))
         crop_value = payload.get("crop")
-        crop = _validate_visual_container(crop_value, "RegionPacket.crop", required=True, allowed_fields={"format", "visual_mode", "data_base64", "encoded_bytes", "meta_bytes"}, allow_zero_bytes=payload.get("cache_hit") is True)
+        crop = _validate_visual_container(crop_value, "RegionPacket.crop", required=True, allowed_fields={"format", "visual_mode", "data_base64", "encoded_bytes", "meta_bytes"})
         if "visual_mode" in crop_value and not isinstance(crop_value["visual_mode"], str):
             raise ValidationError("RegionPacket.crop.visual_mode must be a string")
     for key in ("used_bytes", "remaining_bytes"):

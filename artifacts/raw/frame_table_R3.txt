@@ -1,0 +1,8 @@
+# R3 Frame Table (S06 Barge-in + 0B Cache Hit)
+# FPS = 30
+
+start_ledger: {"used": 6532, "rem": 3708, "cacheHits": 0, "traceLen": 3}
+barge_in: {"t_s": 1.587, "frame": 48}
+followup_listening: {"t_s": 2.495, "frame": 75}
+cache_hit_true: {"t_s": 4.501, "frame": 136, "used_bytes": 6532, "cache_hits": 1}
+end_ledger: {"used": 6532, "rem": 3708, "cacheHits": 1, "traceLen": 4}

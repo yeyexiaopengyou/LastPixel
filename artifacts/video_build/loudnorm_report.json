@@ -1,0 +1,317 @@
+{
+  "tts_engine": "edge-tts (free Microsoft Neural Chinese TTS, zero paid API, zero keys)",
+  "authorization_note": "Joe Lee explicitly approved switching to edge-tts in #547, overriding v2 §4.3 offline-only TTS constraint; original OneCore WAVs preserved under artifacts/video_build/audio/vo/.",
+  "voices": {
+    "narrator": "zh-CN-YunyangNeural",
+    "interactive_and_readout": "zh-CN-XiaoxiaoNeural"
+  },
+  "master_audio": "artifacts/video_build/audio/master_mix_edge.m4a",
+  "codec": "aac-lc 192k 48000Hz stereo",
+  "ducking": "sidechaincompress threshold=0.015 ratio=8 attack=15ms release=260ms (~10-12dB ducking during VO)",
+  "pass1_pre_loudnorm": {
+    "input_i": "-22.53",
+    "input_tp": "-5.67",
+    "input_lra": "5.50",
+    "input_thresh": "-32.63",
+    "output_i": "-16.11",
+    "output_tp": "-1.50",
+    "output_lra": "5.10",
+    "output_thresh": "-26.21",
+    "normalization_type": "dynamic",
+    "target_offset": "0.11"
+  },
+  "final_verified_loudnorm": {
+    "input_i": "-16.11",
+    "input_tp": "-1.65",
+    "input_lra": "5.10",
+    "input_thresh": "-26.23",
+    "output_i": "-16.28",
+    "output_tp": "-1.50",
+    "output_lra": "4.90",
+    "output_thresh": "-26.38",
+    "normalization_type": "dynamic",
+    "target_offset": "0.28"
+  },
+  "within_spec_neg16_lufs_pm1": true,
+  "within_spec_tp_le_neg1_5": true,
+  "vo_placements": [
+    {
+      "id": "vo_S01",
+      "start_s": 0.35,
+      "end_s": 6.157,
+      "voice": "zh-CN-YunyangNeural",
+      "rate": "+7%",
+      "text": "一张四K原图。极窄带宽下，能传回来的，只剩一万零二百四十字节。"
+    },
+    {
+      "id": "vo_S02",
+      "start_s": 7.35,
+      "end_s": 11.251,
+      "voice": "zh-CN-YunyangNeural",
+      "rate": "+0%",
+      "text": "整张图硬压进一万字节？读数，先糊了。"
+    },
+    {
+      "id": "vo_S03",
+      "start_s": 15.1,
+      "end_s": 19.324,
+      "voice": "zh-CN-YunyangNeural",
+      "rate": "+11%",
+      "text": "换一种问法，不用传整图。直接开口，问你想看的那块。"
+    },
+    {
+      "id": "inscene_S03_ask",
+      "start_s": 19.65,
+      "end_s": 21.909,
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "rate": "+4%",
+      "text": "右上角万用表的电压是多少？"
+    },
+    {
+      "id": "vo_S04",
+      "start_s": 23.4,
+      "end_s": 26.4,
+      "voice": "zh-CN-YunyangNeural",
+      "rate": "+0%",
+      "text": "它听懂了。只把这一块，传回来。"
+    },
+    {
+      "id": "vo_S05",
+      "start_s": 34.0,
+      "end_s": 36.165,
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "rate": "-4%",
+      "text": "电压，十二点三六伏。"
+    },
+    {
+      "id": "vo_S06",
+      "start_s": 43.037,
+      "end_s": 48.888,
+      "voice": "zh-CN-YunyangNeural",
+      "rate": "+4%",
+      "text": "话没说完？张口就能打断。再问一句，它记得刚才那块，零字节。"
+    },
+    {
+      "id": "vo_S07",
+      "start_s": 52.35,
+      "end_s": 56.319,
+      "voice": "zh-CN-YunyangNeural",
+      "rate": "+2%",
+      "text": "拿不准的地方，它会先问你。你一句话，就能拍板。"
+    },
+    {
+      "id": "inscene_S07_confirm",
+      "start_s": 57.2,
+      "end_s": 59.53,
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "rate": "+4%",
+      "text": "确认请求右上角三号电源。"
+    },
+    {
+      "id": "vo_S08",
+      "start_s": 62.6,
+      "end_s": 64.715,
+      "voice": "zh-CN-YunyangNeural",
+      "rate": "-2%",
+      "text": "证据齐了，才揭开原图。"
+    },
+    {
+      "id": "vo_S09",
+      "start_s": 72.35,
+      "end_s": 79.003,
+      "voice": "zh-CN-YunyangNeural",
+      "rate": "+6%",
+      "text": "三次预置回放，八千三百八十八字节，五千五百零三，五千六百一十八，都在限额之内。"
+    },
+    {
+      "id": "vo_S10",
+      "start_s": 82.35,
+      "end_s": 86.483,
+      "voice": "zh-CN-YunyangNeural",
+      "rate": "-2%",
+      "text": "图可以糊。读数，不能糊。LastPixel。"
+    }
+  ],
+  "sfx_cues": [
+    {
+      "event": "S01_gate_pulse",
+      "t_s": 0.05,
+      "frame": 2,
+      "peak_db": -14.0
+    },
+    {
+      "event": "S01_gate_click",
+      "t_s": 0.95,
+      "frame": 28,
+      "peak_db": -16.0
+    },
+    {
+      "event": "S02_muffle_thud",
+      "t_s": 7.0,
+      "frame": 210,
+      "peak_db": -16.0
+    },
+    {
+      "event": "S03_mic_click",
+      "t_s": 15.551,
+      "frame": 467,
+      "peak_db": -16.0
+    },
+    {
+      "event": "S03_wake_ding",
+      "t_s": 15.591,
+      "frame": 468,
+      "peak_db": -14.5
+    },
+    {
+      "event": "S03_asr_blip_1",
+      "t_s": 16.651,
+      "frame": 500,
+      "peak_db": -24.0
+    },
+    {
+      "event": "S03_asr_blip_2",
+      "t_s": 17.301,
+      "frame": 519,
+      "peak_db": -24.0
+    },
+    {
+      "event": "S03_asr_blip_3",
+      "t_s": 17.951,
+      "frame": 539,
+      "peak_db": -24.0
+    },
+    {
+      "event": "S03_asr_blip_4",
+      "t_s": 18.601,
+      "frame": 558,
+      "peak_db": -24.0
+    },
+    {
+      "event": "S03_pointer_ping",
+      "t_s": 19.368,
+      "frame": 581,
+      "peak_db": -17.0
+    },
+    {
+      "event": "S04_whoosh",
+      "t_s": 23.0,
+      "frame": 690,
+      "peak_db": -17.0
+    },
+    {
+      "event": "S04_radar_scan",
+      "t_s": 23.8,
+      "frame": 714,
+      "peak_db": -18.5
+    },
+    {
+      "event": "S04_budget_tick_1",
+      "t_s": 26.067,
+      "frame": 782,
+      "peak_db": -15.5
+    },
+    {
+      "event": "S04_budget_tick_2",
+      "t_s": 26.187,
+      "frame": 786,
+      "peak_db": -15.5
+    },
+    {
+      "event": "S04_budget_tick_3",
+      "t_s": 26.307,
+      "frame": 789,
+      "peak_db": -15.5
+    },
+    {
+      "event": "S05_speak_blip",
+      "t_s": 33.2,
+      "frame": 996,
+      "peak_db": -20.0
+    },
+    {
+      "event": "S05_answer_chime",
+      "t_s": 37.8,
+      "frame": 1134,
+      "peak_db": -15.0
+    },
+    {
+      "event": "S06_barge_in_cut",
+      "t_s": 42.587,
+      "frame": 1278,
+      "peak_db": -14.0
+    },
+    {
+      "event": "S06_cache_hit_1",
+      "t_s": 45.501,
+      "frame": 1365,
+      "peak_db": -15.5
+    },
+    {
+      "event": "S06_cache_hit_2",
+      "t_s": 45.661,
+      "frame": 1370,
+      "peak_db": -15.0
+    },
+    {
+      "event": "S07_copilot_prompt_1",
+      "t_s": 54.962,
+      "frame": 1649,
+      "peak_db": -17.0
+    },
+    {
+      "event": "S07_copilot_prompt_2",
+      "t_s": 55.102,
+      "frame": 1653,
+      "peak_db": -16.5
+    },
+    {
+      "event": "S07_confirm_click",
+      "t_s": 57.92,
+      "frame": 1738,
+      "peak_db": -16.5
+    },
+    {
+      "event": "S07_confirm_up",
+      "t_s": 57.96,
+      "frame": 1739,
+      "peak_db": -16.0
+    },
+    {
+      "event": "S07_short_scan",
+      "t_s": 58.17,
+      "frame": 1745,
+      "peak_db": -19.5
+    },
+    {
+      "event": "S08_reveal_riser",
+      "t_s": 64.377,
+      "frame": 1931,
+      "peak_db": -17.5
+    },
+    {
+      "event": "S08_reveal_drop",
+      "t_s": 65.527,
+      "frame": 1966,
+      "peak_db": -14.5
+    },
+    {
+      "event": "S09_card_tick_1",
+      "t_s": 72.5,
+      "frame": 2175,
+      "peak_db": -16.0
+    },
+    {
+      "event": "S09_card_tick_2",
+      "t_s": 75.1,
+      "frame": 2253,
+      "peak_db": -16.0
+    },
+    {
+      "event": "S09_card_tick_3",
+      "t_s": 77.7,
+      "frame": 2331,
+      "peak_db": -16.0
+    }
+  ]
+}

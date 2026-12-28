@@ -326,12 +326,12 @@ class SessionExplorer:
                     return self._max_rounds_outcome(state, outcome, reveal=reveal, result=result)
                 outcome = self.decision.plan(
                     state.raw_session, state.raw_transcript, region_packet=packet,
-                    manual_bbox=state.manual_bbox, copilot_confirmed=state.copilot_confirmed,
+                    manual_bbox=state.manual_bbox, copilot_confirmed=False,
                 )
             else:
                 outcome = self.decision.plan(
                     state.raw_session, state.raw_transcript, region_packet=packet,
-                    manual_bbox=state.manual_bbox, copilot_confirmed=state.copilot_confirmed,
+                    manual_bbox=state.manual_bbox, copilot_confirmed=False,
                 )
 
     @staticmethod

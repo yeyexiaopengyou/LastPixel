@@ -362,7 +362,7 @@ class GridLocatorTests(unittest.TestCase):
 
         from receiver.perception.grid import overlay_numbered_grid
 
-        original = test_png()
+        original = make_png()
         overlay = overlay_numbered_grid(original)
         self.assertTrue(overlay.startswith(b"\x89PNG"))
         self.assertNotEqual(overlay, original)
@@ -386,7 +386,7 @@ class GridLocatorTests(unittest.TestCase):
 
         vlm = RecordingVLM()
         engine = PerceptionEngine(vlm_client=vlm)
-        png = test_png()
+        png = make_png()
         thumbnail = {"format": "png", "data_base64": base64.b64encode(png).decode("ascii"),
                      "encoded_bytes": len(png), "meta_bytes": 0}
         bbox = ThumbnailVLMLocator(engine, use_grid=True).locate("s", "仪表", None, "右上角", thumbnail)

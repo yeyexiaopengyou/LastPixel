@@ -1,0 +1,19 @@
+{
+  "spec_version": "v2-edge-tts",
+  "git_head": "8548fff",
+  "tts_override_authorization": "Joe Lee #547 approved free Microsoft Neural edge-tts (zh-CN-YunyangNeural + zh-CN-XiaoxiaoNeural), zero paid API; video stream copied losslessly (-c:v copy) without re-encoding.",
+  "voices": {
+    "narrator": "zh-CN-YunyangNeural",
+    "interactive_and_readout": "zh-CN-XiaoxiaoNeural"
+  },
+  "file": "artifacts/lastpixel_intro.mp4",
+  "size_bytes": 8388092,
+  "size_mb": 8.0,
+  "duration": "00:01:30.00",
+  "total_frames": 2700,
+  "video_stream": "h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1920x1080, 539 kb/s, 30 fps, 30 tbr, 15360 tbn (default)",
+  "audio_stream": "aac (LC) (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 197 kb/s (default)",
+  "faststart_moov_at_head": true,
+  "loudnorm_integrated_lufs": -16.11,
+  "loudnorm_true_peak_dbtp": -1.65
+}

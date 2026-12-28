@@ -1,0 +1,9 @@
+{
+  "file": "artifacts/lastpixel_intro.mp4",
+  "size_bytes": 6593869,
+  "size_mb": 6.29,
+  "duration": "00:01:30.00",
+  "total_frames": 2700,
+  "video_stream": "h264 (High) (avc1 / 0x31637661), yuv420p(progressive), 1920x1080, 583 kb/s, 30 fps, 30 tbr, 15360 tbn (default)",
+  "faststart_moov_at_head": true
+}
