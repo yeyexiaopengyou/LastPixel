@@ -12,7 +12,10 @@
   - 响应：`AgentResult`（`status`、`final_reveal`、`answer_text`、`confidence`、`rounds`、`progress_hints`、`latency_ms`、`reveal_request` 等）。
   - 最终揭晓：把响应中的 `reveal_request` POST 到 `/api/sessions/{session_id}/reveal`，网关会补 TTS 与 Ground Truth，返回公共 `FinalReveal`。
 - WebSocket：发送 `{"type": "AgentExplore", "text": "..."}`；服务端在后台任务中运行探索，实时推送 `ProgressHint`，最后推送 `AgentResult`。运行期间发送 `{"type": "BargeIn"}` 会取消当前探索（返回 `status="aborted"` 的 `AgentResult`），`BargeInAck.agent_interrupted` 表示是否命中运行中的探索。
-- **Copilot**：`copilot_confirmed=false` 时返回 `status="copilot_confirmation_required"` 与 `proposed_request`（`copilot_confirmed=false` 的候选 RegionRequest），前端据此画推荐框；确认后以 `{"text": "确认", "copilot_confirmed": true}` 再调用，网关复用缓存的候选与原问题，不再重新定位，确认后的请求才进入网关账本。
+- **Copilot**：`copilot_confirmed=false` 时返回 `status="copilot_confirmation_required"` 与 `proposed_request`（`copilot_confirmed=false` 的候选 RegionRequest），前端据此画推荐框；确认后以 `{"text": "确认", "copilot_confirmed": true}` 或仅 `{"copilot_confirmed": true}` 再调用，网关复用缓存的候选与原问题，不再重新定位，确认后的请求才进入网关账本。
+- **预算耗尽续跑**：`additional_budget_bytes>0` 时调用 `/budget/topup`，再用同一问题、`reset_memory=false` 调 `agent/explore`；同会话记忆保留，按新账本继续。
+- **澄清后续问**：把 `clarification_candidates` 中选中的 label（如 `"电压表A"`）作为下一次 `agent/explore` 的 `text`；四号位按标签消解到该对象并只请求它的区域。
+- **答案与定位**：`answer_text` 可为“数字 + 模式”（如 `12.36V，DC 模式`）；首轮定位器在内存副本上叠加 3×3 编号网格，读者调用仍用原始 crop。
 - `GET /api/health` 的 `agent` 字段展示 VLM/OCR provider/model 与 `configured`（本地 Ollama 无需 Key；远程 Key 只显示 `api_key_configured`，不泄露原文）。
 
 启动：
@@ -35,7 +38,7 @@
 
 | 场景 | 问题 | 轮次 | 结果 | agent 延迟（warm） |
 | :--- | :--- | ---: | :--- | ---: |
-| `electronics_lab_01` | 右上角第三个仪表的电压是多少？ | 1 | `answered` 12.36 V，confidence 0.9411 | 6.99 s |
+| `electronics_lab_01` | 右上角第三个仪表的电压是多少？ | 1 | `answered` 12.36V，DC 模式，confidence 0.95 | 5.09 s |
 | `equipment_nameplate_01` | 设备的额定功率是多少？ | 1 | `no_new_evidence` → `abstained` | 7.90 s |
 | `industrial_panel_01` | 哪个开关处于断开状态？ | 1 | `answered` OFF，confidence 0.94 | 4.73 s |
 
@@ -44,3 +47,6 @@
 - `POST /reveal`（`voice_mode=mute`）约 38 ms，`ground_truth_image_base64` 正常填充；无 TTS Key 时 `audio_base64=null`，由前端浏览器 TTS 兜底。
 - 实测显示：真实低清缩略图上 VLM 可能把 12.36 误读为 22.36；crop 内 OCR 也可能先选中旁边的“20V/5V”标签。融合层通过“OCR `alternatives` 与 VLM 数值一致”以及“嵌套证据框（IoU 低但包含）算 0.75 空间一致性”解决该冲突；`12.36 V` 与 OCR 的 `12.36` 按数字+兼容单位视为一致。
 - 同区域重复请求且未提高清晰度时，`SessionExplorer` 返回 `no_new_evidence` 并停止，避免缓存命中后无效循环（nameplate 场景即此诚实拒答）。
+- **预算续跑实测**：1024B 会话初始 used=967/remaining=57，先返回 `additional_budget_required`（abstained，建议 +1743B）；`/budget/topup` +4096B 后同题重跑，`answered` 12.36V，DC 模式，confidence 0.9295，1 轮。
+- **澄清续跑实测**：预置“电压表A/电压表B”两个重叠对象，首次 `clarification_required`；回复 `"电压表A"` 后按标签消解并只请求 A 区域，`answered` 12.36V，DC 模式，confidence 0.9533，1 轮（3.69 s）。
+- **网格定位**：首轮 3×3 编号网格与 reader 原图分离；真实 `electronics_lab_01` 场景仍正常定位并回答。

@@ -11,7 +11,9 @@ from fastapi.testclient import TestClient
 from communication.agent_bridge import AgentBridge, _SyncManagerRequester
 from communication.schemas import CreateSessionRequest
 from communication.server import create_app
-from receiver.decision import DecisionStatus
+from receiver.decision import DecisionEngine, DecisionStatus, SessionExplorer
+from receiver.memory.memory_engine import MemoryEngine
+from receiver.perception import Observation, PerceptionEngine
 
 
 class FakeExplorer:
@@ -117,6 +119,38 @@ class BlockingExplorer:
             final_reveal=None, clarification_question=None, clarification_candidates=(),
             additional_budget_bytes=0, rounds=1, progress_hints=(), status_history=(status.value,),
         )
+
+
+class StaticModel:
+    """VLM/OCR fake returning one fixed Observation."""
+
+    def __init__(self, observation):
+        self.observation = observation
+        self.calls = 0
+
+    def analyze(self, image, *, question, target_hint=None):
+        self.calls += 1
+        return self.observation
+
+    def recognize(self, image, *, question, target_hint=None):
+        self.calls += 1
+        return self.observation
+
+
+class FixedLocator:
+    def __init__(self, bbox=(0.65, 0.07, 0.95, 0.34)):
+        self.bbox = bbox
+
+    def locate(self, session_id, target_text, attribute, spatial_description, thumbnail):
+        return self.bbox
+
+
+def build_explorer(observation, locator_bbox=(0.65, 0.07, 0.95, 0.34)):
+    memory = MemoryEngine()
+    perception = PerceptionEngine(vlm_client=StaticModel(observation), ocr_client=StaticModel(observation))
+    decision = DecisionEngine(memory=memory, locator=FixedLocator(locator_bbox))
+    explorer = SessionExplorer(decision=decision, memory=memory, perception=perception)
+    return explorer, memory
 
 
 class AgentBridgeTests(unittest.TestCase):
@@ -291,6 +325,69 @@ class AgentBridgeTests(unittest.TestCase):
             ack = websocket.receive_json()
         self.assertEqual(ack["type"], "BargeInAck")
         self.assertFalse(ack["agent_interrupted"])
+
+    def test_budget_topup_then_same_question_continues_and_answers(self):
+        observation = Observation(target="仪表", answer="12.36V", bbox_norm=(0.2, 0.2, 0.8, 0.8),
+                                  confidence=0.99, evidence_text="12.36V")
+        explorer, _ = build_explorer(observation)
+        self.app.state.agent_bridge._explorer = explorer
+        session = self.client.post("/api/sessions", json={
+            "scene_id": "electronics_lab_01", "control_mode": "autonomous",
+            "voice_mode": "mute", "budget_bytes": 1024,
+        }).json()
+        session_id = session["session_id"]
+        first = self.client.post(f"/api/sessions/{session_id}/agent/explore",
+                                 json={"text": "仪表的电压是多少？"})
+        self.assertEqual(first.status_code, 200, first.text)
+        first_body = first.json()
+        self.assertIn(first_body["status"], {"additional_budget_required", "budget_exhausted"})
+        self.assertEqual(first_body["final_reveal"]["status"], "abstained")
+        self.assertGreater(first_body["additional_budget_bytes"], 0)
+
+        topup = self.client.post(f"/api/sessions/{session_id}/budget/topup",
+                                 json={"additional_bytes": 4096})
+        self.assertEqual(topup.status_code, 200, topup.text)
+
+        second = self.client.post(f"/api/sessions/{session_id}/agent/explore",
+                                  json={"text": "仪表的电压是多少？"})
+        self.assertEqual(second.status_code, 200, second.text)
+        second_body = second.json()
+        self.assertEqual(second_body["status"], "final_reveal_ready")
+        self.assertEqual(second_body["final_reveal"]["status"], "answered")
+        self.assertEqual(second_body["answer_text"], "12.36V")
+        self.assertEqual(second_body["rounds"], 1)
+
+    def test_clarification_followup_by_label_answers_same_session(self):
+        observation = Observation(target="仪表", answer="12.36V", bbox_norm=(0.2, 0.2, 0.8, 0.8),
+                                  confidence=0.99, evidence_text="12.36V")
+        explorer, memory = build_explorer(observation)
+        self.app.state.agent_bridge._explorer = explorer
+        session = self.client.post("/api/sessions", json={
+            "scene_id": "electronics_lab_01", "control_mode": "autonomous",
+            "voice_mode": "mute", "budget_bytes": 10240,
+        }).json()
+        session_id = session["session_id"]
+        memory.start_session(session)
+        memory.remember_object(session_id, object_id="a", label="电压表A",
+                               bbox_norm=(0.1, 0.1, 0.4, 0.4), confidence=0.95)
+        memory.remember_object(session_id, object_id="b", label="电压表B",
+                               bbox_norm=(0.2, 0.2, 0.5, 0.5), confidence=0.95)
+
+        first = self.client.post(f"/api/sessions/{session_id}/agent/explore",
+                                 json={"text": "这个的电压是多少？", "pointer_hint": [0.3, 0.3]})
+        self.assertEqual(first.status_code, 200, first.text)
+        first_body = first.json()
+        self.assertEqual(first_body["status"], "clarification_required")
+        self.assertEqual(len(first_body["clarification_candidates"]), 2)
+        self.assertIn("电压表A", first_body["clarification_question"])
+
+        second = self.client.post(f"/api/sessions/{session_id}/agent/explore",
+                                  json={"text": "电压表A"})
+        self.assertEqual(second.status_code, 200, second.text)
+        second_body = second.json()
+        self.assertEqual(second_body["status"], "final_reveal_ready")
+        self.assertEqual(second_body["final_reveal"]["status"], "answered")
+        self.assertEqual(second_body["answer_text"], "12.36V")
 
     def test_health_reports_agent_configuration_without_keys(self):
         body = self.client.get("/api/health").json()

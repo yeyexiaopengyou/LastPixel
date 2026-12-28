@@ -160,8 +160,8 @@ class DecisionEngine:
                 reason = "使用用户手动框选区域"
                 remembered = False
             else:
-                bbox, remembered, reason, resolution = self.planner.plan(session["session_id"], target, attribute, spatial, pointer, session["thumbnail"], round_index, last_packet)
-            if isinstance(resolution, Mapping) and resolution.get("rule") in {"ambiguous_pointer", "ambiguous_adjacent"}:
+                bbox, remembered, reason, resolution = self.planner.plan(session["session_id"], target, attribute, spatial, pointer, session["thumbnail"], round_index, last_packet, source_text=text)
+            if isinstance(resolution, Mapping) and resolution.get("rule") in {"ambiguous_pointer", "ambiguous_adjacent", "ambiguous_label"}:
                 question = resolution.get("clarification_question") or "你指的是哪个目标？"
                 candidates = tuple(
                     dict(candidate_item) for candidate_item in (resolution.get("candidates") or ()) if isinstance(candidate_item, Mapping)

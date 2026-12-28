@@ -177,6 +177,10 @@
   - `status` 取四号位内部决策状态（如 `final_reveal_ready`、`no_new_evidence`、`clarification_required`、`budget_exhausted`、`max_rounds_reached`、`copilot_confirmation_required`、`aborted` 等）。
 - **Copilot 候选确认**：`control_mode=copilot` 且 `copilot_confirmed=false` 时，不向网关发送 RegionRequest，只返回 `status="copilot_confirmation_required"` 与 `proposed_request`（契约字段的 RegionRequest，`copilot_confirmed=false`），前端据此渲染推荐虚线框。用户确认后以 `{"text": "确认", "copilot_confirmed": true}` 或仅 `{"copilot_confirmed": true}`（复用原 transcript）再次调用同一会话的 `agent/explore`；网关会复用待确认候选与原问题，不重新定位、不重新消耗定位算力，确认后的 RegionRequest 才可能触发网关扣费。
 - **WebSocket**：发送 `{"type": "AgentExplore", "text": "..."}`（或携带 `transcript`）；服务端在后台任务中运行探索，实时推送 `ProgressHint`，完成后推送一条 `AgentResult`。运行期间可发送 `{"type": "BargeIn"}` 打断：服务端置位取消信号，正在运行的探索在下一检查点停止并返回 `status="aborted"`（无 `final_reveal`），`BargeInAck` 增加 `agent_interrupted: true|false` 表示是否命中运行中的探索。
+- **预算耗尽续跑**：`AgentResult` 的 `additional_budget_bytes > 0` 时，客户端调用 `POST /api/sessions/{session_id}/budget/topup` 追加预算，再用**同一 `text`/`transcript`、`reset_memory=false`** 重新调用 `agent/explore`；四号位按新账本继续，同会话记忆保留，不需要重新开始问题。
+- **多目标澄清续跑**：`clarification_question/clarification_candidates` 返回后，客户端把用户选中的 label（如 `"电压表A"`）作为下一次 `agent/explore` 的 `text`（保持同一会话、`reset_memory=false`）；四号位按标签/指针消解到候选对象并只请求该对象的区域。
+- **答案内容**：`final_reveal.answer_text` 可为多字段口语结论，例如 `12.36V，DC 模式`；数值冲突判定仍只比较读数与兼容单位，不把模式文本当作冲突。
+- **网格定位**：首轮缩略图定位器会在仅用于定位的内存副本上叠加 3×3 编号网格（`grid.py`），不改变分辨率；读数（reader）调用始终使用原始 crop。可用 `ThumbnailVLMLocator(..., use_grid=False)` 关闭。
 - **终局**：客户端用 `AgentResult.reveal_request` 调用既有的 `POST /api/sessions/{session_id}/reveal`，由网关填充 TTS 与 `ground_truth_image_base64` 并输出最终公共 `FinalReveal`。
 - `/api/health` 的 `agent` 字段返回当前 VLM/OCR provider/model 与是否已配置（不暴露 Key），用于核验本地模型/API Key 配置。
 

@@ -208,13 +208,15 @@ class AgentBridge:
         stop_event = threading.Event()
         self._cancel_events[session_id] = stop_event
 
+        progress_futures: list[Any] = []
+
         def on_progress(message: str) -> None:
             if progress_sink is None:
                 return
             try:
                 scheduled = progress_sink(str(message))
                 if asyncio.iscoroutine(scheduled):
-                    asyncio.run_coroutine_threadsafe(scheduled, loop)
+                    progress_futures.append(asyncio.run_coroutine_threadsafe(scheduled, loop))
             except Exception:
                 pass  # progress must never break the exploration
 
@@ -231,6 +233,12 @@ class AgentBridge:
                     should_stop=stop_event.is_set,
                     copilot_candidate=use_candidate,
                 )
+                # ProgressHint must be delivered before the final AgentResult.
+                for future in progress_futures:
+                    try:
+                        await asyncio.wrap_future(future)
+                    except Exception:
+                        pass
         finally:
             if self._cancel_events.get(session_id) is stop_event:
                 self._cancel_events.pop(session_id, None)

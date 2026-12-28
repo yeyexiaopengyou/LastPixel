@@ -136,6 +136,28 @@ class PerceptionTests(unittest.TestCase):
         self.assertIn("ocr_unavailable", result.ambiguities)
         self.assertEqual(result.confidence, 0.3938)
 
+    def test_multi_field_answer_keeps_number_and_mode(self):
+        vlm = Observation(answer="12.36 V，DC 模式", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.98)
+        ocr = Observation(answer="12.36 V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.97)
+        result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr)).perceive(make_request())
+        self.assertEqual(result.status, "answered")
+        self.assertEqual(result.answer_candidate, "12.36 V，DC 模式")
+        self.assertAlmostEqual(result.confidence, 0.979, places=3)
+
+    def test_mode_suffix_is_normalized(self):
+        vlm = Observation(answer="12.36V，DC", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.98)
+        ocr = Observation(answer="12.36V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.97)
+        result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr)).perceive(make_request())
+        self.assertEqual(result.status, "answered")
+        self.assertEqual(result.answer_candidate, "12.36V，DC 模式")
+
+    def test_mode_is_composed_from_visible_ocr_text(self):
+        vlm = Observation(answer="12.36 V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.98)
+        ocr = Observation(answer="12.36 V", text="12.36 V\nDC VOLTS", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.97)
+        result = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr)).perceive(make_request())
+        self.assertEqual(result.status, "answered")
+        self.assertEqual(result.answer_candidate, "12.36 V，DC 模式")
+
     def test_ocr_alternative_can_confirm_vlm_value(self):
         vlm = Observation(answer="12.36 V", bbox_norm=(0.65, 0.07, 0.95, 0.34), confidence=0.98)
         ocr = Observation(answer="20V", bbox_norm=(0.745, 0.256, 0.81, 0.278), confidence=0.969,

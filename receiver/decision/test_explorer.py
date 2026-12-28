@@ -343,6 +343,20 @@ class ClarificationTests(unittest.TestCase):
         self.assertIn("电压表A", outcome.clarification_question)
         self.assertIn("电压表B", outcome.clarification_question)
 
+    def test_generic_label_does_not_override_pointer_resolution(self):
+        memory = MemoryEngine()
+        memory.start_session(session_init())
+        memory.remember_object("s", object_id="generic", label="仪表", bbox_norm=(0.6, 0.6, 0.8, 0.8), confidence=0.95)
+        memory.remember_object("s", object_id="a", label="电压表A", bbox_norm=(0.1, 0.1, 0.4, 0.4), confidence=0.95)
+        resolved = memory.resolve_reference("s", "这个仪表", pointer_hint=(0.3, 0.3))
+        self.assertTrue(resolved["resolved"])
+        self.assertEqual(resolved["rule"], "pointer_contains")
+        self.assertEqual(resolved["label"], "电压表A")
+        # An exact clarification reply still selects the generic-label object.
+        exact = memory.resolve_reference("s", "仪表")
+        self.assertEqual(exact["rule"], "label_match")
+        self.assertEqual(exact["label"], "仪表")
+
     def test_adjacent_reference_resolves_unique_and_reports_ambiguity(self):
         memory = MemoryEngine()
         memory.start_session(session_init())

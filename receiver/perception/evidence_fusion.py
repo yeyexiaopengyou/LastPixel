@@ -26,6 +26,19 @@ def _pure_reading(value: str) -> tuple[str, str] | None:
     return match.group(1), unit
 
 
+_READING_TOKEN_RE = re.compile(r"([+-]?\d+(?:\.\d+)?)\s*([A-Za-z%°℃µμ]+)?")
+_MODE_RE = re.compile(r"(?<![A-Za-z0-9])(AC|DC)(?![A-Za-z0-9])", re.IGNORECASE)
+
+
+def _first_reading(value: str) -> tuple[str, str] | None:
+    """First numeric reading (number, normalized unit) in a longer answer."""
+    match = _READING_TOKEN_RE.search(value or "")
+    if not match:
+        return None
+    unit = (match.group(2) or "").casefold().replace("volt", "v").replace("伏特", "v").replace("伏", "v")
+    return match.group(1), unit
+
+
 def _same_value(a: str, b: str) -> bool:
     def normalize(s: str) -> str:
         return s.casefold().replace(" ", "").replace("volt", "v").replace("伏特", "v").replace("伏", "v")
@@ -37,7 +50,40 @@ def _same_value(a: str, b: str) -> bool:
     if left and right:
         if left[0] == right[0] and (left[1] == right[1] or not left[1] or not right[1]):
             return True
+    # One side may carry extra context (e.g. "12.36 V，DC 模式") while the other
+    # is a pure reading. Compare the first numeric reading in that case.
+    if left is not None or right is not None:
+        fa, fb = _first_reading(a), _first_reading(b)
+        if fa and fb and fa[0] == fb[0] and (fa[1] == fb[1] or not fa[1] or not fb[1]):
+            return True
     return False
+
+
+def _compose_mode_answer(chosen: str | None, *texts: str | None) -> str | None:
+    """Append a visible DC/AC mode to an electrical reading (multi-field answer)."""
+    if not chosen:
+        return chosen
+    reading = _first_reading(chosen)
+    if not reading or reading[1] not in {"v", "mv", "kv", "a", "ma", "ua", "w", "kw"}:
+        return chosen
+    mode = None
+    for text in texts:
+        match = _MODE_RE.search(text or "")
+        if match:
+            mode = match.group(1).upper()
+            break
+    if not mode:
+        own_match = _MODE_RE.search(chosen)
+        if own_match:
+            mode = own_match.group(1).upper()
+    if not mode:
+        return chosen
+    mode_pattern = rf"(?<![A-Za-z0-9]){mode}(?![A-Za-z0-9])"
+    if re.search(mode_pattern, chosen, re.IGNORECASE):
+        if "模式" in chosen:
+            return chosen
+        return re.sub(mode_pattern, f"{mode} 模式", chosen, count=1, flags=re.IGNORECASE)
+    return f"{chosen}，{mode} 模式"
 
 
 def _valid_obs(obs: Observation | None, frame: Sequence[float]) -> Observation | None:
@@ -115,6 +161,14 @@ def fuse_observations(
         ambiguities.append("VLM 与 OCR 证据框位置不一致")
 
     chosen = oa or va
+    if va and oa and _same_value(va, oa):
+        # Keep the richer of two agreeing answers (e.g. VLM unit/mode details).
+        chosen = va if len(va) >= len(oa) else oa
+    chosen = _compose_mode_answer(
+        chosen,
+        vlm.text if vlm else None, ocr.text if ocr else None,
+        vlm.evidence_text if vlm else None, ocr.evidence_text if ocr else None,
+    )
     target = request.target_hint or (vlm.target if vlm else None) or (ocr.target if ocr else None)
     bbox = vb or ob
     if vb and ob and bbox_iou(vb, ob) >= 0.35:
