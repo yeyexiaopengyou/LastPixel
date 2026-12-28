@@ -108,6 +108,39 @@ def check_upload_memory(page, width):
         page.wait_for_function("!LastPixelApp.state.wsOnline")
 
 
+def check_budget_lock(page, width):
+    page.click('[data-target="page-demo"]')
+    page.click("#btn-start")
+    page.wait_for_function("LastPixelApp.state.busy && LastPixelApp.state.trace.length === 1")
+    # Capture the actual in-flight state at the instant of the click.
+    page.evaluate("""document.querySelector('[data-kb="1"]').addEventListener('click', () => {
+        const s = LastPixelApp.state;
+        window.budgetClick = [s.sessionId, s.busy, s.usedBytes, s.trace.length];
+    }, {capture:true, once:true})""")
+    page.click('[data-kb="1"]')
+    sid, busy, used, slices = page.evaluate("budgetClick")
+    assert busy and used > 1024 and slices == 1, (width, busy, used, slices)
+
+    def check_controls():
+        assert page.evaluate("""id => {
+            const s = LastPixelApp.state;
+            return s.sessionId === id && s.budgetBytes === 10240 &&
+                s.lastSessionInit.budget_bytes === 10240 && s.contractErrors === 0;
+        }""", sid)
+        assert page.input_value("#budget-slider") == "10"
+        assert page.inner_text("#budget-label") == "10,240 B"
+        assert page.inner_text("#budget-text") == "10,240"
+        assert page.locator("#budget-presets .is-active").get_attribute("data-kb") == "10"
+
+    check_controls()
+    page.wait_for_selector("#btn-stage-truth:visible")
+    assert page.evaluate("LastPixelApp.state.archived")
+    assert "模拟" in page.inner_text("#answer-banner-host")
+    page.press("#budget-slider", "ArrowRight")
+    check_controls()
+    print(width, "busy 1 KB rejected at", used, "B, archived", page.inner_text("#used-bytes"), "B")
+
+
 def main():
     with server() as origin, sync_playwright() as p:
         browser = p.chromium.launch(channel="msedge", headless=True)
@@ -131,6 +164,11 @@ def main():
                     assert page.evaluate("document.documentElement.scrollWidth") <= width
                 print("demo/explorer/benchmark", width, "no overflow")
                 check_upload_memory(page, width)
+                page.reload(wait_until="networkidle")
+                if page.is_visible("#btn-tour-skip"):
+                    page.click("#btn-tour-skip")
+                page.select_option("#tts-mode-select", "mute")
+                check_budget_lock(page, width)
                 page.reload(wait_until="networkidle")
                 if page.is_visible("#btn-tour-skip"):
                     page.click("#btn-tour-skip")

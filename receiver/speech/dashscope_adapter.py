@@ -247,6 +247,12 @@ class DashScopeASR:
                     raise ProviderError("invalid_sentence") from None
                 if not text.strip():
                     continue
+                duplicate_span = False
+                if end and begin is not None and finish is not None:
+                    span = (begin, finish)
+                    duplicate_span = span in final_by_span
+                    if final_by_span.setdefault(span, text) != text:
+                        raise ProviderError("conflicting_sentence")
                 if sid in completed_ids:
                     if end and completed_ids[sid] != text:
                         raise ProviderError("conflicting_sentence")
@@ -261,15 +267,14 @@ class DashScopeASR:
                     if sid is None and any(partials == old[:len(partials)] for old, _ in sequences):
                         continue
                 else:
-                    if sid is None and begin is not None and finish is not None:
-                        if final_by_span.setdefault((begin, finish), text) != text:
-                            raise ProviderError("conflicting_sentence")
                     sequence = (partials, sentence)
                     interval = (begin, finish, text)
-                    if sid is None and (sequence in sequences or interval in completed_intervals):
+                    if duplicate_span or (sid is None and (sequence in sequences or interval in completed_intervals)):
+                        if sid is not None:
+                            completed_ids[sid] = text
                         # A replayed final must not swallow a different unfinished utterance.
                         matches = partials and finish is not None and all(
-                            p.get("sentence_id") is None and p.get("begin_time") in (None, begin)
+                            p.get("sentence_id") in (None, sid) and p.get("begin_time") in (None, begin)
                             and (p.get("end_time") == finish or
                                  (p.get("end_time") is None and text.startswith(p["text"])))
                             for p in partials)

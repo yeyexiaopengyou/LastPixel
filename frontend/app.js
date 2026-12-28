@@ -25,6 +25,14 @@
   function $(id) { return doc.getElementById(id); }
   function $$(sel, root) { return Array.prototype.slice.call((root || doc).querySelectorAll(sel)); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function requestedBudgetBytes(session, kb) {
+    if (session.archived || session.busy || !session.currentScene) return null;
+    return clamp(Math.round(Number(kb) || 10), 1, session.currentScene.unverified ? 10 : 50) * 1024;
+  }
+  if (!doc && typeof module !== "undefined") {
+    module.exports = { requestedBudgetBytes };
+    return;
+  }
   function fmt(n) { return Number(Math.round(n || 0)).toLocaleString("en-US"); }
   function fmtBytes(n) { return LP.fmtBytes ? LP.fmtBytes(n) : (fmt(n) + " B"); }
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -2349,13 +2357,13 @@
     // 4) 预算滑块与 5 档预设联动
     var slider = $("budget-slider");
     function applyBudgetKb(kb) {
-      if (state.archived) return toast("归档只读，请先选择新场景");
-      var clampedKb = clamp(Math.round(Number(kb) || 10), 1, state.currentScene.unverified ? 10 : 50);
-      var bytes = clampedKb * 1024;
-      syncBudgetControls(bytes);
-      if (!state.busy && state.currentScene) {
-        loadSceneSession(state.currentScene, bytes);
+      var bytes = requestedBudgetBytes(state, kb);
+      if (bytes === null) {
+        // Range inputs move before the input event, including keyboard changes.
+        syncBudgetControls(state.budgetBytes);
+        return toast(state.archived ? "归档只读，请先选择新场景" : "探索期间不能更改预算，请先重置会话");
       }
+      loadSceneSession(state.currentScene, bytes);
     }
     slider?.addEventListener("input", function () { applyBudgetKb(slider.value); });
     $$("#budget-presets .lp-chip").forEach(function (chip) {

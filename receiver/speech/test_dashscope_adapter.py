@@ -333,10 +333,24 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(results, [Hypothesis(1, "测"), Hypothesis(2, "测量值"),
                                        Hypothesis(3, "测量值", True)])
 
-    async def test_conflicting_final_for_same_span(self):
-        with self.assertRaisesRegex(ds.ProviderError, "conflicting_sentence"):
-            await self.recognize_frames(sentence("5", True, begin_time=0, end_time=100),
-                                        sentence("6", True, begin_time=0, end_time=100))
+    async def test_same_span_across_sentence_ids(self):
+        def final(text, sid):
+            fields = {} if sid is None else {"sentence_id": sid}
+            return sentence(text, True, begin_time=0, end_time=100, **fields)
+
+        for a, b in ((None, None), (1, 1), (1, 2), (None, 2), (1, None)):
+            with self.subTest(first=a, second=b):
+                with self.assertRaisesRegex(ds.ProviderError, "conflicting_sentence"):
+                    await self.recognize_frames(final("5", a), final("6", b))
+                result = await self.recognize_frames(final("5", a), final("5", b))
+                self.assertEqual(result, [Hypothesis(1, "5"), Hypothesis(2, "5", True)])
+
+    async def test_replayed_span_preserves_unrelated_partial(self):
+        with self.assertRaisesRegex(ds.AudioError, "missing_final"):
+            await self.recognize_frames(
+                sentence("5", True, sentence_id=1, begin_time=0, end_time=100),
+                sentence("新", sentence_id=3, begin_time=100),
+                sentence("5", True, sentence_id=2, begin_time=0, end_time=100))
 
     async def test_end_only_replay_changed_partial(self):
         for fields in ({}, {"end_time": 199}):

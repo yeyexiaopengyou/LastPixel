@@ -122,6 +122,21 @@ for (const [name, fn, raw, ctx] of CASES) {
   });
 }
 
+const { requestedBudgetBytes } = require('../frontend/app.js');
+test('探索和归档期间拒绝修改会话预算', () => {
+  for (const lock of ['busy', 'archived']) {
+    const session = Object.freeze({ [lock]: true, currentScene: {}, budgetBytes: 10240, usedBytes: 3831 });
+    assert.equal(requestedBudgetBytes(session, '1'), null);
+    assert.equal(requestedBudgetBytes(session, '11'), null);
+  }
+});
+test('空闲场景允许五档切换，普通上传上限为 10 KB', () => {
+  for (const kb of [1, 5, 10, 20, 50]) {
+    assert.equal(requestedBudgetBytes({ currentScene: {} }, kb), kb * 1024);
+    assert.equal(requestedBudgetBytes({ currentScene: { unverified: true } }, kb), Math.min(kb, 10) * 1024);
+  }
+});
+
 test('contracts.check 按类型分发（大小写不敏感）', () => {
   assert.equal(C.check('SessionInit', SESSION_INIT).ok, true);
   assert.equal(C.check('sessionInit', SESSION_INIT).ok, true);
