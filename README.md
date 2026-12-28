@@ -22,6 +22,90 @@
 
 ---
 
+## 快速开始（如何跑起来）
+
+前端为纯原生 HTML/JS 静态页面（**无需 `npm install` 或构建步骤**）；后端基于 Python FastAPI + WebSocket。
+
+### 方式一：10 秒零配置纯前端体验（无需装依赖、无需 API Key）
+
+适合评委快速浏览界面、交互状态机、左右分屏对比与离线演示包回放：
+
+```powershell
+# 在仓库根目录启动静态文件服务（默认端口 5500）
+python -m http.server 5500
+```
+
+浏览器（推荐 **Microsoft Edge / Chrome**）访问：
+- `http://127.0.0.1:5500/frontend/`
+
+> **无后端 / 断网兜底路径**：前端自动进入「离线真图仿真」模式；点击顶栏 **「离线演示包」** 可直接加载三号位生成的真实 Base64 切片回放包 `datasets/sample-replays.json`；无麦克风时自动支持文本输入，无云端 TTS 时自动回退浏览器原生 `SpeechSynthesis` 播报。
+
+### 方式二：完整全栈运行（后端 FastAPI 网关 + 前端一体，端口 `8000`）
+
+#### 1. 安装依赖（Python 3.11+）
+
+```powershell
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+*(可选：如需本地离线 OCR 或扩展依赖，可按需安装 `pip install -r receiver/perception/requirements-ocr.txt` 或 `pip install -r requirements-extras.txt`。)*
+
+#### 2. 配置环境变量 `.env`（可选；无 Key 可直接走下方离线模式）
+
+```powershell
+copy .env.example .env
+```
+
+`.env` 核心配置项说明（**严禁将含真实密钥的 `.env` 提交到 Git**）：
+- **视觉模型（VLM）**：
+  - 方案 A（本地免费免 Key）：配置本地 Ollama，`VLM_PROVIDER=ollama`、`VLM_BASE_URL=http://127.0.0.1:11434/v1`、`VLM_MODEL_NAME=qwen3-vl:4b-instruct`
+  - 方案 B（云端 API）：配置 `VLM_PROVIDER=qwen-vl` / `openai` / `gemini` 并填入对应 `VLM_API_KEY`、`VLM_BASE_URL`、`VLM_MODEL_NAME`
+- **OCR**：`OCR_PROVIDER=rapidocr`（本地离线）或复用 VLM / `none`
+- **语音（ASR / TTS）**：按需填写 `ASR_PROVIDER` / `ASR_API_KEY` 与 `TTS_PROVIDER` / `TTS_API_KEY`；留空时自动降级为前端文本输入 / 浏览器原生转写与 `SpeechSynthesis` 播报。
+
+#### 3. 启动服务
+
+* **无 API Key 离线全栈模式（推荐评审一键验收）**：
+  ```powershell
+  # Windows PowerShell（macOS/Linux 用: LASTPIXEL_OFFLINE=1 uvicorn ...）
+  $env:LASTPIXEL_OFFLINE='1'
+  uvicorn communication.server:app --host 127.0.0.1 --port 8000
+  ```
+* **联机真模型模式**（已配置 `.env` 后）：
+  ```powershell
+  uvicorn communication.server:app --reload --host 127.0.0.1 --port 8000
+  ```
+
+#### 4. 访问地址
+
+| 入口 | 地址 | 说明 |
+| :--- | :--- | :--- |
+| **Web 主工作台** | `http://127.0.0.1:8000/app/` | 完整 Live Demo / Explorer / Benchmark 界面；顶栏可点击「10KB 联调 · 模拟识别」跑通 `/ws/demo` 端到端闭环 |
+| **Agent 联调模式** | `http://127.0.0.1:8000/app/?agent=1` | 在自主与 Copilot 模式下启用四号位 `AgentExplore` 多轮视觉探索 |
+| **健康检查** | `http://127.0.0.1:8000/api/health` | 查看预算标准、场景数、队友模块挂载与模型配置状态（绝不暴露 Key） |
+| **API 调试台** | `http://127.0.0.1:8000/docs` | FastAPI 自动生成的 REST 接口文档 |
+
+> 更多本地整合细节、Copilot 逐次确认与离线验收边界详见 [`docs/FULL_PRODUCT.md`](docs/FULL_PRODUCT.md) 与 [`docs/INTERFACES.md`](docs/INTERFACES.md)。
+
+### 一键验收与自动化测试
+
+```powershell
+# 1. 前端 37 项五大 JSON 契约校验（Node.js）
+node tests/frontend-contracts.test.mjs
+
+# 2. 全栈后端单元测试（无需 API Key）
+$env:LASTPIXEL_OFFLINE='1'
+pytest -q
+
+# 3. 评测框架自测 & 离线语音管道演练
+python benchmark/selftest.py
+python -m receiver.speech.demo_offline_pipeline --json
+```
+
+---
+
 ## 目录结构与五人专属代码领地
 
 为实现**目录物理隔离、契约先行、并行零阻塞**，全仓严格按五人职责划分专属代码领地：
