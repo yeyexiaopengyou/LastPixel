@@ -47,6 +47,9 @@
   var analyser = null;
   var rafId = 0;
   var silenceSince = 0;
+  var vadAsrTimer = null;
+  var noiseFloor = 0.03;
+  var speechDetected = false;
   var currentState = "idle";
   var isSpeaking = false;
 
@@ -344,6 +347,13 @@
     if (waveInstance) waveInstance.setLevel(0);
   }
 
+  function clearVadAsrTimer() {
+    if (vadAsrTimer) {
+      clearTimeout(vadAsrTimer);
+      vadAsrTimer = null;
+    }
+  }
+
   function startAnalyser() {
     if (!stream) return;
     try {
@@ -355,6 +365,8 @@
       analyser.fftSize = 512;
       source.connect(analyser);
       var buf = new Uint8Array(analyser.frequencyBinCount);
+      noiseFloor = 0.03;
+      speechDetected = false;
 
       var tick = function () {
         if (!analyser) return;
@@ -370,12 +382,22 @@
         if (waveInstance) waveInstance.setLevel(vol);
         else global.VoiceWave?.setState?.("listening", vol);
 
+        // 自适应跟踪环境底噪，避免笔记本风扇/电流底噪卡死 VAD
+        if (vol < noiseFloor) noiseFloor = noiseFloor * 0.85 + vol * 0.15;
+        else if (vol < noiseFloor * 1.4) noiseFloor = noiseFloor * 0.97 + vol * 0.03;
+
+        var silenceGate = Math.max(0.065, Math.min(0.22, noiseFloor * 1.55));
+        if (vol > silenceGate * 1.2) speechDetected = true;
+
         var modeSel = $("voice-mode-select");
         if (!modeSel || modeSel.value === "vad") {
           var t = performance.now();
-          if (vol < 0.022) {
+          if (vol < silenceGate) {
             if (!silenceSince) silenceSince = t;
-            else if (t - silenceSince > 1450 && t - startedAt > 1650) {
+            else if (
+              (speechDetected && t - silenceSince > 1250 && t - startedAt > 1200) ||
+              (!speechDetected && t - silenceSince > 3200 && t - startedAt > 3200)
+            ) {
               finishRecording("vad");
               return;
             }
@@ -399,14 +421,36 @@
       recognition.continuous = true;
       recognition.onresult = function (ev) {
         interimTranscript = "";
+        var gotFinal = false;
         for (var i = ev.resultIndex; i < ev.results.length; i++) {
           var res = ev.results[i];
-          if (res.isFinal) finalTranscript += res[0].transcript;
-          else interimTranscript += res[0].transcript;
+          if (res.isFinal) {
+            finalTranscript += res[0].transcript;
+            gotFinal = true;
+          } else {
+            interimTranscript += res[0].transcript;
+          }
         }
         asrDoneAt = performance.now();
         var merged = (finalTranscript + interimTranscript).trim();
-        if (merged) updateLiveSubtitle("实时转写：“" + merged + "”", true);
+        if (merged) {
+          speechDetected = true;
+          updateLiveSubtitle("实时转写：“" + merged + "”", false);
+          var inp = $("query-input");
+          if (inp) {
+            inp.value = merged;
+            inp.dataset.edited = "0";
+          }
+          var modeSel = $("voice-mode-select");
+          if (!modeSel || modeSel.value === "vad") {
+            clearVadAsrTimer();
+            vadAsrTimer = setTimeout(function () {
+              if (recorder && recorder.state === "recording") {
+                finishRecording("vad_asr");
+              }
+            }, gotFinal ? 950 : 1400);
+          }
+        }
       };
       recognition.onerror = function (ev) {
         if (ev && /not-allowed|service-not-allowed/.test(ev.error || "")) {
@@ -425,6 +469,7 @@
   }
 
   function stopBrowserASR() {
+    clearVadAsrTimer();
     if (recognition) {
       try { recognition.stop(); } catch (_) {}
       recognition = null;
