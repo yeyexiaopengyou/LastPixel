@@ -5,11 +5,31 @@ services:
     plan: free
     branch: main
     autoDeploy: true
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r requirements.txt websocket-client
     startCommand: uvicorn communication.server:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.11
-      - key: LASTPIXEL_OFFLINE
-        value: "1"
+      - key: VLM_PROVIDER
+        value: qwen-vl
+      - key: VLM_BASE_URL
+        value: https://dashscope.aliyuncs.com/compatible-mode/v1
+      - key: VLM_MODEL_NAME
+        value: qwen3-vl-plus
+      - key: VLM_API_KEY
+        sync: false
+      - key: ASR_ENDPOINT
+        value: wss://dashscope.aliyuncs.com/api-ws/v1/inference
+      - key: ASR_MODEL
+        value: paraformer-realtime-v2
+      - key: ASR_API_KEY
+        sync: false
+      - key: TTS_ENDPOINT
+        value: wss://dashscope.aliyuncs.com/api-ws/v1/inference
+      - key: TTS_VOICE
+        value: longxiaochun_v2
+      - key: TTS_API_KEY
+        sync: false
+      - key: SPEECH_TIMEOUT_MS
+        value: "15000"
