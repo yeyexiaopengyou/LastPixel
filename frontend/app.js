@@ -619,8 +619,31 @@
   }
 
   const options = new URLSearchParams(global.location.search);
-  const agentEnabled = options.get("agent") === "1";
+  let agentEnabled = options.get("agent") === "1";
+  let asrEnabled = options.get("asr") === "1";
+  const agentOptOut = options.get("agent") === "0";
+  const asrOptOut = options.get("asr") === "0";
   const experiment = agentEnabled && options.get("experiment") === "1";
+
+  function useBackendSession(scene) {
+    return location.pathname.startsWith("/app/") && (!!(scene && scene.unverified) || agentEnabled);
+  }
+
+  async function detectLiveBackendCapabilities() {
+    if (!location.pathname.startsWith("/app/")) return;
+    try {
+      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 2000) : null;
+      var res = await fetch("/api/health", ctrl ? { signal: ctrl.signal } : {});
+      if (timer) clearTimeout(timer);
+      if (!res.ok) return;
+      var health = await res.json();
+      if (health && health.gateway) {
+        if (!agentOptOut && health.gateway.vlm_configured) agentEnabled = true;
+        if (!asrOptOut && health.gateway.asr_configured) asrEnabled = true;
+      }
+    } catch (_) {}
+  }
 
   async function recordedWav(blob) {
     const audio = new OfflineAudioContext(1, 1, 16000);
@@ -872,7 +895,7 @@
     const img = await resolveSceneImage(state.currentScene);
     if (version !== state.runToken) return;
     state.senderImage = img;
-    if (state.currentScene.unverified && location.pathname.startsWith("/app/")) {
+    if (useBackendSession(state.currentScene)) {
       state.remoteMode = null;
       $("query-input").value = state.currentScene.question;
       state.sessionId = null;
@@ -1219,7 +1242,7 @@
    * ------------------------------------------------------------------------ */
   async function startExplore(customTranscriptObj, exploreModeHint, recording) {
     if (state.archived) return toast("归档只读，请先选择新场景");
-    if (state.currentScene.unverified && location.pathname.startsWith("/app/") && state.remote?.readyState !== 1)
+    if (useBackendSession(state.currentScene) && state.remote?.readyState !== 1)
       return toast("等待网关连接");
     if (state.busy) {
       toast("当前正在执行探索，请稍候或点击重置");
@@ -1276,11 +1299,11 @@
             pointer_hint: state.pointerHint ? [Number(state.pointerHint[0].toFixed(4)), Number(state.pointerHint[1].toFixed(4))] : null
           };
 
-      if (state.currentScene.unverified && location.pathname.startsWith("/app/")) {
+      if (useBackendSession(state.currentScene)) {
         if (state.remote?.readyState !== 1) return toast("等待网关连接");
         $("btn-confirm-reveal").hidden = true;
         let audio = {};
-        if (recording?.size && options.get("asr") === "1") {
+        if (recording?.size && asrEnabled) {
           try { audio = await recordedWav(recording); }
           catch { return toast("录音解码失败，请重录或手动发送文字"); }
           if (state.runToken !== token || state.remote?.readyState !== 1) return;
@@ -1643,7 +1666,7 @@
       toast("请先在右侧主动舞台按住鼠标拖拽框选一块区域");
       return;
     }
-    if (state.currentScene.unverified && location.pathname.startsWith("/app/") && !state.wsOnline) return;
+    if (useBackendSession(state.currentScene) && !state.wsOnline) return;
 
     var bbox = state.pendingManualReq.bbox;
     var maxBytes = Math.max(256, Number($("manual-maxbytes")?.value || 1800));
@@ -1853,7 +1876,7 @@
       txt.textContent = "WS 网关在线";
     } else {
       badge.className = "lp-badge lp-badge--amber";
-      txt.textContent = state.currentScene?.unverified ? "网关未连接" : "预置模拟 · 本地脚本";
+      txt.textContent = useBackendSession(state.currentScene) ? "网关未连接" : "预置模拟 · 本地脚本";
     }
   }
 
@@ -1920,7 +1943,7 @@
 
   function setControlMode(mode) {
     state.controlMode = mode;
-    if (state.currentScene.unverified && state.remoteMode !== mode && !state.archived)
+    if (useBackendSession(state.currentScene) && state.remoteMode !== mode && !state.archived)
       loadSceneSession(state.currentScene,state.budgetBytes);
     state.copilotTakeover = false;
     if ($("mode-select")) $("mode-select").value = mode;
@@ -2810,7 +2833,9 @@
     }
     preloadSampleReplays();
     if (slider) slider.style.setProperty("--pct", ((10 - 1) / 49 * 100).toFixed(1) + "%");
-    loadSceneSession(PRESET_SCENES[0], 10240);
+    detectLiveBackendCapabilities().then(function () {
+      loadSceneSession(PRESET_SCENES[0], 10240);
+    });
     global.addEventListener("lp-browser-speech-start", event => {
       appendLog("mint", "Browser", "浏览器播音启动 " + Math.round(event.detail.requestToStartMs) + " ms（非云端首包）");
     });
