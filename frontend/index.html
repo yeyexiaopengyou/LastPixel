@@ -520,6 +520,101 @@
     .wb-query-input::placeholder {
       color: var(--lp-text-3);
     }
+    /* 发送中按钮旋转图标与云端思考实时状态卡 */
+    .wb-spin {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border: 2px solid rgba(11, 16, 23, 0.28);
+      border-top-color: currentColor;
+      border-radius: 50%;
+      vertical-align: -2px;
+      margin-right: 5px;
+      animation: wb-rot 0.72s linear infinite;
+    }
+    @keyframes wb-rot {
+      to { transform: rotate(360deg); }
+    }
+    .wb-thinking-card {
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--lp-radius, 12px);
+      border: 1px solid rgba(56, 189, 248, 0.34);
+      background: linear-gradient(135deg, rgba(14, 30, 46, 0.88), rgba(15, 23, 36, 0.92));
+      color: var(--lp-text, #e6edf3);
+      font-size: 13px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.26);
+    }
+    .wb-thinking-card::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      width: 42%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #38bdf8, #ffb020, transparent);
+      animation: wb-scan 1.35s ease-in-out infinite;
+    }
+    @keyframes wb-scan {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
+    }
+    .wb-thinking-main {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .wb-thinking-dot {
+      flex: 0 0 auto;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+      animation: wb-pulse 1.2s ease-out infinite;
+    }
+    @keyframes wb-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.75); }
+      70% { box-shadow: 0 0 0 9px rgba(56, 189, 248, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0); }
+    }
+    .wb-thinking-title {
+      font-weight: 600;
+      color: #7dd3fc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wb-thinking-sub {
+      font-size: 12px;
+      color: var(--lp-text-2, #9fb0c3);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wb-thinking-timer {
+      flex: 0 0 auto;
+      font-family: var(--lp-mono, monospace);
+      font-size: 12px;
+      color: #ffb020;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(255, 176, 32, 0.12);
+      border: 1px solid rgba(255, 176, 32, 0.28);
+    }
+    #ws-status-badge.is-reconnectable {
+      cursor: pointer;
+    }
+    #ws-status-badge.is-reconnectable:hover {
+      filter: brightness(1.12);
+    }
     .wb-subtitle-line {
       flex: 1 1 100%;
       display: flex;

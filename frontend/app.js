@@ -233,6 +233,11 @@
     archived: false,
     truthUrl: null,
     wsOnline: false,
+    wsConnecting: false,
+    wsWaking: false,
+    wsWakeAttempt: 0,
+    thinkingTimer: null,
+    thinkingStartedAt: 0,
     benchDashboard: null
   };
 
@@ -629,20 +634,113 @@
     return location.pathname.startsWith("/app/") && (!!(scene && scene.unverified) || agentEnabled);
   }
 
-  async function detectLiveBackendCapabilities() {
-    if (!location.pathname.startsWith("/app/")) return;
-    try {
-      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
-      var res = await fetch("/api/health", ctrl ? { signal: ctrl.signal } : {});
-      if (timer) clearTimeout(timer);
-      if (!res.ok) return;
-      var health = await res.json();
-      if (health && health.gateway) {
-        if (!agentOptOut && health.gateway.vlm_configured) agentEnabled = true;
-        if (!asrOptOut && health.gateway.asr_configured) asrEnabled = true;
+  function setSendingVisual(active, titleText, subText) {
+    var btn = $("btn-send-text");
+    if (state.thinkingTimer) {
+      clearInterval(state.thinkingTimer);
+      state.thinkingTimer = null;
+    }
+    if (!active) {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = "发送提问";
       }
-    } catch (_) {}
+      var host = $("answer-banner-host");
+      if (host && host.querySelector(".wb-thinking-card")) {
+        host.innerHTML = "";
+      }
+      return;
+    }
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="wb-spin" aria-hidden="true"></span>思考中…';
+    }
+    global.VoiceController?.setState?.("thinking", 0);
+    state.thinkingStartedAt = performance.now();
+    var hostEl = $("answer-banner-host");
+    if (hostEl) {
+      var safeTitle = titleText || "已发送至云端视觉大模型 · 正在思考定位…";
+      var safeSub = subText || "正在分析全局缩略图并规划局部高清切片";
+      hostEl.innerHTML =
+        '<div class="wb-thinking-card" role="status">' +
+          '<div class="wb-thinking-main">' +
+            '<span class="wb-thinking-dot" aria-hidden="true"></span>' +
+            '<div style="min-width:0">' +
+              '<div class="wb-thinking-title" id="wb-thinking-title"></div>' +
+              '<div class="wb-thinking-sub" id="wb-thinking-sub"></div>' +
+            '</div>' +
+          '</div>' +
+          '<span class="wb-thinking-timer" id="wb-thinking-timer">0.0s</span>' +
+        '</div>';
+      var tEl = $("wb-thinking-title");
+      var sEl = $("wb-thinking-sub");
+      if (tEl) tEl.textContent = safeTitle;
+      if (sEl) sEl.textContent = safeSub;
+      state.thinkingTimer = setInterval(function () {
+        var timerEl = $("wb-thinking-timer");
+        if (!timerEl) {
+          clearInterval(state.thinkingTimer);
+          state.thinkingTimer = null;
+          return;
+        }
+        var sec = ((performance.now() - state.thinkingStartedAt) / 1000).toFixed(1);
+        timerEl.textContent = sec + "s";
+      }, 200);
+    }
+  }
+
+  function updateThinkingVisual(subText, titleText) {
+    var sEl = $("wb-thinking-sub");
+    var tEl = $("wb-thinking-title");
+    if (tEl && titleText) tEl.textContent = titleText;
+    if (sEl && subText) sEl.textContent = subText;
+  }
+
+  async function detectLiveBackendCapabilities(manualRetry) {
+    if (!location.pathname.startsWith("/app/")) return false;
+    var maxAttempts = 3;
+    var timeoutMs = 15000;
+    state.wsWaking = true;
+    state.wsConnecting = true;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      state.wsWakeAttempt = attempt;
+      updateWsBadge();
+      if (attempt === 1) {
+        setSubtitle(manualRetry ? "正在重新连接云端网关…" : "正在唤醒云端网关（冷启动首次约需 10–30 秒）…");
+      } else {
+        setSubtitle("云端网关仍在冷启动，正在第 " + attempt + "/" + maxAttempts + " 次重连…");
+        toast("云端网关唤醒较慢，正在第 " + attempt + "/" + maxAttempts + " 次重连…");
+      }
+      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
+      try {
+        var res = await fetch("/api/health", ctrl ? { signal: ctrl.signal } : {});
+        if (timer) clearTimeout(timer);
+        if (res.ok) {
+          var health = await res.json();
+          if (health && health.gateway) {
+            if (!agentOptOut && health.gateway.vlm_configured) agentEnabled = true;
+            if (!asrOptOut && health.gateway.asr_configured) asrEnabled = true;
+          }
+          state.wsWaking = false;
+          state.wsWakeAttempt = 0;
+          if (manualRetry) toast("云端网关已连接，正在载入实时会话…");
+          return true;
+        }
+      } catch (_) {
+        if (timer) clearTimeout(timer);
+      }
+      if (attempt < maxAttempts) {
+        await wait(1500);
+      }
+    }
+    state.wsWaking = false;
+    state.wsConnecting = false;
+    state.wsWakeAttempt = 0;
+    updateWsBadge();
+    setSubtitle("云端网关暂未响应，已切换本地离线仿真（点击右上角状态徽章可重连）");
+    toast("云端网关暂未响应，已切换离线仿真；可点右上角状态徽章重试连接");
+    return false;
   }
 
   async function recordedWav(blob) {
@@ -708,6 +806,10 @@
       if (!current()) return;
       copilot = null;
       hideCopilotBar();
+      setSendingVisual(false);
+      if (global.VoiceController?.getState?.() === "thinking") {
+        global.VoiceController?.setState?.("idle", 0);
+      }
       if ($("btn-manual-final").disabled) {
         $("btn-manual-final").disabled = false;
         $("btn-manual-send").disabled = !state.pendingManualReq;
@@ -746,14 +848,19 @@
       }
     };
     function askAgent(fields) {
+      updateThinkingVisual("视觉大模型正在定位关键区域并规划局部高清切片…");
       ws.send(JSON.stringify({type:"AgentExplore", stream_steps:true, ...fields}));
     }
     async function handleAgent(msg) {
       const proposal = msg.proposed_request;
       if (msg.status === "copilot_confirmation_required" && proposal) {
+        updateThinkingVisual("AI 已给出推荐选区，请在上方确认或跳过…", "等待人机协同确认");
         const choice = await showCopilotBar(proposal.bbox_norm, proposal.max_bytes, proposal.reason);
         if (!current() || ws.readyState !== 1) return;
-        if (choice === "confirm") return askAgent({copilot_confirmed:true});
+        if (choice === "confirm") {
+          setSendingVisual(true, "已确认选区 · 正在请求高清局部切片…", proposal.reason || "正在按预算裁剪回传");
+          return askAgent({copilot_confirmed:true});
+        }
         return endTurn();
       }
       if (experiment && msg.additional_budget_bytes > 0) {
@@ -802,6 +909,7 @@
             handleAgent(msg).catch(failTurn);
             break;
           case "RegionPacket":
+            updateThinkingVisual("已收到第 " + (msg.round_index || 1) + " 片高清局部（" + fmtBytes(msg.image_bytes) + "），视觉模型正在融合读数…");
             await consumeRegionPacket(msg,null);
             if (!current()) return;
             if (copilot && copilot.pending === msg.round_index) {
@@ -811,7 +919,10 @@
               endTurn();
             }
             break;
-          case "ProgressHint": setSubtitle(msg.text); break;
+          case "ProgressHint":
+            setSubtitle(msg.text);
+            updateThinkingVisual(msg.text);
+            break;
           case "Clarification":
           case "TurnAnswer":
             endTurn();
@@ -858,6 +969,7 @@
 
   function invalidateImage() {
     state.busy = false;
+    setSendingVisual(false);
     clearSelection();
     hideCopilotBar();
     hideClarifyBar();
@@ -1312,11 +1424,15 @@
       if (useBackendSession(state.currentScene)) {
         if (state.remote?.readyState !== 1) return toast("等待网关连接");
         $("btn-confirm-reveal").hidden = true;
+        setSendingVisual(true, "已发送提问 · 等待云端视觉大模型响应…", "“" + qText + "”");
+        setSubtitle("已发送提问：“" + qText + "” · 云端视觉大模型思考中…");
+        appendLog("mint", "VoiceInput", "已发送至云端网关：“" + qText + "”" + (vt.pointer_hint ? (" · 空间指代 [" + vt.pointer_hint.join(", ") + "]") : ""));
         let audio = {};
         if (recording?.size && asrEnabled) {
+          updateThinkingVisual("正在上传并转写语音音频…");
           try { audio = await recordedWav(recording); }
-          catch { return toast("录音解码失败，请重录或手动发送文字"); }
-          if (state.runToken !== token || state.remote?.readyState !== 1) return;
+          catch { setSendingVisual(false); return toast("录音解码失败，请重录或手动发送文字"); }
+          if (state.runToken !== token || state.remote?.readyState !== 1) { setSendingVisual(false); return; }
         }
         state.remote.send(JSON.stringify({type:"VoiceInput", text:audio.audio_base64 ? undefined : qText,
           input_source:vt.input_source || "text",user_edited:vt.user_edited,pointer_hint:vt.pointer_hint,
@@ -1881,16 +1997,38 @@
     var txt = $("ws-text");
     if (!badge || !txt) return;
     if (state.archived && !state.remote && state.sessionId) return;
+    var canReconnect = location.pathname.startsWith("/app/") && !state.wsOnline && !state.wsConnecting;
     if (state.wsOnline) {
       badge.className = "lp-badge lp-badge--mint";
       txt.textContent = "WS 网关在线";
+      badge.title = "云端 WebSocket 网关已连接";
+    } else if (state.wsWaking) {
+      badge.className = "lp-badge lp-badge--cyan";
+      txt.textContent = state.wsWakeAttempt > 1
+        ? ("云端重连中 (" + state.wsWakeAttempt + "/3)…")
+        : "正在唤醒云端网关…";
+      badge.title = "正在等待 Render 云端后端唤醒（首次冷启动约 10–30 秒）";
     } else if (state.wsConnecting) {
       badge.className = "lp-badge lp-badge--cyan";
       txt.textContent = "正在连接网关…";
+      badge.title = "正在建立 WebSocket 会话连接";
     } else {
-      badge.className = "lp-badge lp-badge--amber";
-      txt.textContent = useBackendSession(state.currentScene) ? "网关未连接" : "预置模拟 · 本地脚本";
+      badge.className = "lp-badge lp-badge--amber" + (canReconnect ? " is-reconnectable" : "");
+      txt.textContent = useBackendSession(state.currentScene) ? "网关未连接（点此重连）" : (canReconnect ? "离线仿真（点此连云端）" : "预置模拟 · 本地脚本");
+      badge.title = canReconnect ? "点击重新连接云端网关并载入实时视觉模型" : "后端 WebSocket 网关连接状态";
     }
+  }
+
+  function wireWsReconnect() {
+    var badge = $("ws-status-badge");
+    if (!badge || !location.pathname.startsWith("/app/")) return;
+    badge.addEventListener("click", async function () {
+      if (state.wsOnline || state.wsConnecting || state.wsWaking) return;
+      var ok = await detectLiveBackendCapabilities(true);
+      if (ok) {
+        loadSceneSession(state.currentScene, state.budgetBytes);
+      }
+    });
   }
 
   function wireGatewayDemo() {
@@ -2853,6 +2991,7 @@
       appendLog("mint", "Browser", "浏览器播音启动 " + Math.round(event.detail.requestToStartMs) + " ms（非云端首包）");
     });
     wireGatewayDemo();
+    wireWsReconnect();
   }
 
   if (doc.readyState === "loading") doc.addEventListener("DOMContentLoaded", init);
