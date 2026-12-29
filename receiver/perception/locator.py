@@ -36,6 +36,9 @@ def _pad_and_calibrate_bbox(
     pad: float = 0.05,
 ) -> tuple[float, float, float, float]:
     x1, y1, x2, y2 = (float(c) for c in bbox)
+    # Large overview boxes already span most of the frame; leave them untouched.
+    if (x2 - x1) >= 0.55 and (y2 - y1) >= 0.55:
+        return (x1, y1, x2, y2)
     cx = (x1 + x2) * 0.5
     cy = (y1 + y2) * 0.5
     if spatial_description:
@@ -121,12 +124,12 @@ class ThumbnailVLMLocator:
         confidence = float(getattr(result, "confidence", 0.0) or 0.0)
         status = getattr(result, "status", "")
         if bbox is not None and (status == "answered" or confidence >= self._min_confidence):
-            return bbox
+            return _pad_and_calibrate_bbox(bbox, spatial_description) if (self._use_grid and vlm is not None) else bbox
         # A localization-only bbox can survive fusion conflict even when no
         # answer is confirmed; use the VLM observation as a conservative fallback.
-        vlm = getattr(result, "vlm", None)
-        vlm_bbox = getattr(vlm, "bbox_norm", None) if vlm is not None else None
-        vlm_confidence = float(getattr(vlm, "confidence", 0.0) or 0.0) if vlm is not None else 0.0
+        vlm_obs = getattr(result, "vlm", None)
+        vlm_bbox = getattr(vlm_obs, "bbox_norm", None) if vlm_obs is not None else None
+        vlm_confidence = float(getattr(vlm_obs, "confidence", 0.0) or 0.0) if vlm_obs is not None else 0.0
         if vlm_bbox is not None and vlm_confidence >= self._min_confidence:
-            return vlm_bbox
+            return _pad_and_calibrate_bbox(vlm_bbox, spatial_description) if (self._use_grid and vlm is not None) else vlm_bbox
         return None
