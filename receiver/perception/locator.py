@@ -14,6 +14,45 @@ from .input_validation import validate_thumbnail
 from .schemas import PerceptionRequest, VisualInput
 
 
+_SPATIAL_GUARD_BOXES: tuple[tuple[str, tuple[float, float, float, float]], ...] = (
+    ("上方中间", (0.30, 0.02, 0.70, 0.44)),
+    ("上方正中", (0.30, 0.02, 0.70, 0.44)),
+    ("中上", (0.30, 0.02, 0.70, 0.44)),
+    ("下方中间", (0.30, 0.56, 0.70, 0.98)),
+    ("下方正中", (0.30, 0.56, 0.70, 0.98)),
+    ("中下", (0.30, 0.56, 0.70, 0.98)),
+    ("左上角", (0.02, 0.02, 0.38, 0.44)),
+    ("右上角", (0.62, 0.02, 0.98, 0.44)),
+    ("左下角", (0.02, 0.56, 0.38, 0.98)),
+    ("右下角", (0.62, 0.56, 0.98, 0.98)),
+    ("最左", (0.02, 0.08, 0.36, 0.92)),
+    ("最右", (0.64, 0.08, 0.98, 0.92)),
+)
+
+
+def _pad_and_calibrate_bbox(
+    bbox: Sequence[float],
+    spatial_description: Optional[str],
+    pad: float = 0.05,
+) -> tuple[float, float, float, float]:
+    x1, y1, x2, y2 = (float(c) for c in bbox)
+    cx = (x1 + x2) * 0.5
+    cy = (y1 + y2) * 0.5
+    if spatial_description:
+        for marker, guard in _SPATIAL_GUARD_BOXES:
+            if marker in spatial_description:
+                gx1, gy1, gx2, gy2 = guard
+                if not (gx1 <= cx <= gx2 and gy1 <= cy <= gy2):
+                    return guard
+                break
+    return (
+        round(max(0.0, x1 - pad), 4),
+        round(max(0.0, y1 - pad), 4),
+        round(min(1.0, x2 + pad), 4),
+        round(min(1.0, y2 + pad), 4),
+    )
+
+
 class ThumbnailVLMLocator:
     """Locate target_text on the thumbnail and return a full-frame normalized bbox."""
 
@@ -64,7 +103,7 @@ class ThumbnailVLMLocator:
                 bbox = getattr(observation, "bbox_norm", None)
                 confidence = float(getattr(observation, "confidence", 0.0) or 0.0)
                 if bbox is not None and confidence >= self._min_confidence:
-                    return bbox
+                    return _pad_and_calibrate_bbox(bbox, spatial_description)
             except Exception:
                 pass
 

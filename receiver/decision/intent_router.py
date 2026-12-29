@@ -99,8 +99,16 @@ def parse_spatial_description(text: str) -> Optional[str]:
     for marker in _SPATIAL_MARKERS:
         if marker in text.lower():
             return marker
-    # Directional descriptors are useful to the injected planner even without a known object noun.
-    match = re.search(r"左上角|右上角|左下角|右下角|左侧|右侧|上方|下方|中间|中心|靠近.{1,12}", text)
+    # Match compound spatial descriptors before single-axis fallbacks so
+    # "上方中间" / "最左边" / "第二个" are not truncated to "上方".
+    match = re.search(
+        r"上方中间|上方正中|中上方?|正上方|下方中间|下方正中|中下方?|正下方|"
+        r"左上角|右上角|左下角|右下角|最左侧|最右侧|最左边|最右边|"
+        r"从左[往到]右第?[一二三123][块个台]?|"
+        r"[左右上下]侧第?[一二三123][块个台]?|"
+        r"左侧|右侧|左边|右边|上方|下方|中间|中心|靠近.{1,12}",
+        text,
+    )
     return match.group(0) if match else None
 
 
