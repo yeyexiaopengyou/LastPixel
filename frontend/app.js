@@ -633,7 +633,7 @@
     if (!location.pathname.startsWith("/app/")) return;
     try {
       var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 2000) : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 6000) : null;
       var res = await fetch("/api/health", ctrl ? { signal: ctrl.signal } : {});
       if (timer) clearTimeout(timer);
       if (!res.ok) return;
@@ -669,9 +669,18 @@
   }
 
   async function startUpload(scene, img, version) {
-    const canvas = drawScaled(img, img.naturalWidth, img.naturalHeight, "color");
-    const uploaded = await postJSON("/api/scenes/upload", {image_base64:canvas.toDataURL("image/png"), scene_name:scene.name});
-    const init = await postJSON("/api/sessions", {scene_id:uploaded.scene.scene_id,
+    state.wsConnecting = true;
+    updateWsBadge();
+    let sceneId = scene._uploadedSceneId;
+    if (!sceneId) {
+      const maxDim = 1600;
+      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+      const canvas = drawScaled(img, Math.round((img.naturalWidth || 1280) * scale), Math.round((img.naturalHeight || 800) * scale), "color");
+      const uploaded = await postJSON("/api/scenes/upload", {image_base64:canvas.toDataURL("image/jpeg", 0.88), scene_name:scene.name});
+      sceneId = uploaded.scene.scene_id;
+      scene._uploadedSceneId = sceneId;
+    }
+    const init = await postJSON("/api/sessions", {scene_id:sceneId,
       control_mode:state.controlMode, experiment, budget_bytes:Math.min(10240,state.budgetBytes)});
     if (version !== state.runToken) return;
     state.sessionId = init.session_id;
@@ -773,9 +782,10 @@
         const msg = JSON.parse(ev.data);
         switch (msg.type) {
           case "SessionState":
+            state.wsConnecting = false;
             state.wsOnline = true;
             updateWsBadge();
-            setSubtitle("图片已接入本机网关 · 离线无识别模型");
+            setSubtitle(agentEnabled ? "已接入云端网关 · 视觉大模型与语音服务就绪" : "图片已接入本机网关 · 离线无识别模型");
             break;
           case "VoiceTranscript":
             state.transcripts.push(msg);
@@ -900,7 +910,7 @@
       $("query-input").value = state.currentScene.question;
       state.sessionId = null;
       try { await startUpload(state.currentScene, img, state.runToken); }
-      catch (e) { toast("上传失败，请检查本地网关"); appendLog("red","Gateway",String(e)); }
+      catch (e) { state.wsConnecting = false; updateWsBadge(); toast("上传失败，请检查网关连接"); appendLog("red","Gateway",String(e)); }
       return;
     }
     var iw = img.naturalWidth || img.width;
@@ -1874,6 +1884,9 @@
     if (state.wsOnline) {
       badge.className = "lp-badge lp-badge--mint";
       txt.textContent = "WS 网关在线";
+    } else if (state.wsConnecting) {
+      badge.className = "lp-badge lp-badge--cyan";
+      txt.textContent = "正在连接网关…";
     } else {
       badge.className = "lp-badge lp-badge--amber";
       txt.textContent = useBackendSession(state.currentScene) ? "网关未连接" : "预置模拟 · 本地脚本";
