@@ -19,6 +19,8 @@ services:
         value: qwen3-vl-plus
       - key: VLM_API_KEY
         sync: false
+      - key: OCR_PROVIDER
+        value: qwen-vl
       - key: ASR_ENDPOINT
         value: wss://dashscope.aliyuncs.com/api-ws/v1/inference
       - key: ASR_MODEL
