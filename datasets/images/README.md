@@ -2,10 +2,10 @@
 
 > **当前真实覆盖量（实时如实披露）**：
 > - 正式测试集（`eval_test`）：**20 / 20 张高清原图（`pending_review`，`authorized_original`，暂存于 `eval_test/raw_images_sender_only/` 待移交三号位发送端）**，**60 / 60 道标准题（`pending_review`，题面与离线参考答案已物理隔离；电子实验室 7 图 21 题、设备铭牌 7 图 21 题、工业控制面板 6 图 18 题）**，真人录音 **0 / 60 条（`pending_record`）**
-> - 调试集（`dev`，另找素材、不计入正式 20 图 / 60 题）：**6 张高清原图（`pending_review`，`authorized_original`，暂存于 `dev/raw_images_sender_only/`）**，**12 道调试题（`pending_review`，覆盖全部 6 张调试图 × 每图 2 题，含 5 条推荐优先试录最小联调问句）**，真人录音 **0 / 12 条（`pending_record`）**
+> - 调试集（`dev`，另找素材、不计入正式 20 图 / 60 题）：**6 张高清原图（`pending_review`，`authorized_original`，暂存于 `dev/raw_images_sender_only/`）**，**12 道调试题（`pending_review`，覆盖全部 6 张调试图 × 每图 2 题，含 5 条推荐优先试录最小联调问句）**，真人录音 **5 / 12 条（`verified`：`AUD-DEV-001/003/005/009/012`，其余 7 条 `pending_record`）**
 > - 正式清单状态：
 >   - 图片清单：[manifest.json](manifest.json) / [manifest.csv](manifest.csv)（26 张原图均已计算 SHA-256 并通过防泄漏校验）
->   - 全量推理安全题目清单（供 `benchmark/validate_data.py` 校验，**不含任何参考答案或容差**）：[questions.json](questions.json) / [questions.csv](questions.csv)（72 题 = `dev` 12 + `eval_test` 60，`audio_id=null`、`audio_source=none_yet`）
+>   - 全量推理安全题目清单（供 `benchmark/validate_data.py` 校验，**不含任何参考答案或容差**）：[questions.json](questions.json) / [questions.csv](questions.csv)（72 题 = `dev` 12 + `eval_test` 60，其中 5 条 `dev` 题已双向绑定 `AUD-DEV-001/003/005/009/012`，其余 67 题 `audio_id=null`、`audio_source=none_yet`）
 >   - 分集物理隔离产物：`dev/prompts_inference_only/prompts.{json,csv}`、`eval_test/prompts_inference_only/prompts.{json,csv}`（仅推理安全字段）；`dev/annotations_offline_only/annotations.{json,csv}`、`eval_test/annotations_offline_only/annotations.{json,csv}`（仅离线评分答案与容差，全部标 `pending_review` 待独立复核冻结）
 >   - 空白模板（`manifest.template.*`、`questions.template.*`）保持 0 行不变，供夹具/脚本回归使用。
 

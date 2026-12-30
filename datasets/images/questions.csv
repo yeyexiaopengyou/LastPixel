@@ -1,16 +1,16 @@
 question_id,image_id,split,scene,scene_group_id,turn_order,depends_on_question_id,prompt_text,audio_id,planned_audio_id,audio_source,review_status
-Q-DEV-001,DEV-IMG-LAB-01,dev,lab,SG-DEV-LAB-01,1,,这台直流稳压电源标着 CURRENT 的电流显示区现在显示多少安？,,AUD-DEV-001,none_yet,pending_review
+Q-DEV-001,DEV-IMG-LAB-01,dev,lab,SG-DEV-LAB-01,1,,这台直流稳压电源标着 CURRENT 的电流显示区现在显示多少安？,AUD-DEV-001,AUD-DEV-001,human_recorded,pending_review
 Q-DEV-002,DEV-IMG-LAB-01,dev,lab,SG-DEV-LAB-01,2,Q-DEV-001,同一台直流稳压电源标着 VOLTAGE 的电压显示区现在显示多少伏？,,AUD-DEV-002,none_yet,pending_review
-Q-DEV-003,DEV-IMG-LAB-02,dev,lab,SG-DEV-LAB-02,1,,这台黄色护套万用表屏幕上当前显示的测量读数和单位是多少？,,AUD-DEV-003,none_yet,pending_review
+Q-DEV-003,DEV-IMG-LAB-02,dev,lab,SG-DEV-LAB-02,1,,这台黄色护套万用表屏幕上当前显示的测量读数和单位是多少？,AUD-DEV-003,AUD-DEV-003,human_recorded,pending_review
 Q-DEV-004,DEV-IMG-LAB-02,dev,lab,SG-DEV-LAB-02,2,Q-DEV-003,屏幕正上方黑色边框上印着的这台万用表型号是什么？,,AUD-DEV-004,none_yet,pending_review
-Q-DEV-005,DEV-IMG-PLT-01,dev,nameplate,SG-DEV-PLT-01,1,,这块电机铭牌表格第一行 FRAME 一栏里写着的型号是多少？,,AUD-DEV-005,none_yet,pending_review
+Q-DEV-005,DEV-IMG-PLT-01,dev,nameplate,SG-DEV-PLT-01,1,,这块电机铭牌表格第一行 FRAME 一栏里写着的型号是多少？,AUD-DEV-005,AUD-DEV-005,human_recorded,pending_review
 Q-DEV-006,DEV-IMG-PLT-01,dev,nameplate,SG-DEV-PLT-01,2,Q-DEV-005,同一块铭牌第二行最左边 kW 一栏里标着的额定功率是多少千瓦？,,AUD-DEV-006,none_yet,pending_review
 Q-DEV-007,DEV-IMG-PLT-02,dev,nameplate,SG-DEV-PLT-02,1,,这块互感器铭牌倒数第二行右边 F.W. IMP. KV. 一栏标称的冲击耐压是多少千伏？,,AUD-DEV-007,none_yet,pending_review
 Q-DEV-008,DEV-IMG-PLT-02,dev,nameplate,SG-DEV-PLT-02,2,Q-DEV-007,这块互感器铭牌最底行左边标称的热容量是多少伏安？,,AUD-DEV-008,none_yet,pending_review
-Q-DEV-009,DEV-IMG-PNL-01,dev,panel,SG-DEV-PNL-01,1,,控制柜面板中上排最左边标着 A、0、M 的三档旋转开关，现在指向哪一档？,,AUD-DEV-009,none_yet,pending_review
+Q-DEV-009,DEV-IMG-PNL-01,dev,panel,SG-DEV-PNL-01,1,,控制柜面板中上排最左边标着 A、0、M 的三档旋转开关，现在指向哪一档？,AUD-DEV-009,AUD-DEV-009,human_recorded,pending_review
 Q-DEV-010,DEV-IMG-PNL-01,dev,panel,SG-DEV-PNL-01,1,,控制柜门最底部正中间的白色条码贴纸上，LUKE 下方印着的七位资产编号是多少？,,AUD-DEV-010,none_yet,pending_review
 Q-DEV-011,DEV-IMG-PNL-02,dev,panel,SG-DEV-PNL-02,1,,画面正中间白色按钮面板顶部标题里，写着的站点编号是什么？,,AUD-DEV-011,none_yet,pending_review
-Q-DEV-012,DEV-IMG-PNL-02,dev,panel,SG-DEV-PNL-02,1,,画面正下方黑色读卡器顶部的圆形指示灯现在有没有亮，是什么颜色？,,AUD-DEV-012,none_yet,pending_review
+Q-DEV-012,DEV-IMG-PNL-02,dev,panel,SG-DEV-PNL-02,1,,画面正下方黑色读卡器顶部的圆形指示灯现在有没有亮，是什么颜色？,AUD-DEV-012,AUD-DEV-012,human_recorded,pending_review
 Q-EVAL-001,IMG-LAB-01,eval_test,lab,SG-EVAL-LAB-01,1,,画面右下角那台台式数字万用表屏幕上当前显示的读数和单位是多少？,,AUD-EVAL-001,none_yet,pending_review
 Q-EVAL-002,IMG-LAB-01,eval_test,lab,SG-EVAL-LAB-01,2,Q-EVAL-001,右下角这台台式数字万用表屏幕上方左侧印着的设备型号是什么？,,AUD-EVAL-002,none_yet,pending_review
 Q-EVAL-003,IMG-LAB-01,eval_test,lab,SG-EVAL-LAB-01,1,,画面左下角那台直流电源屏幕右边 CH2 通道的 SET 设定电压是多少伏？,,AUD-EVAL-003,none_yet,pending_review

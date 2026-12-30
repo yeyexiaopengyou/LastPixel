@@ -2,9 +2,9 @@
 
 > **当前真实覆盖量（实时如实披露）**：
 > - 正式测试集真人录音（`eval_test/human_recorded/`）：**0 / 60 条**（60 条标准照读问句已填入 [recording_checklist.md](recording_checklist.md)，状态 `pending_record`）
-> - 调试集真人录音（`dev/human_recorded/`）：**0 / 12 条**（含 5 条标为 `★优先试录` 的最小联调问句，状态 `pending_record`）
+> - 调试集真人录音（`dev/human_recorded/`）：**5 / 12 条 `verified`**（首批 5 条 `★优先试录` 真人 WAV：`AUD-DEV-001/003/005/009/012.wav` 已完成 `16kHz/16-bit/mono PCM` 转码、自动质检与人工逐条试听复核入库；其余 7 条 `pending_record`）
 > - 调试集合成语音（`dev/tts_synthetic_non_eval/`）：**0 条**（仅限联调，**严禁进入正式统计**）
-> - 本目录当前**仅包含离线目录骨架、空白清单模板、照读录音清单、公开资料调研笔记与本地零依赖质检入库工具（`audio_intake.py` / `test_audio_intake.py`）**，不含任何伪造录音或 API 密钥。
+> - 正式录音清单已生成：[audio_manifest.json](audio_manifest.json) / [audio_manifest.csv](audio_manifest.csv)（含 5 条 `dev/human_recorded` 真人录音并已通过 `benchmark/validate_data.py` 双向一对一及磁盘 SHA-256 校验，不含任何伪造录音或 API 密钥）。
 
 ---
 
@@ -15,6 +15,7 @@ datasets/audio_samples/
 ├── README.md                              # 本说明文档与一键质检入库指南
 ├── audio_intake.py                        # 零依赖真人录音质检与一键生成清单脚本（仅标准库）
 ├── test_audio_intake.py                   # 纯离线自测脚本（仅在系统临时目录运行，零假音频残留）
+├── audio_manifest.json / .csv             # 真实录音清单（当前含 5 条 dev 真人录音 verified，0 条 eval_test）
 ├── audio_manifest.template.json           # 录音清单与质检空白模板（JSON，真实覆盖量 = 0）
 ├── audio_manifest.template.csv            # 录音清单与质检空白模板（CSV 表头，0 条数据）
 ├── recording_checklist.md                 # 供 Joe 直接照读的录音清单与自检表（dev 12 + eval_test 60）

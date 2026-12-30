@@ -1,6 +1,6 @@
 # Joe 照读录音清单（`recording_checklist.md`）
 
-> **当前真实进度**：正式测试集题面已起草 **60 / 60 条**（录音已完成 **0 / 60 条**，`pending_record`）｜调试集题面已起草 **12 条**（录音已完成 **0 / 12 条**，`pending_record`）。所有问句均已基于 26 张高清原图肉眼逐张放大核验，且本文件**不含任何参考答案或容差**，方便 Joe 直接照读。
+> **当前真实进度**：正式测试集题面已起草 **60 / 60 条**（录音已完成 **0 / 60 条**，`pending_record`）｜调试集题面已起草 **12 条**（真人录音已完成 **5 / 12 条 `verified`**，其余 7 条 `pending_record`）。所有问句均已基于 26 张高清原图肉眼逐张放大核验，且本文件**不含任何参考答案或容差**，方便 Joe 直接照读。
 
 ---
 
@@ -48,18 +48,18 @@
 
 | 推荐 | 录音编号 (`audio_id`) | 对应题号 | 对应调试图号 | 场景 | 标准问句（直接照读） | 重读/易混词提醒 | 来源 | 状态 | 自检 |
 | :---: | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :---: |
-| **★优先试录** | `AUD-DEV-001` | `Q-DEV-001` | `DEV-IMG-LAB-01` | 电子实验室 | 这台直流稳压电源标着 CURRENT 的电流显示区现在显示多少安？ | CURRENT、电流、安 | `human_recorded` | `pending_record` | [ ] |
+| **★优先试录** | `AUD-DEV-001` | `Q-DEV-001` | `DEV-IMG-LAB-01` | 电子实验室 | 这台直流稳压电源标着 CURRENT 的电流显示区现在显示多少安？ | CURRENT、电流、安 | `human_recorded` | `verified` | [x] |
 | 调试补充 | `AUD-DEV-002` | `Q-DEV-002` | `DEV-IMG-LAB-01` | 电子实验室 | 同一台直流稳压电源标着 VOLTAGE 的电压显示区现在显示多少伏？ | VOLTAGE、电压、伏 | `human_recorded` | `pending_record` | [ ] |
-| **★优先试录** | `AUD-DEV-003` | `Q-DEV-003` | `DEV-IMG-LAB-02` | 电子实验室 | 这台黄色护套万用表屏幕上当前显示的测量读数和单位是多少？ | 万用表、测量读数、单位 | `human_recorded` | `pending_record` | [ ] |
+| **★优先试录** | `AUD-DEV-003` | `Q-DEV-003` | `DEV-IMG-LAB-02` | 电子实验室 | 这台黄色护套万用表屏幕上当前显示的测量读数和单位是多少？ | 万用表、测量读数、单位 | `human_recorded` | `verified` | [x] |
 | 调试补充 | `AUD-DEV-004` | `Q-DEV-004` | `DEV-IMG-LAB-02` | 电子实验室 | 屏幕正上方黑色边框上印着的这台万用表型号是什么？ | 上方、万用表、型号 | `human_recorded` | `pending_record` | [ ] |
-| **★优先试录** | `AUD-DEV-005` | `Q-DEV-005` | `DEV-IMG-PLT-01` | 设备铭牌 | 这块电机铭牌表格第一行 FRAME 一栏里写着的型号是多少？ | 电机铭牌、FRAME、型号 | `human_recorded` | `pending_record` | [ ] |
+| **★优先试录** | `AUD-DEV-005` | `Q-DEV-005` | `DEV-IMG-PLT-01` | 设备铭牌 | 这块电机铭牌表格第一行 FRAME 一栏里写着的型号是多少？ | 电机铭牌、FRAME、型号 | `human_recorded` | `verified` | [x] |
 | 调试补充 | `AUD-DEV-006` | `Q-DEV-006` | `DEV-IMG-PLT-01` | 设备铭牌 | 同一块铭牌第二行最左边 kW 一栏里标着的额定功率是多少千瓦？ | 最左边、kW、千瓦（防与瓦/马力混淆） | `human_recorded` | `pending_record` | [ ] |
 | 调试补充 | `AUD-DEV-007` | `Q-DEV-007` | `DEV-IMG-PLT-02` | 设备铭牌 | 这块互感器铭牌倒数第二行右边 F.W. IMP. KV. 一栏标称的冲击耐压是多少千伏？ | 右边、F.W. IMP. KV.、千伏（咬清“千伏”） | `human_recorded` | `pending_record` | [ ] |
 | 调试补充 | `AUD-DEV-008` | `Q-DEV-008` | `DEV-IMG-PLT-02` | 设备铭牌 | 这块互感器铭牌最底行左边标称的热容量是多少伏安？ | 左边、热容量、伏安 | `human_recorded` | `pending_record` | [ ] |
-| **★优先试录** | `AUD-DEV-009` | `Q-DEV-009` | `DEV-IMG-PNL-01` | 工业控制面板 | 控制柜面板中上排最左边标着 A、0、M 的三档旋转开关，现在指向哪一档？ | 最左边、三档旋转开关、A/0/M | `human_recorded` | `pending_record` | [ ] |
+| **★优先试录** | `AUD-DEV-009` | `Q-DEV-009` | `DEV-IMG-PNL-01` | 工业控制面板 | 控制柜面板中上排最左边标着 A、0、M 的三档旋转开关，现在指向哪一档？ | 最左边、三档旋转开关、A/0/M | `human_recorded` | `verified` | [x] |
 | 调试补充 | `AUD-DEV-010` | `Q-DEV-010` | `DEV-IMG-PNL-01` | 工业控制面板 | 控制柜门最底部正中间的白色条码贴纸上，LUKE 下方印着的七位资产编号是多少？ | 最底部、正中间、LUKE、七位编号 | `human_recorded` | `pending_record` | [ ] |
 | 调试补充 | `AUD-DEV-011` | `Q-DEV-011` | `DEV-IMG-PNL-02` | 工业控制面板 | 画面正中间白色按钮面板顶部标题里，写着的站点编号是什么？ | 正中间、白色按钮面板、站点编号 | `human_recorded` | `pending_record` | [ ] |
-| **★优先试录** | `AUD-DEV-012` | `Q-DEV-012` | `DEV-IMG-PNL-02` | 工业控制面板 | 画面正下方黑色读卡器顶部的圆形指示灯现在有没有亮，是什么颜色？ | 正下方、有没有亮、指示灯（咬清“有没有”） | `human_recorded` | `pending_record` | [ ] |
+| **★优先试录** | `AUD-DEV-012` | `Q-DEV-012` | `DEV-IMG-PNL-02` | 工业控制面板 | 画面正下方黑色读卡器顶部的圆形指示灯现在有没有亮，是什么颜色？ | 正下方、有没有亮、指示灯（咬清“有没有”） | `human_recorded` | `verified` | [x] |
 
 ---
 
@@ -144,10 +144,10 @@
 
 ---
 
-## 六、覆盖量统计（真实进度，录音仍为 0）
+## 六、覆盖量统计（真实进度：dev 已完成 5 条 verified，eval_test 仍为 0）
 
 | 分组 | 题面已定 | 待录 (`pending_record`) | 已录待核 (`pending_review`) | 已复核 (`verified`) | 缺口 |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| 调试集真人录音 (`dev/human_recorded`) | 12（含 5 条优先试录） | 12 | 0 | 0 | 12 |
+| 调试集真人录音 (`dev/human_recorded`) | 12（含 5 条优先试录） | 7 | 0 | 5 | 7 |
 | 正式测试集真人录音 (`eval_test/human_recorded`) | 60 | 60 | 0 | 0 | 60 |
 | 调试集合成语音 (`dev/tts_synthetic_non_eval`) | 0 | 0 | 0 | 0 | **严禁进正式统计** |
