@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import importlib
+import logging
 import re
 import time
 from typing import Any
@@ -11,6 +12,41 @@ from typing import Any
 import httpx
 
 from communication.config import GatewaySettings
+
+logger = logging.getLogger(__name__)
+
+_SAFE_LABEL = re.compile(r"^[a-z][a-z0-9_]{1,63}$")
+
+
+def speech_failure_reason(exc: BaseException) -> str:
+    """Map a speech-provider failure to a short, secret-free log label.
+
+    Only whitelisted local labels are returned — never the raw exception
+    message, which could carry credentials, endpoints with tokens, or
+    server text. Safe for Render Logs one-second triage.
+    """
+    if isinstance(exc, ModuleNotFoundError):
+        return "websocket_client_missing" if "websocket" in (exc.name or "") else "missing_dependency"
+    if isinstance(exc, PermissionError):
+        return "authentication_failed"
+    if isinstance(exc, TimeoutError):
+        return "timeout"
+    if isinstance(exc, ConnectionError):
+        return "connection_failed"
+    if type(exc).__name__ == "ProviderError" and exc.args and isinstance(exc.args[0], str) \
+            and _SAFE_LABEL.match(exc.args[0]):
+        return "provider_" + exc.args[0]
+    if isinstance(exc, ValueError):
+        msg = str(exc)
+        if _SAFE_LABEL.match(msg):
+            return msg
+        if "missing" in msg and ("ASR_" in msg or "TTS_" in msg):
+            return "speech_not_configured"
+        if "endpoint or credentials" in msg or "DashScope" in msg:
+            return "invalid_speech_config"
+        return "invalid_audio_or_config"
+    return "provider_error"
+
 
 DOMAIN_HOTWORDS: tuple[str, ...] = (
     "万用表",
@@ -131,7 +167,8 @@ class ExternalModelGateway:
                             return dict(input_source="audio_asr", text=fixed, raw_asr_text=result.text, confidence=result.confidence,
                                         hotword_corrected=fixed != result.text, audio_bytes=len(raw_audio),
                                         asr_latency_ms=int((time.perf_counter()-t0)*1000))
-                except Exception:
+                except Exception as exc:
+                    logger.warning("speech_asr_dashscope_failed reason=%s", speech_failure_reason(exc))
                     raise ValueError("ASR unavailable") from None
         audio_bytes = len(raw_audio)
 
@@ -166,8 +203,8 @@ class ExternalModelGateway:
                     "audio_bytes": audio_bytes,
                     "asr_latency_ms": int((time.perf_counter() - t0) * 1000),
                 }
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("speech_asr_module_failed reason=%s", speech_failure_reason(exc))
 
         if raw_audio and self.settings.has_asr_key and self.settings.asr_base_url:
             try:
@@ -191,8 +228,8 @@ class ExternalModelGateway:
                             "audio_bytes": audio_bytes,
                             "asr_latency_ms": int((time.perf_counter() - t0) * 1000),
                         }
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("speech_asr_http_failed reason=%s", speech_failure_reason(exc))
 
         raise ValueError("ASR unavailable or no valid input")
 
@@ -221,7 +258,11 @@ class ExternalModelGateway:
             try:
                 async for chunk in DashScopeTTS(self.settings.speech, "mp3").synthesize(reading(text)):
                     audio.extend(chunk)
-            except Exception:
+            except Exception as exc:
+                logger.warning(
+                    "speech_tts_dashscope_failed reason=%s fallback=browser_speech_synthesis",
+                    speech_failure_reason(exc),
+                )
                 audio.clear()
             if audio:
                 return dict(spoken_script=spoken, audio_base64=base64.b64encode(audio).decode(),
@@ -242,8 +283,8 @@ class ExternalModelGateway:
                     "audio_bytes": audio_bytes,
                     "provider": str(res.get("provider", "receiver_speech")),
                 }
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("speech_tts_module_failed reason=%s fallback=browser_speech_synthesis", speech_failure_reason(exc))
 
         if self.settings.has_tts_key and self.settings.tts_base_url:
             try:
@@ -266,8 +307,8 @@ class ExternalModelGateway:
                         "audio_bytes": len(raw),
                         "provider": self.settings.tts_provider,
                     }
-            except Exception:
-                pass
+            except Exception as exc:
+                logger.warning("speech_tts_http_failed reason=%s fallback=browser_speech_synthesis", speech_failure_reason(exc))
 
         # Browser SpeechSynthesis fallback (frontend/voice-controller.js plays spoken_script when audio_base64 is null)
         return {

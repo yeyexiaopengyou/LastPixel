@@ -1,11 +1,29 @@
-"""Manual live smoke test. Run from project root with -m receiver.speech.smoke_dashscope."""
+"""Manual live smoke test. Run from project root with -m receiver.speech.smoke_dashscope.
+
+One-shot check for the 5 verified dev recordings (needs real DashScope keys;
+output must be a NEW file in an EXISTING ignored dir such as artifacts/smoke/):
+
+  $env:SPEECH_TIMEOUT_MS='15000'
+  $files = 'AUD-DEV-001','AUD-DEV-003','AUD-DEV-005','AUD-DEV-009','AUD-DEV-012'
+  foreach ($f in $files) {
+    .venv/Scripts/python.exe -B -m receiver.speech.smoke_dashscope `
+      datasets/audio_samples/dev/human_recorded/$f.wav artifacts/smoke/$f.mp3
+  }
+
+Prerequisites: copy .env.example steps for ASR_ENDPOINT/TTS_ENDPOINT/ASR_MODEL/
+TTS_VOICE + real sk-... keys, install requirements (includes websocket-client),
+and ensure SPEECH_TIMEOUT_MS exceeds each clip duration. ASR text prints to
+stdout; compare it with datasets/images/dev/prompts_inference_only/prompts.json
+prompt_text for the matching question_id — that is the real-cloud metric input
+for benchmark/, no key in logs.
+"""
 import argparse
 import asyncio
 from pathlib import Path
 from time import perf_counter
 
 from .adapters import CloudConfig, decode_wav, pcm_chunks
-from .dashscope_adapter import DashScopeASR, DashScopeTTS, ENDPOINT
+from .dashscope_adapter import DashScopeASR, DashScopeTTS, ENDPOINT, ProviderError
 from .wording import HOTWORDS, correct, spoken
 
 
@@ -53,6 +71,10 @@ def main():
     args = parser.parse_args()
     try:
         asyncio.run(run(args.wav, args.output))
+    except ProviderError as exc:
+        if str(exc) == "websocket_client_missing":
+            parser.error("缺少 websocket-client，请执行 pip install -r requirements.txt（或 pip install websocket-client==1.9.0）")
+        parser.error(f"provider_error: {exc}，请检查模型、音色或服务端任务状态")
     except ModuleNotFoundError:
         parser.error("请在当前 Python 环境安装 websocket-client==1.9.0")
     except (PermissionError, TimeoutError, ConnectionError) as exc:
