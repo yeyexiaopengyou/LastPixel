@@ -645,6 +645,8 @@
         btn.disabled = false;
         btn.textContent = "发送提问";
       }
+      var stageOvOff = $("wb-stage-thinking");
+      if (stageOvOff) stageOvOff.hidden = true;
       var host = $("answer-banner-host");
       if (host && host.querySelector(".wb-thinking-card")) {
         host.innerHTML = "";
@@ -657,10 +659,17 @@
     }
     global.VoiceController?.setState?.("thinking", 0);
     state.thinkingStartedAt = performance.now();
+    var safeTitle = titleText || "已发送至云端视觉大模型 · 正在思考定位…";
+    var safeSub = subText || "正在分析全局缩略图并规划局部高清切片";
+    var stageOv = $("wb-stage-thinking");
+    if (stageOv) {
+      stageOv.hidden = false;
+      if ($("wb-stage-thinking-title")) $("wb-stage-thinking-title").textContent = safeTitle;
+      if ($("wb-stage-thinking-sub")) $("wb-stage-thinking-sub").textContent = safeSub;
+      if ($("wb-stage-thinking-timer")) $("wb-stage-thinking-timer").textContent = "0.0s";
+    }
     var hostEl = $("answer-banner-host");
     if (hostEl) {
-      var safeTitle = titleText || "已发送至云端视觉大模型 · 正在思考定位…";
-      var safeSub = subText || "正在分析全局缩略图并规划局部高清切片";
       hostEl.innerHTML =
         '<div class="wb-thinking-card" role="status">' +
           '<div class="wb-thinking-main">' +
@@ -678,13 +687,15 @@
       if (sEl) sEl.textContent = safeSub;
       state.thinkingTimer = setInterval(function () {
         var timerEl = $("wb-thinking-timer");
-        if (!timerEl) {
+        var stageTimerEl = $("wb-stage-thinking-timer");
+        if (!timerEl && !stageTimerEl) {
           clearInterval(state.thinkingTimer);
           state.thinkingTimer = null;
           return;
         }
-        var sec = ((performance.now() - state.thinkingStartedAt) / 1000).toFixed(1);
-        timerEl.textContent = sec + "s";
+        var sec = ((performance.now() - state.thinkingStartedAt) / 1000).toFixed(1) + "s";
+        if (timerEl) timerEl.textContent = sec;
+        if (stageTimerEl) stageTimerEl.textContent = sec;
       }, 200);
     }
   }
@@ -694,6 +705,8 @@
     var tEl = $("wb-thinking-title");
     if (tEl && titleText) tEl.textContent = titleText;
     if (sEl && subText) sEl.textContent = subText;
+    if ($("wb-stage-thinking-title") && titleText) $("wb-stage-thinking-title").textContent = titleText;
+    if ($("wb-stage-thinking-sub") && subText) $("wb-stage-thinking-sub").textContent = subText;
   }
 
   async function detectLiveBackendCapabilities(manualRetry) {

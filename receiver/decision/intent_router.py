@@ -99,15 +99,27 @@ def parse_spatial_description(text: str) -> Optional[str]:
     for marker in _SPATIAL_MARKERS:
         if marker in text.lower():
             return marker
-    # Match compound spatial descriptors before single-axis fallbacks so
-    # "上方中间" / "最左边" / "第二个" are not truncated to "上方".
+    # Match compound spatial & ordinal descriptors before single-axis fallbacks so
+    # natural human phrasings ("上方中间", "第二个", "最左边", "从右往左数第一个",
+    # "倒数第一个", "左上", "top-left", "second") are preserved intact.
     match = re.search(
-        r"上方中间|上方正中|中上方?|正上方|下方中间|下方正中|中下方?|正下方|"
-        r"左上角|右上角|左下角|右下角|最左侧|最右侧|最左边|最右边|"
-        r"从左[往到]右第?[一二三123][块个台]?|"
-        r"[左右上下]侧第?[一二三123][块个台]?|"
-        r"左侧|右侧|左边|右边|上方|下方|中间|中心|靠近.{1,12}",
+        r"从左[往到向]?右[数]?第?[一二三四1234][块个台张]?|"
+        r"从右[往到向]?左[数]?第?[一二三四1234][块个台张]?|"
+        r"上方中间|上面中间|上方正中|上排中间|第一排中间|顶部中间|中上方?|正上方|"
+        r"下方中间|下面中间|下方正中|下排中间|第二排中间|底部中间|中下方?|正下方|"
+        r"左上角|左上方|左上|右上角|右上方|右上|左下角|左下方|左下|右下角|右下方|右下|"
+        r"最左侧|最左边|最左面|最左|最右侧|最右边|最右面|最右|最上面|最上方|最顶部|最下面|最下方|最底部|"
+        r"[左右上下]侧第?[一二三四1234][块个台张]?|"
+        r"[左右上下]边第?[一二三四1234][块个台张]?|"
+        r"倒数第[一二12][块个台张]?|最后一个|最后一块|最后一台|头一个|头一块|"
+        r"第[一二三四1234][块个台张]|"
+        r"左侧|左边|左面|右侧|右边|右面|上方|上面|顶部|下方|下面|底部|中间|中央|中心|正中|"
+        r"靠近.{1,12}|"
+        r"top[\s-]?left|top[\s-]?right|bottom[\s-]?left|bottom[\s-]?right|"
+        r"top[\s-]?middle|top[\s-]?center|bottom[\s-]?middle|bottom[\s-]?center|"
+        r"leftmost|rightmost|first|second|third|middle|center",
         text,
+        re.IGNORECASE,
     )
     return match.group(0) if match else None
 

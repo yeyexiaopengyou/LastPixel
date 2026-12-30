@@ -979,6 +979,104 @@
       background: var(--lp-amber);
     }
 
+    .wb-active-stage-wrap {
+      position: relative;
+    }
+    .wb-stage-thinking {
+      position: absolute;
+      inset: 0;
+      z-index: 12;
+      pointer-events: none;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 50%, rgba(10, 15, 22, 0.34), rgba(6, 10, 16, 0.56));
+      backdrop-filter: blur(1.5px);
+      animation: wb-stage-fade 200ms ease-out;
+    }
+    .wb-stage-thinking[hidden] {
+      display: none;
+    }
+    .wb-radar-beam {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 56px;
+      top: -56px;
+      background: linear-gradient(180deg, transparent, rgba(255, 176, 32, 0.16) 55%, rgba(255, 176, 32, 0.52) 96%, rgba(61, 220, 151, 0.85));
+      box-shadow: 0 4px 20px rgba(255, 176, 32, 0.35);
+      animation: wb-radar-sweep 2.1s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .wb-stage-thinking__hud {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      max-width: min(88%, 380px);
+      padding: 12px 16px;
+      border-radius: 14px;
+      background: rgba(12, 18, 26, 0.90);
+      border: 1px solid rgba(255, 176, 32, 0.48);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65), 0 0 24px rgba(255, 176, 32, 0.18);
+      backdrop-filter: blur(12px);
+    }
+    .wb-stage-thinking__ring {
+      width: 22px;
+      height: 22px;
+      flex: none;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 176, 32, 0.22);
+      border-top-color: var(--lp-amber);
+      border-right-color: var(--lp-mint);
+      animation: wb-spin-rot 0.78s linear infinite;
+    }
+    .wb-stage-thinking__text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .wb-stage-thinking__title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--lp-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wb-stage-thinking__sub {
+      font-size: 11.5px;
+      color: var(--lp-text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wb-stage-thinking__time {
+      flex: none;
+      font-family: var(--lp-font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--lp-amber);
+      padding-left: 6px;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    @keyframes wb-radar-sweep {
+      0% { transform: translateY(0); opacity: 0.2; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { transform: translateY(440px); opacity: 0.15; }
+    }
+    @keyframes wb-stage-fade {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes wb-spin-rot {
+      to { transform: rotate(360deg); }
+    }
+
     @media (max-width: 1120px) {
       .wb-workspace { grid-template-columns: minmax(0, 1fr); }
       .wb-inspector { position: static; }
@@ -1125,7 +1223,20 @@ body {padding-bottom:180px}
                   <b>LastPixel · 语音驱动主动视觉</b>
                   <span class="lp-mono lp-amber" id="active-meta-text">缩略图起步 · 按需局部锐化</span>
                 </div>
-                <div id="active-stage-host"></div>
+                <div class="wb-active-stage-wrap">
+                  <div id="active-stage-host"></div>
+                  <div id="wb-stage-thinking" class="wb-stage-thinking" hidden role="status" aria-live="polite">
+                    <div class="wb-radar-beam" aria-hidden="true"></div>
+                    <div class="wb-stage-thinking__hud">
+                      <span class="wb-stage-thinking__ring" aria-hidden="true"></span>
+                      <div class="wb-stage-thinking__text">
+                        <span class="wb-stage-thinking__title" id="wb-stage-thinking-title">AI 正在扫描缩略图并定位目标…</span>
+                        <span class="wb-stage-thinking__sub" id="wb-stage-thinking-sub">正在分析 1.2KB 缩略图并规划局部高清切片</span>
+                      </div>
+                      <span class="wb-stage-thinking__time" id="wb-stage-thinking-timer">0.0s</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
             <div class="lp-split__vs" aria-hidden="true">VS</div>
