@@ -75,7 +75,9 @@ copy .env.example .env
   - 方案 A（本地免费免 Key）：配置本地 Ollama，`VLM_PROVIDER=ollama`、`VLM_BASE_URL=http://127.0.0.1:11434/v1`、`VLM_MODEL_NAME=qwen3-vl:4b-instruct`
   - 方案 B（云端 API）：配置 `VLM_PROVIDER=qwen-vl` / `openai` / `gemini` 并填入对应 `VLM_API_KEY`、`VLM_BASE_URL`、`VLM_MODEL_NAME`
 - **OCR**：`OCR_PROVIDER=rapidocr`（本地离线）或复用 VLM / `none`
-- **语音（ASR / TTS）**：按需填写 `ASR_PROVIDER` / `ASR_API_KEY` 与 `TTS_PROVIDER` / `TTS_API_KEY`；留空时自动降级为前端文本输入 / 浏览器原生转写与 `SpeechSynthesis` 播报。
+- **语音（ASR / TTS）**：
+  - **免费公网方案（推荐，Render 开箱即用）**：Groq Whisper ASR（`ASR_BASE_URL=https://api.groq.com/openai/v1`、`ASR_PROVIDER=whisper-large-v3-turbo`、填 `ASR_API_KEY`）+ 微软 `edge-tts` 免 Key TTS（`TTS_PROVIDER=edge-tts`，默认音色 `zh-CN-XiaoxiaoNeural`，可由 `TTS_VOICE` 覆盖）。启用前必须删除冲突的 `ASR_ENDPOINT` / `TTS_ENDPOINT` 及百炼 Key，并确保未设置 `LASTPIXEL_OFFLINE=1`。
+  - **阿里百炼方案**：`ASR_ENDPOINT` 与 `TTS_ENDPOINT` 同时填百炼 WebSocket 地址 + 真实 Key（与 HTTP 方案互斥）；未配置任何语音时自动降级为前端文本输入 / 浏览器原生转写与 `SpeechSynthesis` 播报。
 
 #### 3. 启动服务
 

@@ -55,6 +55,10 @@ class GatewaySettings:
     tts_base_url: str = ""
     tts_voice: str = "zh-CN-XiaoxiaoNeural"
     tts_timeout_seconds: float = 10.0
+    # True only for the LASTPIXEL_OFFLINE=1 safe mode (load_settings) and the
+    # deterministic offline demo. Bare GatewaySettings() defaults to online-capable
+    # so direct construction with tts_provider="edge-tts" works without extra flags.
+    offline: bool = False
 
     @property
     def has_vlm_key(self) -> bool:
@@ -68,6 +72,19 @@ class GatewaySettings:
     def has_tts_key(self) -> bool:
         return bool(self.tts_api_key.strip())
 
+    @property
+    def tts_is_edge_tts(self) -> bool:
+        """Free Microsoft edge-tts needs no key/base URL (non-offline only)."""
+        return self.tts_provider.strip().lower() == "edge-tts"
+
+    @property
+    def tts_configured(self) -> bool:
+        if self.offline:
+            return False
+        if self.speech is not None or self.tts_is_edge_tts:
+            return True
+        return self.has_tts_key
+
     def public_status(self) -> dict[str, object]:
         """Safe health summary — NEVER leaks secret keys."""
         return {
@@ -76,16 +93,16 @@ class GatewaySettings:
             "vlm_provider": self.vlm_provider,
             "vlm_model_name": self.vlm_model_name,
             "vlm_configured": self.has_vlm_key,
-            "asr_provider": self.asr_provider,
+            "asr_provider": self.asr_provider.strip(),
             "asr_configured": self.has_asr_key,
-            "tts_provider": self.tts_provider,
-            "tts_configured": self.has_tts_key,
+            "tts_provider": self.tts_provider.strip().lower(),
+            "tts_configured": self.tts_configured,
         }
 
 
 def load_settings(project_root: Path | None = None) -> GatewaySettings:
     if os.getenv("LASTPIXEL_OFFLINE") == "1":
-        return GatewaySettings()
+        return GatewaySettings(offline=True)
     root = project_root or Path(__file__).resolve().parent.parent
     file_vars: dict[str, str] = {}
     for candidate in (root / ".env", root / "communication" / ".env"):
@@ -114,13 +131,14 @@ def load_settings(project_root: Path | None = None) -> GatewaySettings:
         vlm_base_url=_env("VLM_BASE_URL", "https://dashscope.aliyuncs.com/compatible-mode/v1", file_vars),
         vlm_model_name=_env("VLM_MODEL_NAME", "qwen-vl-max", file_vars),
         vlm_timeout_seconds=float(_env("VLM_TIMEOUT_SECONDS", "20", file_vars)),
-        asr_provider="dashscope" if speech else _env("ASR_PROVIDER", "faster-whisper", file_vars),
+        asr_provider="dashscope" if speech else (_env("ASR_PROVIDER", "faster-whisper", file_vars).strip() or "faster-whisper"),
         asr_api_key=_env("ASR_API_KEY", "", file_vars),
         asr_base_url=_env("ASR_BASE_URL", "", file_vars),
         asr_timeout_seconds=float(_env("ASR_TIMEOUT_SECONDS", "12", file_vars)),
-        tts_provider="dashscope" if speech else _env("TTS_PROVIDER", "edge-tts", file_vars),
+        tts_provider="dashscope" if speech else (_env("TTS_PROVIDER", "edge-tts", file_vars).strip().lower() or "edge-tts"),
         tts_api_key=_env("TTS_API_KEY", "", file_vars),
         tts_base_url=_env("TTS_BASE_URL", "", file_vars),
-        tts_voice=_env("TTS_VOICE", "zh-CN-XiaoxiaoNeural", file_vars),
+        tts_voice=_env("TTS_VOICE", "zh-CN-XiaoxiaoNeural", file_vars).strip() or "zh-CN-XiaoxiaoNeural",
         tts_timeout_seconds=float(_env("TTS_TIMEOUT_SECONDS", "10", file_vars)),
+        offline=False,
     )

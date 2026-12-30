@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import importlib
 import logging
@@ -26,10 +27,15 @@ def speech_failure_reason(exc: BaseException) -> str:
     server text. Safe for Render Logs one-second triage.
     """
     if isinstance(exc, ModuleNotFoundError):
-        return "websocket_client_missing" if "websocket" in (exc.name or "") else "missing_dependency"
+        name = exc.name or ""
+        if "websocket" in name:
+            return "websocket_client_missing"
+        if "edge_tts" in name or "edge-tts" in name:
+            return "edge_tts_missing"
+        return "missing_dependency"
     if isinstance(exc, PermissionError):
         return "authentication_failed"
-    if isinstance(exc, TimeoutError):
+    if isinstance(exc, TimeoutError) or type(exc).__name__ == "TimeoutException":
         return "timeout"
     if isinstance(exc, ConnectionError):
         return "connection_failed"
@@ -111,14 +117,19 @@ class ExternalModelGateway:
         self._decision_mod = _try_import("receiver.decision")
 
     def module_status(self) -> dict[str, bool]:
+        asr_http_ready = bool(self.settings.has_asr_key and self.settings.asr_base_url)
+        edge_ready = bool(
+            getattr(self.settings, "tts_is_edge_tts", False)
+            and not getattr(self.settings, "offline", False)
+        )
+        http_tts_ready = bool(self.settings.has_tts_key and self.settings.tts_base_url)
+        tts_ready = bool(self.settings.speech or edge_ready or http_tts_ready)
         return {
             "receiver_speech_loaded": self._speech_mod is not None,
-            "asr_ready": bool(self.settings.speech or (self.settings.has_asr_key and self.settings.asr_base_url)),
-            "tts_ready": bool(self.settings.speech or (self.settings.has_tts_key and self.settings.tts_base_url)),
+            "asr_ready": bool(self.settings.speech or asr_http_ready),
+            "tts_ready": tts_ready,
             "normalization_ready": True,
-            "offline": not (self.settings.speech or
-                            (self.settings.has_asr_key and self.settings.asr_base_url) or
-                            (self.settings.has_tts_key and self.settings.tts_base_url)),
+            "offline": not (self.settings.speech or asr_http_ready or tts_ready),
             "receiver_decision_loaded": self._decision_mod is not None,
         }
 
@@ -150,26 +161,28 @@ class ExternalModelGateway:
     ) -> dict[str, Any]:
         t0 = time.perf_counter()
         raw_audio = base64.b64decode(audio_base64, validate=True) if audio_base64 is not None else b""
-        if audio_base64 is not None:
+        # DashScope duplex requires strict 16kHz mono PCM16 WAV. Generic HTTP ASR
+        # (e.g. Groq Whisper) accepts the uploaded container as-is, so only
+        # validate/decode on the DashScope path.
+        if audio_base64 is not None and self.settings.speech:
             from receiver.speech.adapters import decode_wav
             if mime_type.split(";")[0] not in ("audio/wav", "audio/x-wav"):
                 raise ValueError("Expected PCM16 WAV")
             pcm = decode_wav(raw_audio)
-            if self.settings.speech:
-                from receiver.speech.adapters import pcm_chunks
-                from receiver.speech.dashscope_adapter import DashScopeASR
-                from receiver.speech.wording import correct, HOTWORDS
-                engine = DashScopeASR(self.settings.speech)
-                try:
-                    async for result in engine.recognize(pcm_chunks(pcm), HOTWORDS):
-                        if result.final:
-                            fixed = correct(result.text)
-                            return dict(input_source="audio_asr", text=fixed, raw_asr_text=result.text, confidence=result.confidence,
-                                        hotword_corrected=fixed != result.text, audio_bytes=len(raw_audio),
-                                        asr_latency_ms=int((time.perf_counter()-t0)*1000))
-                except Exception as exc:
-                    logger.warning("speech_asr_dashscope_failed reason=%s", speech_failure_reason(exc))
-                    raise ValueError("ASR unavailable") from None
+            from receiver.speech.adapters import pcm_chunks
+            from receiver.speech.dashscope_adapter import DashScopeASR
+            from receiver.speech.wording import correct, HOTWORDS
+            engine = DashScopeASR(self.settings.speech)
+            try:
+                async for result in engine.recognize(pcm_chunks(pcm), HOTWORDS):
+                    if result.final:
+                        fixed = correct(result.text)
+                        return dict(input_source="audio_asr", text=fixed, raw_asr_text=result.text, confidence=result.confidence,
+                                    hotword_corrected=fixed != result.text, audio_bytes=len(raw_audio),
+                                    asr_latency_ms=int((time.perf_counter()-t0)*1000))
+            except Exception as exc:
+                logger.warning("speech_asr_dashscope_failed reason=%s", speech_failure_reason(exc))
+                raise ValueError("ASR unavailable") from None
         audio_bytes = len(raw_audio)
 
         if text_fallback and text_fallback.strip() and not raw_audio:
@@ -208,23 +221,39 @@ class ExternalModelGateway:
 
         if raw_audio and self.settings.has_asr_key and self.settings.asr_base_url:
             try:
+                clean_mime = mime_type.split(";")[0].strip().lower()
+                ext_by_mime = {
+                    "audio/wav": "wav", "audio/x-wav": "wav",
+                    "audio/webm": "webm", "audio/ogg": "ogg",
+                    "audio/mpeg": "mp3", "audio/mp3": "mp3",
+                    "audio/mp4": "m4a", "audio/x-m4a": "m4a",
+                    "audio/flac": "flac",
+                }
+                upload_name = "audio." + ext_by_mime.get(clean_mime, "wav")
                 async with httpx.AsyncClient(timeout=self.settings.asr_timeout_seconds) as client:
                     resp = await client.post(
                         f"{self.settings.asr_base_url.rstrip('/')}/audio/transcriptions",
                         headers={"Authorization": f"Bearer {self.settings.asr_api_key}"},
-                        files={"file": ("audio.wav", raw_audio, mime_type)},
+                        files={"file": (upload_name, raw_audio, clean_mime or mime_type)},
                         data={"model": self.settings.asr_provider, "language": "zh"},
                     )
                     resp.raise_for_status()
                     payload = resp.json()
                     text = str(payload.get("text", "")).strip()
                     if text:
+                        fixed = text
+                        try:
+                            from receiver.speech.wording import correct as _correct
+
+                            fixed = _correct(text)
+                        except Exception:
+                            pass
                         return {
-                            "text": text,
+                            "text": fixed,
                             "raw_asr_text": text,
                             "input_source": "audio_asr",
                             "confidence": payload.get("confidence"),
-                            "hotword_corrected": bool(match_domain_hotwords(text)),
+                            "hotword_corrected": bool(fixed != text or match_domain_hotwords(text)),
                             "audio_bytes": audio_bytes,
                             "asr_latency_ms": int((time.perf_counter() - t0) * 1000),
                         }
@@ -267,6 +296,50 @@ class ExternalModelGateway:
             if audio:
                 return dict(spoken_script=spoken, audio_base64=base64.b64encode(audio).decode(),
                             audio_bytes=len(audio), ttfa_ms=None, provider="dashscope")
+        if (
+            not getattr(self.settings, "offline", False)
+            and self.settings.speech is None
+            and getattr(self.settings, "tts_is_edge_tts", False)
+        ):
+            # Free Microsoft neural TTS: no API key / base URL needed. Any
+            # failure (missing package, timeout, network) logs a safe label
+            # and falls through to the browser SpeechSynthesis fallback.
+            try:
+                import edge_tts
+
+                edge_voice = (self.settings.tts_voice or "").strip() or "zh-CN-XiaoxiaoNeural"
+                edge_audio = bytearray()
+                edge_ttfa_ms: int | None = None
+
+                async def _collect() -> None:
+                    nonlocal edge_ttfa_ms
+                    async for chunk in edge_tts.Communicate(spoken, voice=edge_voice).stream():
+                        if not isinstance(chunk, dict) or chunk.get("type") != "audio":
+                            continue
+                        data = chunk.get("data")
+                        if not isinstance(data, (bytes, bytearray)) or not data:
+                            continue
+                        if edge_ttfa_ms is None:
+                            edge_ttfa_ms = int((time.perf_counter() - t0) * 1000)
+                        edge_audio.extend(data)
+
+                await asyncio.wait_for(_collect(), timeout=self.settings.tts_timeout_seconds)
+                if edge_audio:
+                    return {
+                        "spoken_script": spoken,
+                        "audio_base64": base64.b64encode(bytes(edge_audio)).decode("ascii"),
+                        "ttfa_ms": edge_ttfa_ms,
+                        "audio_bytes": len(edge_audio),
+                        "provider": "edge-tts",
+                    }
+                logger.warning(
+                    "speech_tts_edge_failed reason=empty_audio fallback=browser_speech_synthesis"
+                )
+            except Exception as exc:
+                logger.warning(
+                    "speech_tts_edge_failed reason=%s fallback=browser_speech_synthesis",
+                    speech_failure_reason(exc),
+                )
         if self._speech_mod and hasattr(self._speech_mod, "synthesize_speech"):
             try:
                 res = self._speech_mod.synthesize_speech(spoken, voice_mode=voice_mode)
