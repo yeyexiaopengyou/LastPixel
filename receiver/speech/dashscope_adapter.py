@@ -37,7 +37,10 @@ _mute = _MuteHandshake()
 class _Socket:
     """Blocking websocket-client calls run off-loop. Interrupt both directions on exit."""
     def __init__(self):
-        import websocket
+        try:
+            import websocket
+        except ModuleNotFoundError:
+            raise ProviderError("websocket_client_missing") from None
         if websocket.isEnabledForTrace():
             raise ProviderError("disable websocket tracing")
         self.lib = websocket

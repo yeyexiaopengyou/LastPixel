@@ -30,9 +30,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "这台直流稳压电源标着 CURRENT 的电流显示区现在显示多少安？",
-      "audio_id": null,
+      "audio_id": "AUD-DEV-001",
       "planned_audio_id": "AUD-DEV-001",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -58,9 +58,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "这台黄色护套万用表屏幕上当前显示的测量读数和单位是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-DEV-003",
       "planned_audio_id": "AUD-DEV-003",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -86,9 +86,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "这块电机铭牌表格第一行 FRAME 一栏里写着的型号是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-DEV-005",
       "planned_audio_id": "AUD-DEV-005",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -142,9 +142,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "控制柜面板中上排最左边标着 A、0、M 的三档旋转开关，现在指向哪一档？",
-      "audio_id": null,
+      "audio_id": "AUD-DEV-009",
       "planned_audio_id": "AUD-DEV-009",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -184,9 +184,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "画面正下方黑色读卡器顶部的圆形指示灯现在有没有亮，是什么颜色？",
-      "audio_id": null,
+      "audio_id": "AUD-DEV-012",
       "planned_audio_id": "AUD-DEV-012",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     }
   ]

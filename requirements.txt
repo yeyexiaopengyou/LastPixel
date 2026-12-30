@@ -15,6 +15,8 @@ numpy>=1.26.0
 # Multimodal Perception & Speech (四号位: perception/ | 二号位: speech/)
 openai>=1.14.0
 edge-tts>=6.1.10
+# DashScope duplex ASR/TTS (receiver/speech/dashscope_adapter.py) — live calls only
+websocket-client==1.9.0
 
 # Benchmark & Data Analysis (二号位: benchmark/)
 pandas>=2.2.0

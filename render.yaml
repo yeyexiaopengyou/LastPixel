@@ -1,3 +1,7 @@
+# LastPixel Render Blueprint — one-click public demo deployment.
+# Offline-first: with no keys entered, the demo still boots (local simulation + replays).
+# To enable live DashScope speech: fill the sync:false keys below with real sk-... values
+# (never commit keys), confirm LASTPIXEL_OFFLINE is NOT set to 1, and see .env.example.
 services:
   - type: web
     name: lastpixel-demo
@@ -5,7 +9,7 @@ services:
     plan: free
     branch: main
     autoDeploy: true
-    buildCommand: pip install -r requirements.txt websocket-client
+    buildCommand: pip install -r requirements.txt
     startCommand: uvicorn communication.server:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /api/health
     envVars:
