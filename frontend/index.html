@@ -1077,6 +1077,133 @@
       to { transform: rotate(360deg); }
     }
 
+    /* ============ Logo 3×3 中央凹聚焦循环微动效（克制 · 高级 · 贴合 LastPixel 语义） ============ */
+    .lp-brand {
+      transition: transform 260ms var(--wb-spring);
+    }
+    .lp-brand:hover {
+      transform: translateY(-1px);
+    }
+    .lp-brand__mark {
+      position: relative;
+      overflow: hidden;
+      transition: border-color 280ms ease, box-shadow 320ms ease;
+    }
+    .lp-brand__mark::after {
+      content: "";
+      position: absolute;
+      inset: -40% -90%;
+      pointer-events: none;
+      background: linear-gradient(115deg, transparent 42%, rgba(255, 224, 150, 0.24) 50%, transparent 58%);
+      transform: translateX(-65%);
+      animation: wb-logo-sheen 6.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .lp-brand:hover .lp-brand__mark {
+      border-color: rgba(255, 176, 32, 0.55);
+      box-shadow: 0 0 18px rgba(255, 176, 32, 0.20), 0 0 0 1px rgba(255, 176, 32, 0.16) inset;
+    }
+    .lp-brand__mark i:not(:nth-child(5)) {
+      animation: wb-pixel-scan 6.4s ease-in-out infinite;
+    }
+    .lp-brand__mark i:nth-child(1) { animation-delay: 0.00s; }
+    .lp-brand__mark i:nth-child(2) { animation-delay: 0.32s; }
+    .lp-brand__mark i:nth-child(3) { animation-delay: 0.64s; }
+    .lp-brand__mark i:nth-child(6) { animation-delay: 0.96s; }
+    .lp-brand__mark i:nth-child(9) { animation-delay: 1.28s; }
+    .lp-brand__mark i:nth-child(8) { animation-delay: 1.60s; }
+    .lp-brand__mark i:nth-child(7) { animation-delay: 1.92s; }
+    .lp-brand__mark i:nth-child(4) { animation-delay: 2.24s; }
+    .lp-brand__mark i:nth-child(5) {
+      animation: wb-lastpixel-focus 6.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+    @keyframes wb-pixel-scan {
+      0%, 100% { opacity: 0.26; transform: scale(1); }
+      14% { opacity: 0.78; transform: scale(1.06); }
+      32% { opacity: 0.28; transform: scale(1); }
+    }
+    @keyframes wb-lastpixel-focus {
+      0%, 38%, 100% {
+        transform: scale(1);
+        box-shadow: 0 0 6px rgba(255, 176, 32, 0.45);
+        filter: brightness(1);
+      }
+      54% {
+        transform: scale(1.18);
+        box-shadow: 0 0 14px rgba(255, 176, 32, 0.95), 0 0 4px rgba(255, 240, 200, 0.85);
+        filter: brightness(1.18);
+      }
+      70% {
+        transform: scale(1.03);
+        box-shadow: 0 0 9px rgba(255, 176, 32, 0.62);
+        filter: brightness(1.05);
+      }
+    }
+    @keyframes wb-logo-sheen {
+      0%, 44% { transform: translateX(-65%); opacity: 0; }
+      52% { opacity: 1; }
+      68% { transform: translateX(65%); opacity: 0; }
+      100% { transform: translateX(65%); opacity: 0; }
+    }
+
+    /* ============ Benchmark 图表卡片：指尖径向微光 + 顶沿细流光 + 轻盈弹簧上浮 ============ */
+    .lp-chart-card {
+      position: relative;
+      overflow: hidden;
+      transition:
+        transform 320ms var(--wb-spring),
+        border-color 260ms ease,
+        box-shadow 320ms ease;
+    }
+    .lp-chart-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(
+        380px circle at var(--mx, 50%) var(--my, 35%),
+        rgba(255, 176, 32, 0.10),
+        rgba(61, 220, 151, 0.045) 44%,
+        transparent 72%
+      );
+      transition: opacity 280ms ease;
+    }
+    .lp-chart-card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -35%;
+      width: 45%;
+      height: 1.5px;
+      pointer-events: none;
+      opacity: 0;
+      background: linear-gradient(90deg, transparent, rgba(255, 176, 32, 0.85) 50%, rgba(61, 220, 151, 0.75) 80%, transparent);
+    }
+    .lp-chart-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 176, 32, 0.34);
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42), 0 0 0 1px rgba(255, 176, 32, 0.10) inset;
+    }
+    .lp-chart-card:hover::before {
+      opacity: 1;
+    }
+    .lp-chart-card:hover::after {
+      opacity: 1;
+      animation: wb-chart-top-sheen 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes wb-chart-top-sheen {
+      0% { left: -45%; opacity: 0; }
+      20% { opacity: 1; }
+      100% { left: 105%; opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .lp-brand__mark::after,
+      .lp-brand__mark i,
+      .lp-chart-card:hover::after {
+        animation: none !important;
+      }
+    }
+
     @media (max-width: 1120px) {
       .wb-workspace { grid-template-columns: minmax(0, 1fr); }
       .wb-inspector { position: static; }

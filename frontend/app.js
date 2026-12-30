@@ -2514,7 +2514,7 @@
   function initMicroInteractions() {
     // 指尖追光坐标实时注入（零重排，纯 CSS 变量驱动）
     doc.addEventListener("pointermove", function (ev) {
-      var target = ev.target && ev.target.closest ? ev.target.closest(".lp-btn, .wb-scene-card, .wb-kpi-card") : null;
+      var target = ev.target && ev.target.closest ? ev.target.closest(".lp-btn, .wb-scene-card, .wb-kpi-card, .lp-chart-card") : null;
       if (!target) return;
       var r = target.getBoundingClientRect();
       target.style.setProperty("--mx", (ev.clientX - r.left).toFixed(1) + "px");
