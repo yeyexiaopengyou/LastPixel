@@ -2180,14 +2180,23 @@
     host.innerHTML = GALLERY_ASSETS.map(function (g, idx) {
       var tagCls = g[2] === "abstain" ? "lp-badge--red" : (g[2] === "reading" ? "lp-badge--amber" : "lp-badge--cyan");
       var tagTxt = g[2] === "abstain" ? "拒答校验" : (g[2] === "reading" ? "读数" : "定位");
-      return '<button type="button" class="wb-gallery-item" data-gidx="' + idx + '">' +
-        '<img src="' + esc(g[0]) + '" alt="' + esc(g[1]) + '" loading="lazy" />' +
-        '<em class="lp-badge ' + tagCls + '" style="position:absolute;top:6px;right:6px;font-size:9.5px;padding:1px 6px">' + tagTxt + '</em>' +
-        '<span>' + esc(g[1]) + '</span>' +
+      return '<button type="button" class="wb-gallery-item is-loading" data-gidx="' + idx + '">' +
+        '<img src="' + esc(g[0]) + '" alt="' + esc(g[1]) + '" loading="lazy" decoding="async" />' +
+        '<em class="lp-badge ' + tagCls + '" style="position:absolute;top:6px;right:6px;z-index:2;font-size:9.5px;padding:1px 6px">' + tagTxt + '</em>' +
+        '<span style="z-index:2">' + esc(g[1]) + '</span>' +
       '</button>';
     }).join("");
 
     $$(".wb-gallery-item", host).forEach(function (btn) {
+      var imgEl = btn.querySelector("img");
+      if (imgEl) {
+        var markReady = function () { btn.classList.remove("is-loading"); btn.classList.add("is-loaded"); };
+        if (imgEl.complete && imgEl.naturalWidth > 0) markReady();
+        else {
+          imgEl.addEventListener("load", markReady, { once: true });
+          imgEl.addEventListener("error", markReady, { once: true });
+        }
+      }
       btn.addEventListener("click", function () {
         var g = GALLERY_ASSETS[Number(btn.dataset.gidx)];
         if (!g) return;
