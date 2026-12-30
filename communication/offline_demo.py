@@ -22,7 +22,7 @@ class LabModel:
 
 
 async def lab_replay(vault):
-    manager = SessionManager(vault, ExternalModelGateway(GatewaySettings()))
+    manager = SessionManager(vault, ExternalModelGateway(GatewaySettings(offline=True)))
     init = manager.create_session(CreateSessionRequest())
     sid = init.session_id
     vt = await manager.handle_voice_transcribe(sid, text_fallback="右上角万用表的电压是多少？")
