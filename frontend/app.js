@@ -2241,9 +2241,16 @@
       var imgEl = btn.querySelector("img");
       if (imgEl) {
         var markReady = function () { btn.classList.remove("is-loading"); btn.classList.add("is-loaded"); };
-        if (imgEl.complete && imgEl.naturalWidth > 0) markReady();
+        var decodeThenShow = function () {
+          if (typeof imgEl.decode === "function") {
+            imgEl.decode().then(markReady, markReady);
+          } else {
+            markReady();
+          }
+        };
+        if (imgEl.complete && imgEl.naturalWidth > 0) decodeThenShow();
         else {
-          imgEl.addEventListener("load", markReady, { once: true });
+          imgEl.addEventListener("load", decodeThenShow, { once: true });
           imgEl.addEventListener("error", markReady, { once: true });
         }
       }
@@ -2261,17 +2268,24 @@
         loadSceneSession(customScene, state.budgetBytes);
         toast("已载入素材：" + g[1]);
       }
+      var clickTimer = null;
       btn.addEventListener("click", function () {
-        var alreadySelected = btn.classList.contains("is-selected");
-        $$(".wb-gallery-item.is-selected", host).forEach(function (el) { el.classList.remove("is-selected"); });
-        if (!alreadySelected) {
-          btn.classList.add("is-selected");
-          toast("已选中预览，双击卡片即可载入 Live Demo 舞台");
-        } else {
-          btn.classList.add("is-selected");
+        if (clickTimer) {
+          clearTimeout(clickTimer);
+          clickTimer = null;
+          enterGalleryScene();
+          return;
         }
+        clickTimer = setTimeout(function () {
+          clickTimer = null;
+          var alreadySelected = btn.classList.contains("is-selected");
+          $$(".wb-gallery-item.is-selected", host).forEach(function (el) { el.classList.remove("is-selected"); });
+          if (!alreadySelected) {
+            btn.classList.add("is-selected");
+            toast("已浮起预览：再点一次落下，双击进入主舞台");
+          }
+        }, 210);
       });
-      btn.addEventListener("dblclick", enterGalleryScene);
     });
   }
 
@@ -2833,37 +2847,45 @@
     (function initGalleryFilmstrip() {
       var g = $("explorer-gallery");
       if (!g) return;
-      var paused = false;
+      var hovered = false;
       var lastTs = 0;
+      var scrollPos = 0;
       var reduced = typeof global.matchMedia === "function" && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      g.addEventListener("pointerenter", function () { paused = true; });
+      g.addEventListener("pointerenter", function () { hovered = true; });
       g.addEventListener("pointerleave", function () {
-        paused = false;
+        hovered = false;
+        scrollPos = g.scrollLeft;
         lastTs = 0;
       });
+      g.addEventListener("scroll", function () {
+        if (Math.abs(g.scrollLeft - scrollPos) > 2) scrollPos = g.scrollLeft;
+      }, { passive: true });
       g.addEventListener("wheel", function (ev) {
         if (g.classList.contains("is-expanded")) return;
         var delta = Math.abs(ev.deltaY) >= Math.abs(ev.deltaX) ? ev.deltaY : ev.deltaX;
         if (delta !== 0 && g.scrollWidth > g.clientWidth) {
           ev.preventDefault();
-          g.scrollLeft += delta * 1.15;
+          scrollPos = clamp(g.scrollLeft + delta * 1.15, 0, g.scrollWidth - g.clientWidth);
+          g.scrollLeft = scrollPos;
         }
       }, { passive: false });
       if (!reduced) {
         function stepFilm(ts) {
           requestAnimationFrame(stepFilm);
           var page = $("page-explorer");
-          if (paused || doc.hidden || !page || page.hidden || g.classList.contains("is-expanded")) {
+          var hasSelected = !!g.querySelector(".wb-gallery-item.is-selected");
+          if (hovered || hasSelected || doc.hidden || !page || page.hidden || g.classList.contains("is-expanded")) {
             lastTs = ts;
             return;
           }
-          if (!lastTs) { lastTs = ts; return; }
+          if (!lastTs) { lastTs = ts; scrollPos = g.scrollLeft; return; }
           var dt = Math.min(0.05, (ts - lastTs) / 1000);
           lastTs = ts;
           var maxScroll = g.scrollWidth - g.clientWidth;
           if (maxScroll > 10) {
-            g.scrollLeft += 34 * dt;
-            if (g.scrollLeft >= maxScroll - 1) g.scrollLeft = 0;
+            scrollPos += 46 * dt;
+            if (scrollPos >= maxScroll) scrollPos = 0;
+            g.scrollLeft = scrollPos;
           }
         }
         requestAnimationFrame(stepFilm);

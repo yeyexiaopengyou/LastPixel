@@ -323,14 +323,16 @@
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      background: linear-gradient(
-        112deg,
-        rgba(255, 255, 255, 0.02) 22%,
-        rgba(224, 236, 255, 0.095) 45%,
-        rgba(255, 255, 255, 0.02) 68%
-      );
-      background-size: 240% 100%;
-      animation: wb-skeleton-sweep 1.55s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      background:
+        linear-gradient(
+          112deg,
+          rgba(255, 255, 255, 0.0) 22%,
+          rgba(224, 236, 255, 0.11) 45%,
+          rgba(255, 255, 255, 0.0) 68%
+        ),
+        #0d131b;
+      background-size: 240% 100%, 100% 100%;
+      animation: wb-skeleton-sweep 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
     }
     @keyframes wb-skeleton-sweep {
       0% { background-position: 140% 0; }
