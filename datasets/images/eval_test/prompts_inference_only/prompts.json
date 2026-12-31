@@ -4,7 +4,7 @@
   "split": "eval_test",
   "generated_at_utc": "2026-12-27T05:18:08Z",
   "isolation_zone": "prompts_inference_only",
-  "notes": "eval_test 推理可见题面清单（60 题）。仅包含推理安全字段，严禁包含参考答案、可接受表达、数值容差、区域核验或任何答案线索。对应离线评分答案物理隔离于 annotations_offline_only/。当前真人录音尚未录制（audio_id=null, audio_source=none_yet），planned_audio_id 对应 recording_checklist.md。",
+  "notes": "eval_test 推理可见题面清单（60 题）。仅包含推理安全字段，严禁包含参考答案、可接受表达、数值容差、区域核验或任何答案线索。对应离线评分答案物理隔离于 annotations_offline_only/。当前已双向绑定第 1/3/4/5 部分共 48 条真人录音（AUD-EVAL-001～012、025～060），其余 12 题（013～024）保持 audio_id=null, audio_source=none_yet。",
   "count": 60,
   "inference_safe_fields": [
     "question_id",
@@ -30,9 +30,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "画面右下角那台台式数字万用表屏幕上当前显示的读数和单位是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-001",
       "planned_audio_id": "AUD-EVAL-001",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -44,9 +44,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-001",
       "prompt_text": "右下角这台台式数字万用表屏幕上方左侧印着的设备型号是什么？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-002",
       "planned_audio_id": "AUD-EVAL-002",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -58,9 +58,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "画面左下角那台直流电源屏幕右边 CH2 通道的 SET 设定电压是多少伏？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-003",
       "planned_audio_id": "AUD-EVAL-003",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -72,9 +72,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "上方示波器屏幕右侧 Meas 测量栏最下面一行，通道 4 的交流均方根电流读数和单位是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-004",
       "planned_audio_id": "AUD-EVAL-004",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -86,9 +86,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-004",
       "prompt_text": "同一台示波器屏幕右侧 Meas 测量栏第一行，通道 1 的频率读数和单位是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-005",
       "planned_audio_id": "AUD-EVAL-005",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -100,9 +100,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "画面中下方那台直流电源屏幕左侧亮绿灯的 2 号通道，当前实际输出的电压是多少伏？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-006",
       "planned_audio_id": "AUD-EVAL-006",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -114,9 +114,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "这台示波器屏幕顶部中间 Horizontal 一栏显示的水平时基每格是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-007",
       "planned_audio_id": "AUD-EVAL-007",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -128,9 +128,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-007",
       "prompt_text": "屏幕顶部偏右侧 Acquisition 采集栏里显示的存储深度是多少千点？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-008",
       "planned_audio_id": "AUD-EVAL-008",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -142,9 +142,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "屏幕左下角 C1 通道卡片里显示的每格垂直电压刻度是多少毫伏？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-009",
       "planned_audio_id": "AUD-EVAL-009",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -156,9 +156,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "画面右侧这台红色万用表屏幕上当前显示的电压读数和单位是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-010",
       "planned_audio_id": "AUD-EVAL-010",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -170,9 +170,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-010",
       "prompt_text": "这台万用表中间黑色旋钮的白色箭头现在指向直流电压区还是电阻区，具体是哪一档？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-011",
       "planned_audio_id": "AUD-EVAL-011",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -184,9 +184,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "画面左侧绿色电路板上，集成电路插座正下方白色丝印的单片机型号是什么？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-012",
       "planned_audio_id": "AUD-EVAL-012",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -366,9 +366,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "这块黑色铭牌上部二维码右侧第二行，标着 P 的零件号是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-025",
       "planned_audio_id": "AUD-EVAL-025",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -380,9 +380,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "铭牌参数表右栏 POST DC Output 下方标着的额定输出电流是多少安？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-026",
       "planned_audio_id": "AUD-EVAL-026",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -394,9 +394,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-026",
       "prompt_text": "铭牌参数表左栏 AC Input 下方的短路电流定额是多少千安？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-027",
       "planned_audio_id": "AUD-EVAL-027",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -408,9 +408,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "这块中文电机铭牌左列第一行写着的型号是什么？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-028",
       "planned_audio_id": "AUD-EVAL-028",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -422,9 +422,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "这块电机铭牌左列标着的额定电压是多少伏？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-029",
       "planned_audio_id": "AUD-EVAL-029",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -436,9 +436,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-029",
       "prompt_text": "这块铭牌右列中下方、紧挨着绝缘等级 200 右侧的短物料号是什么？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-030",
       "planned_audio_id": "AUD-EVAL-030",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -450,9 +450,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "机背左中部黑底白字小铭牌上写着的设备型号 MODEL 是什么？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-031",
       "planned_audio_id": "AUD-EVAL-031",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -464,9 +464,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "机背中下部白底电源面板右侧、多针插座正上方第一行标着的直流电源电压是多少伏？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-032",
       "planned_audio_id": "AUD-EVAL-032",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -478,9 +478,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-032",
       "prompt_text": "同一块白底电源面板左侧、黑色保险丝座正上方印着的保险丝额定电流是多少安？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-033",
       "planned_audio_id": "AUD-EVAL-033",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -492,9 +492,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "这块灰色金属铭牌顶部第二行 Type 一栏写着的设备型号是什么？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-034",
       "planned_audio_id": "AUD-EVAL-034",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -506,9 +506,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "铭牌中部第一行 40000 kVA 工况里，对应中间档位电压 11250 伏的额定电流是多少安？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-035",
       "planned_audio_id": "AUD-EVAL-035",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -520,9 +520,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "铭牌中部第三行标着的额定功率数值和原铭牌单位是什么？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-036",
       "planned_audio_id": "AUD-EVAL-036",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -534,9 +534,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "这块互感器铭牌最顶部左侧方框里写着的型号是什么？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-037",
       "planned_audio_id": "AUD-EVAL-037",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -548,9 +548,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "铭牌倒数第二行右侧标着的额定动稳定电流是多少千安？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-038",
       "planned_audio_id": "AUD-EVAL-038",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -562,9 +562,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-038",
       "prompt_text": "同一块铭牌第四行左侧标着的额定绝缘水平是多少千伏？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-039",
       "planned_audio_id": "AUD-EVAL-039",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -576,9 +576,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "上方这块主铜牌右上角 MASCH.Nr. 一栏里刻着的六位数字编号是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-040",
       "planned_audio_id": "AUD-EVAL-040",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -590,9 +590,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "主铜牌中间 AMPERE 电流框里，下排对应半小时运行工况的额定电流是多少安？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-041",
       "planned_audio_id": "AUD-EVAL-041",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -604,9 +604,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-041",
       "prompt_text": "主铜牌左下角 K.W. 功率框里，下排对应半小时运行工况的额定功率是多少千瓦？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-042",
       "planned_audio_id": "AUD-EVAL-042",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -618,9 +618,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "黄色主面板上半区标着 PHASE 3 的那一列，顶部交通指示灯现在亮的是红灯还是绿灯？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-043",
       "planned_audio_id": "AUD-EVAL-043",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -632,9 +632,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-043",
       "prompt_text": "同一面板上半区标着 PHASE 2 的那一列，中间橙红色数码管显示的数字是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-044",
       "planned_audio_id": "AUD-EVAL-044",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -646,9 +646,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "面板下部 SELECT 按键正上方的红色点阵显示屏里，右侧显示的三位数字是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-045",
       "planned_audio_id": "AUD-EVAL-045",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -660,9 +660,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "模拟盘右上方标着 MODULE OUTPUT 的黑色大屏幕上，当前显示的功率读数和单位是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-046",
       "planned_audio_id": "AUD-EVAL-046",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -674,9 +674,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "模拟盘中上部左侧第二列、标着 GT1 的机组转速数显表当前显示多少转每分钟？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-047",
       "planned_audio_id": "AUD-EVAL-047",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -688,9 +688,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-046",
       "prompt_text": "在模拟盘右上方大号功率数显屏紧左侧那两个并排的圆形开关指示灯里，左边那一个亮的是红灯还是绿灯？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-048",
       "planned_audio_id": "AUD-EVAL-048",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -702,9 +702,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "这块蓝色切换台控制面板左下角印着的品牌名称是什么？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-049",
       "planned_audio_id": "AUD-EVAL-049",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -716,9 +716,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "面板下半区两排透明帽按键中，最底下一排左起第三个亮绿灯的按键，它对应上方屏幕下层标着的功能名称是什么？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-050",
       "planned_audio_id": "AUD-EVAL-050",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -730,9 +730,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-050",
       "prompt_text": "面板左起第八列中，下面三行透明帽按键现在有没有点亮？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-051",
       "planned_audio_id": "AUD-EVAL-051",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -744,9 +744,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "面板左侧蓝色方框大圆形仪表盘上，当前指针指向刻度盘上的哪一个带符号数字？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-052",
       "planned_audio_id": "AUD-EVAL-052",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -758,9 +758,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "面板右侧标着 START-RUN 的黑色旋转开关，当前手柄指向 START 还是 RUN 档位？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-053",
       "planned_audio_id": "AUD-EVAL-053",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -772,9 +772,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-052",
       "prompt_text": "左侧大圆形仪表正下方从左到右排列的三个金属按钮中，最右边那个按钮上方的通道编号是什么？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-054",
       "planned_audio_id": "AUD-EVAL-054",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -786,9 +786,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "中右侧 GEN. 2 机柜的黑色控制器面板上，中上方标着 Breaker on 的指示灯现在有没有亮？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-055",
       "planned_audio_id": "AUD-EVAL-055",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -800,9 +800,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-055",
       "prompt_text": "同一个 GEN. 2 控制器中央绿色液晶屏第二行显示的四位故障报警代码是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-056",
       "planned_audio_id": "AUD-EVAL-056",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -814,9 +814,9 @@
       "turn_order": 3,
       "depends_on_question_id": "Q-EVAL-056",
       "prompt_text": "GEN. 2 控制器正下方最左侧标着 AUTO MAN DELOAD 的黑色旋钮，现在指向哪一档？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-057",
       "planned_audio_id": "AUD-EVAL-057",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -828,9 +828,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "画面右侧红色机身上方印着的四位大号黑色机身编号是多少？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-058",
       "planned_audio_id": "AUD-EVAL-058",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -842,9 +842,9 @@
       "turn_order": 1,
       "depends_on_question_id": null,
       "prompt_text": "深灰色控制台右侧斜面的 SANDVIK 金属铭牌上，标着的发动机功率 ENGINE POWER 是多少千瓦？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-059",
       "planned_audio_id": "AUD-EVAL-059",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     },
     {
@@ -856,9 +856,9 @@
       "turn_order": 2,
       "depends_on_question_id": "Q-EVAL-059",
       "prompt_text": "中央内嵌黑色仪表盘最底下一排旋转开关中，最右边标着 S2 的大旋钮现在指向数字几？",
-      "audio_id": null,
+      "audio_id": "AUD-EVAL-060",
       "planned_audio_id": "AUD-EVAL-060",
-      "audio_source": "none_yet",
+      "audio_source": "human_recorded",
       "review_status": "pending_review"
     }
   ]

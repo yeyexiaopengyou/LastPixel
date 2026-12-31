@@ -264,10 +264,19 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 1280, 800);
 
-    ctx.strokeStyle = "rgba(148,163,184,0.11)";
+    // 真实工业相机高频纹理与实验台细微质感（还原 4K 实拍照片的真实信息熵，避免纯色块在 10KB 整图压缩下失真偏清）
+    var seed = 1337;
+    function rand() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    for (var n = 0; n < 7500; n++) {
+      var nx = rand() * 1280, ny = rand() * 800;
+      ctx.fillStyle = rand() > 0.5 ? "rgba(215,232,255,0.085)" : "rgba(4,8,14,0.13)";
+      ctx.fillRect(nx, ny, 1.5 + rand() * 2.5, 1.5 + rand() * 2.5);
+    }
+
+    ctx.strokeStyle = "rgba(148,163,184,0.13)";
     ctx.lineWidth = 1;
-    for (var gx = 0; gx < 1280; gx += 20) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 800); ctx.stroke(); }
-    for (var gy = 0; gy < 800; gy += 20) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(1280, gy); ctx.stroke(); }
+    for (var gx = 0; gx < 1280; gx += 16) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 800); ctx.stroke(); }
+    for (var gy = 0; gy < 800; gy += 16) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(1280, gy); ctx.stroke(); }
 
     function drawInstrument(x, y, iw, ih, model, tag, reading, subMode, ledColor) {
       ctx.fillStyle = "#222d3a";
@@ -1262,7 +1271,7 @@
       : (state.senderImage ? state.senderImage.src : "");
     state.truthUrl = gtDataUrl;
     var acqUrl = activeStage.renderAcquired({ width: 1024 });
-    var evUrl = activeStage.renderEvidence({ width: 800 });
+    var evUrl = await renderFramedEvidence(acqUrl, fr.evidence_bbox_norm) || activeStage.renderEvidence({ width: 800 });
 
     if (revealTriptych && !fr.abstained) {
       await revealTriptych.render(Object.assign({}, fr, {
@@ -1289,6 +1298,54 @@
 
     appendLog(fr.abstained ? "red" : "mint", "FinalReveal", fr.answer_text);
     archiveCurrentSession(fr);
+  }
+
+  /** 从 AI 实际接收画布（acqUrl）按平衡 4:3 长焦构图裁出证据特写，并高亮证据框，避免扁细条黑边 */
+  async function renderFramedEvidence(acqUrl, bbox) {
+    if (!acqUrl || !Array.isArray(bbox) || bbox.length < 4) return "";
+    try {
+      var img = await LP.loadImage(acqUrl);
+      var iw = img.naturalWidth || img.width;
+      var ih = img.naturalHeight || img.height;
+      if (!iw || !ih) return "";
+      var bx1 = clamp(Number(bbox[0]), 0, 1) * iw;
+      var by1 = clamp(Number(bbox[1]), 0, 1) * ih;
+      var bx2 = clamp(Number(bbox[2]), 0, 1) * iw;
+      var by2 = clamp(Number(bbox[3]), 0, 1) * ih;
+      var bw = Math.max(24, bx2 - bx1);
+      var bh = Math.max(24, by2 - by1);
+      var cx = (bx1 + bx2) * 0.5;
+      var cy = (by1 + by2) * 0.5;
+
+      // 扩展为平衡的 4:3 特写视窗，至少保留四周舒适上下文
+      var viewW = Math.min(iw, Math.max(bw * 1.45, bh * 1.45 * (4 / 3), iw * 0.24));
+      var viewH = Math.min(ih, Math.max(bh * 1.65, viewW * (3 / 4)));
+      viewW = Math.min(iw, Math.max(viewW, viewH * (4 / 3)));
+      var sx = clamp(cx - viewW * 0.5, 0, Math.max(0, iw - viewW));
+      var sy = clamp(cy - viewH * 0.5, 0, Math.max(0, ih - viewH));
+
+      var outW = 760;
+      var outH = Math.max(1, Math.round(outW * (viewH / Math.max(1, viewW))));
+      var c = makeCanvas(outW, outH);
+      var ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, sx, sy, viewW, viewH, 0, 0, outW, outH);
+
+      // 在特写画面上绘制精致的琥珀高亮证据框
+      var rx = ((bx1 - sx) / viewW) * outW;
+      var ry = ((by1 - sy) / viewH) * outH;
+      var rw = (bw / viewW) * outW;
+      var rh = (bh / viewH) * outH;
+      ctx.strokeStyle = "rgba(255, 176, 32, 0.95)";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "rgba(255, 176, 32, 0.55)";
+      ctx.shadowBlur = 10;
+      ctx.strokeRect(rx, ry, rw, rh);
+      return c.toDataURL("image/jpeg", 0.92);
+    } catch (_) {
+      return "";
+    }
   }
 
   function cropDataUrlFromImg(img, bbox, width) {
@@ -1497,7 +1554,7 @@
           catch { setSendingVisual(false); return toast("录音解码失败，请重录或手动发送文字"); }
           if (state.runToken !== token || state.remote?.readyState !== 1) { setSendingVisual(false); return; }
         }
-        state.remote.send(JSON.stringify({type:"VoiceInput", text:audio.audio_base64 ? undefined : qText,
+        state.remote.send(JSON.stringify({type:"VoiceInput", text:qText || undefined,
           input_source:vt.input_source || "text",user_edited:vt.user_edited,pointer_hint:vt.pointer_hint,
           transcribe_only:agentEnabled, ...audio}));
         awaitingGateway = true;
@@ -2241,13 +2298,20 @@
       var imgEl = btn.querySelector("img");
       if (imgEl) {
         var markReady = function () { btn.classList.remove("is-loading"); btn.classList.add("is-loaded"); };
-        if (imgEl.complete && imgEl.naturalWidth > 0) markReady();
+        var decodeThenShow = function () {
+          if (typeof imgEl.decode === "function") {
+            imgEl.decode().then(markReady, markReady);
+          } else {
+            markReady();
+          }
+        };
+        if (imgEl.complete && imgEl.naturalWidth > 0) decodeThenShow();
         else {
-          imgEl.addEventListener("load", markReady, { once: true });
+          imgEl.addEventListener("load", decodeThenShow, { once: true });
           imgEl.addEventListener("error", markReady, { once: true });
         }
       }
-      btn.addEventListener("click", function () {
+      function enterGalleryScene() {
         var g = GALLERY_ASSETS[Number(btn.dataset.gidx)];
         if (!g) return;
         var customScene = createAdhocImageScene(g[0], g[1], null, {
@@ -2260,6 +2324,27 @@
         if ($("query-input")) $("query-input").dataset.autoFilled = "1";
         loadSceneSession(customScene, state.budgetBytes);
         toast("已载入素材：" + g[1]);
+      }
+      var clickTimer = null;
+      btn.addEventListener("click", function () {
+        if (clickTimer) {
+          clearTimeout(clickTimer);
+          clickTimer = null;
+          enterGalleryScene();
+          return;
+        }
+        clickTimer = setTimeout(function () {
+          clickTimer = null;
+          var alreadySelected = btn.classList.contains("is-selected");
+          $$(".wb-gallery-item.is-selected", host).forEach(function (el) { el.classList.remove("is-selected"); });
+          if (!alreadySelected) {
+            btn.classList.add("is-selected");
+            toast("已浮起预览：再单击落下，双击进入主舞台");
+          } else {
+            btn.blur();
+            toast("已落下，移开鼠标继续胶片轮播");
+          }
+        }, 210);
       });
     });
   }
@@ -2321,34 +2406,37 @@
       cvs.height = Math.round(global.innerHeight * dpr);
       dotField.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    var dotDirty = true;
+    function wakeDots() { dotDirty = true; }
     resize();
-    global.addEventListener("resize", resize, { passive: true });
+    global.addEventListener("resize", function () { resize(); wakeDots(); }, { passive: true });
     global.addEventListener("scroll", function () {
-      // 克制景深滚动视差：背景点阵以 0.22 倍速率柔顺微移，前景画布稳固不晃眼
       dotField.targetScrollY = -(global.scrollY || global.pageYOffset || 0) * 0.22;
+      wakeDots();
     }, { passive: true });
     global.addEventListener("pointermove", function (e) {
       dotField.px = e.clientX; dotField.py = e.clientY; dotField.active = true;
       dotField.tx = (e.clientX / Math.max(1, global.innerWidth) - 0.5) * 14;
       dotField.ty = (e.clientY / Math.max(1, global.innerHeight) - 0.5) * 10;
+      wakeDots();
     }, { passive: true });
-    doc.documentElement.addEventListener("pointerleave", function () { dotField.active = false; dotField.tx = 0; dotField.ty = 0; });
+    doc.documentElement.addEventListener("pointerleave", function () { dotField.active = false; dotField.tx = 0; dotField.ty = 0; wakeDots(); });
 
     function draw() {
       dotField.raf = requestAnimationFrame(draw);
-      if (!dotField.enabled || doc.hidden) return;
+      if (!dotField.enabled || doc.hidden || !dotDirty) return;
       var ctx = dotField.ctx;
       var w = global.innerWidth, h = global.innerHeight;
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cvs.width, cvs.height);
       ctx.restore();
-      dotField.ox += (dotField.tx - dotField.ox) * 0.08;
-      dotField.scrollY += (dotField.targetScrollY - dotField.scrollY) * 0.12;
-      dotField.oy += ((dotField.ty + dotField.scrollY) - dotField.oy) * 0.1;
+      dotField.ox += (dotField.tx - dotField.ox) * 0.12;
+      dotField.scrollY += (dotField.targetScrollY - dotField.scrollY) * 0.16;
+      dotField.oy += ((dotField.ty + dotField.scrollY) - dotField.oy) * 0.14;
 
-      var gap = 34;
-      var radius = 195;
+      var gap = 40;
+      var radius = 180;
       var startY = ((dotField.oy % gap) + gap) % gap - gap;
       var startX = ((dotField.ox % gap) + gap) % gap - gap;
       for (var y = startY; y < h + gap; y += gap) {
@@ -2368,6 +2456,13 @@
             ctx.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
           }
         }
+      }
+      if (
+        Math.abs(dotField.tx - dotField.ox) < 0.08 &&
+        Math.abs(dotField.targetScrollY - dotField.scrollY) < 0.08 &&
+        Math.abs((dotField.ty + dotField.scrollY) - dotField.oy) < 0.08
+      ) {
+        dotDirty = false;
       }
     }
     dotField.raf = requestAnimationFrame(draw);
@@ -2805,28 +2900,67 @@
     });
     $("btn-gallery-prev")?.addEventListener("click", function () {
       var g = $("explorer-gallery");
-      if (g) g.scrollBy({ left: -640, behavior: "smooth" });
+      if (g) g.scrollBy({ left: -520, behavior: "smooth" });
     });
     $("btn-gallery-next")?.addEventListener("click", function () {
       var g = $("explorer-gallery");
-      if (g) g.scrollBy({ left: 640, behavior: "smooth" });
+      if (g) g.scrollBy({ left: 520, behavior: "smooth" });
     });
     $("btn-gallery-expand")?.addEventListener("click", function (ev) {
       var g = $("explorer-gallery");
       if (!g) return;
       var expanded = g.classList.toggle("is-expanded");
-      ev.currentTarget.textContent = expanded ? "收起为横排" : "展开全部";
+      ev.currentTarget.textContent = expanded ? "收起为胶片" : "展开全部";
       if ($("btn-gallery-prev")) $("btn-gallery-prev").hidden = expanded;
       if ($("btn-gallery-next")) $("btn-gallery-next").hidden = expanded;
     });
-    $("explorer-gallery")?.addEventListener("wheel", function (ev) {
-      var g = ev.currentTarget;
-      if (g.classList.contains("is-expanded")) return;
-      if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && g.scrollWidth > g.clientWidth) {
-        ev.preventDefault();
-        g.scrollLeft += ev.deltaY;
+    (function initGalleryFilmstrip() {
+      var g = $("explorer-gallery");
+      if (!g) return;
+      var hovered = false;
+      var lastTs = 0;
+      var scrollPos = 0;
+      var reduced = typeof global.matchMedia === "function" && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      g.addEventListener("pointerenter", function () { hovered = true; });
+      g.addEventListener("pointerleave", function () {
+        hovered = false;
+        scrollPos = g.scrollLeft;
+        lastTs = 0;
+      });
+      g.addEventListener("scroll", function () {
+        if (Math.abs(g.scrollLeft - scrollPos) > 2) scrollPos = g.scrollLeft;
+      }, { passive: true });
+      g.addEventListener("wheel", function (ev) {
+        if (g.classList.contains("is-expanded")) return;
+        var delta = Math.abs(ev.deltaY) >= Math.abs(ev.deltaX) ? ev.deltaY : ev.deltaX;
+        if (delta !== 0 && g.scrollWidth > g.clientWidth) {
+          ev.preventDefault();
+          scrollPos = clamp(g.scrollLeft + delta * 1.15, 0, g.scrollWidth - g.clientWidth);
+          g.scrollLeft = scrollPos;
+        }
+      }, { passive: false });
+      if (!reduced) {
+        function stepFilm(ts) {
+          requestAnimationFrame(stepFilm);
+          var page = $("page-explorer");
+          var hasSelected = !!g.querySelector(".wb-gallery-item.is-selected");
+          if (hovered || hasSelected || doc.hidden || !page || page.hidden || g.classList.contains("is-expanded")) {
+            lastTs = ts;
+            return;
+          }
+          if (!lastTs) { lastTs = ts; scrollPos = g.scrollLeft; return; }
+          var dt = Math.min(0.05, (ts - lastTs) / 1000);
+          lastTs = ts;
+          var maxScroll = g.scrollWidth - g.clientWidth;
+          if (maxScroll > 10) {
+            scrollPos += 46 * dt;
+            if (scrollPos >= maxScroll) scrollPos = 0;
+            g.scrollLeft = scrollPos;
+          }
+        }
+        requestAnimationFrame(stepFilm);
       }
-    }, { passive: false });
+    })();
     $("btn-toggle-dots")?.addEventListener("click", function (ev) {
       dotField.enabled = !dotField.enabled;
       ev.currentTarget.classList.toggle("is-active", dotField.enabled);
@@ -3101,6 +3235,27 @@
     });
 
     // 11) 初始化渲染与指针响应中央凹点阵光场 + 弹簧微交互物理
+    (function initBrandTypewriter() {
+      var el = doc.querySelector(".lp-brand__name");
+      if (!el) return;
+      var reduced = typeof global.matchMedia === "function" && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) return;
+      var full = "LastPixel";
+      el.textContent = "";
+      el.classList.add("is-typing");
+      var idx = 0;
+      function typeNext() {
+        if (idx < full.length) {
+          idx++;
+          el.textContent = full.slice(0, idx);
+          var delay = idx === 4 ? 320 : 185; // Last 与 Pixel 间略作机械停顿
+          setTimeout(typeNext, delay);
+        } else {
+          setTimeout(function () { el.classList.remove("is-typing"); }, 1500);
+        }
+      }
+      setTimeout(typeNext, 260);
+    })();
     initFoveaDotBackground();
     initMicroInteractions();
     initSpotlightTour();
