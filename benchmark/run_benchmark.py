@@ -146,6 +146,19 @@ def run(client, rows, files, out, engine=None, execution="offline"):
         print(condition, len(subset), "median bytes", median(charges), "non-formal")
 
 
+def check_live_engine(engine):
+    """Check both fusion inputs before the first billable VLM request."""
+    from receiver.perception.ocr_client import NullOCRClient, RapidOCRClient
+    from receiver.perception.vlm_client import NullVLMClient
+    if engine.vlm_client is None or isinstance(engine.vlm_client, NullVLMClient):
+        raise RuntimeError("Live run requires a configured VLM")
+    ocr = engine._ocr
+    if ocr is None or isinstance(ocr, NullOCRClient):
+        raise RuntimeError("Fusion requires OCR. Configure OCR_PROVIDER and verify it first.")
+    if isinstance(ocr, RapidOCRClient):
+        ocr._get_runner()
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--datasets", type=Path, default=ROOT / "datasets")
@@ -168,10 +181,15 @@ def main():
     else:
         if not args.live:
             os.environ["LASTPIXEL_OFFLINE"] = "1"
+        elif os.environ.get("LASTPIXEL_OFFLINE") == "1":
+            parser.error("--live conflicts with LASTPIXEL_OFFLINE=1")
         from fastapi.testclient import TestClient
         from communication.server import app
         with TestClient(app) as client:
-            run(client, rows, files, args.out, app.state.agent_bridge.explorer().perception,
+            engine = app.state.agent_bridge.explorer().perception
+            if args.live:
+                check_live_engine(engine)
+            run(client, rows, files, args.out, engine,
                 execution="offline" if os.environ.get("LASTPIXEL_OFFLINE") == "1" else "configured")
 
 

@@ -68,3 +68,23 @@ def test_invalid_ledger_never_publishes_summary(tmp_path, costs):
     with gateway(costs, []) as client, pytest.raises(ValueError):
         runner.run(client, [question("a"), question("b", "a")][:len(costs)], {"img": runner.Path(__file__)}, out)
     assert not (out / "benchmark_report.json").exists()
+
+
+def test_live_requires_ocr_before_billing():
+    from receiver.perception.ocr_client import NullOCRClient
+    with pytest.raises(RuntimeError, match="requires OCR"):
+        runner.check_live_engine(SimpleNamespace(vlm_client=object(), _ocr=NullOCRClient()))
+
+
+def test_dev_grading_rejects_missing_conditions_and_unlisted_readings():
+    from benchmark.score_dev import grade
+    refs = [dict(question_id="a", image_id="img", split="dev",
+                 reference_answer="0.00 A", acceptable_variants=["0.00A"])]
+    rows = [dict(question_id="a", image_id="img", split="dev", non_formal=True,
+                 condition=c, answer=a) for c, a in (("active", "000"), ("whole_image", "0.00A"))]
+    with pytest.raises(ValueError):
+        grade(rows[:1], refs)
+    scores = grade(rows, refs)["totals"]
+    assert scores["active"]["other"] == scores["whole_image"]["exact_match"] == 1
+    rows[0]["answer"] = None
+    assert grade(rows, refs)["totals"]["active"]["no_answer"] == 1
