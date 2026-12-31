@@ -779,18 +779,62 @@
     return {audio_base64:btoa(binary), mime_type:"audio/wav", audio_duration_ms:Math.round(samples.length/16)};
   }
 
+  function setStageSwitching(active, text) {
+    var ov = $("wb-stage-switch");
+    if (!ov) return;
+    if (!active) {
+      ov.hidden = true;
+      return;
+    }
+    if (text && $("wb-stage-switch-text")) $("wb-stage-switch-text").textContent = text;
+    ov.hidden = false;
+  }
+
+  async function ensureUploadedSceneId(scene, img) {
+    if (scene._uploadedSceneId) return scene._uploadedSceneId;
+    if (scene._uploadPromise) return scene._uploadPromise;
+    scene._uploadPromise = (async function () {
+      const maxDim = 1280;
+      const w0 = img.naturalWidth || img.width || 1280;
+      const h0 = img.naturalHeight || img.height || 800;
+      const scale = Math.min(1, maxDim / Math.max(w0, h0));
+      const canvas = drawScaled(img, Math.round(w0 * scale), Math.round(h0 * scale), "color");
+      const uploaded = await postJSON("/api/scenes/upload", {
+        image_base64: canvas.toDataURL("image/jpeg", 0.85),
+        scene_name: scene.name
+      });
+      scene._uploadedSceneId = uploaded.scene.scene_id;
+      return scene._uploadedSceneId;
+    })();
+    try {
+      return await scene._uploadPromise;
+    } finally {
+      scene._uploadPromise = null;
+    }
+  }
+
+  let prewarmStarted = false;
+  function prewarmPresetScenes() {
+    if (prewarmStarted || !agentEnabled || !location.pathname.startsWith("/app/")) return;
+    prewarmStarted = true;
+    (async function () {
+      for (var i = 0; i < PRESET_SCENES.length; i++) {
+        var sc = PRESET_SCENES[i];
+        if (sc._uploadedSceneId || sc._uploadPromise) continue;
+        try {
+          var im = await resolveSceneImage(sc);
+          await ensureUploadedSceneId(sc, im);
+        } catch (_) {}
+        await wait(220);
+      }
+    })();
+  }
+
   async function startUpload(scene, img, version) {
     state.wsConnecting = true;
     updateWsBadge();
-    let sceneId = scene._uploadedSceneId;
-    if (!sceneId) {
-      const maxDim = 1600;
-      const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-      const canvas = drawScaled(img, Math.round((img.naturalWidth || 1280) * scale), Math.round((img.naturalHeight || 800) * scale), "color");
-      const uploaded = await postJSON("/api/scenes/upload", {image_base64:canvas.toDataURL("image/jpeg", 0.88), scene_name:scene.name});
-      sceneId = uploaded.scene.scene_id;
-      scene._uploadedSceneId = sceneId;
-    }
+    setStageSwitching(true, "正在加载「" + (scene.name || "场景") + "」并连接网关…");
+    let sceneId = await ensureUploadedSceneId(scene, img);
     const init = await postJSON("/api/sessions", {scene_id:sceneId,
       control_mode:state.controlMode, experiment, budget_bytes:Math.min(10240,state.budgetBytes)});
     if (version !== state.runToken) return;
@@ -805,8 +849,10 @@
     if (version !== state.runToken) return;
     await activeStage.setSessionInit(init);
     if (version !== state.runToken) return;
+    setStageSwitching(false);
     activeStage.setSelectable(state.controlMode === "manual");
     syncTelemetryUI();
+    prewarmPresetScenes();
     const url = new URL("/ws/sessions/"+init.session_id,location.href);
     url.protocol = location.protocol === "https:" ? "wss:" : "ws:";
     const ws = new WebSocket(url);
@@ -1027,6 +1073,9 @@
 
     const version = state.runToken;
     updateWsBadge();
+    if (useBackendSession(state.currentScene)) {
+      setStageSwitching(true, "正在切换「" + (state.currentScene.name || "场景") + "」并初始化会话…");
+    }
     const img = await resolveSceneImage(state.currentScene);
     if (version !== state.runToken) return;
     state.senderImage = img;
@@ -1035,9 +1084,10 @@
       $("query-input").value = state.currentScene.question;
       state.sessionId = null;
       try { await startUpload(state.currentScene, img, state.runToken); }
-      catch (e) { state.wsConnecting = false; updateWsBadge(); toast("上传失败，请检查网关连接"); appendLog("red","Gateway",String(e)); }
+      catch (e) { state.wsConnecting = false; setStageSwitching(false); updateWsBadge(); toast("上传失败，请检查网关连接"); appendLog("red","Gateway",String(e)); }
       return;
     }
+    setStageSwitching(false);
     var iw = img.naturalWidth || img.width;
     var ih = img.naturalHeight || img.height;
     var aspect = Number((iw / ih).toFixed(4));
@@ -2289,7 +2339,10 @@
       if (!dotField.enabled || doc.hidden) return;
       var ctx = dotField.ctx;
       var w = global.innerWidth, h = global.innerHeight;
-      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      ctx.restore();
       dotField.ox += (dotField.tx - dotField.ox) * 0.08;
       dotField.scrollY += (dotField.targetScrollY - dotField.scrollY) * 0.12;
       dotField.oy += ((dotField.ty + dotField.scrollY) - dotField.oy) * 0.1;
@@ -2669,20 +2722,47 @@
       });
     });
 
-    // 4) 预算滑块与 5 档预设联动
+    // 4) 预算滑块与 5 档预设联动（0ms 实时预览底部预算水条 + 280ms 防抖避免连发请求）
     var slider = $("budget-slider");
-    function applyBudgetKb(kb) {
+    var budgetDebounceTimer = null;
+    function previewBudgetImmediately(bytes) {
+      syncBudgetControls(bytes);
+      var usedPreview = Math.min(state.usedBytes || state.thumbBytes || 0, bytes);
+      var remPreview = Math.max(0, bytes - usedPreview);
+      if (budgetBar) {
+        budgetBar.update({
+          totalBytes: bytes,
+          usedBytes: usedPreview,
+          segments: usedPreview ? [{ bytes: usedPreview, at: usedPreview, label: "缩略图" }] : []
+        });
+      }
+      if ($("budget-text")) $("budget-text").textContent = fmt(bytes);
+      if ($("remaining-bytes")) $("remaining-bytes").textContent = fmt(remPreview);
+    }
+    function applyBudgetKb(kb, immediate) {
       var bytes = requestedBudgetBytes(state, kb);
       if (bytes === null) {
         // Range inputs move before the input event, including keyboard changes.
         syncBudgetControls(state.budgetBytes);
         return toast(state.archived ? "归档只读，请先选择新场景" : "探索期间不能更改预算，请先重置会话");
       }
-      loadSceneSession(state.currentScene, bytes);
+      previewBudgetImmediately(bytes);
+      if (budgetDebounceTimer) {
+        clearTimeout(budgetDebounceTimer);
+        budgetDebounceTimer = null;
+      }
+      if (immediate) {
+        loadSceneSession(state.currentScene, bytes);
+      } else {
+        budgetDebounceTimer = setTimeout(function () {
+          budgetDebounceTimer = null;
+          loadSceneSession(state.currentScene, bytes);
+        }, 280);
+      }
     }
-    slider?.addEventListener("input", function () { applyBudgetKb(slider.value); });
+    slider?.addEventListener("input", function () { applyBudgetKb(slider.value, false); });
     $$("#budget-presets .lp-chip").forEach(function (chip) {
-      chip.addEventListener("click", function () { applyBudgetKb(chip.dataset.kb); });
+      chip.addEventListener("click", function () { applyBudgetKb(chip.dataset.kb, true); });
     });
 
     // 5) 开始 / 重置 / 侧栏折叠 / 舞台揭晓原图 / 连续追问
@@ -2706,16 +2786,47 @@
       $("wb-workspace")?.classList.toggle("is-wide");
     });
     $("btn-offline-pack")?.addEventListener("click", async function () {
-      var j = await fetchSampleReplaysJson();
-      var first = j && j.replays && j.replays[0];
-      if (first) {
-        appendLog("mint", "OfflinePack", "已一键载入离线兜底包 datasets/sample-replays.json");
-        await replayArchivedSession(global.ReplayCard ? global.ReplayCard.normalize(first) : first);
-        return;
+      setStageSwitching(true, "正在加载离线演示包 datasets/sample-replays.json…");
+      try {
+        var j = await fetchSampleReplaysJson();
+        var first = j && j.replays && j.replays[0];
+        if (first) {
+          appendLog("mint", "OfflinePack", "已一键载入离线兜底包 datasets/sample-replays.json");
+          setStageSwitching(false);
+          await replayArchivedSession(global.ReplayCard ? global.ReplayCard.normalize(first) : first);
+          return;
+        }
+        setStageSwitching(false);
+        await loadSceneSession(PRESET_SCENES[0], 10240);
+        startExplore(null, null);
+      } catch (_) {
+        setStageSwitching(false);
       }
-      await loadSceneSession(PRESET_SCENES[0], 10240);
-      startExplore(null, null);
     });
+    $("btn-gallery-prev")?.addEventListener("click", function () {
+      var g = $("explorer-gallery");
+      if (g) g.scrollBy({ left: -640, behavior: "smooth" });
+    });
+    $("btn-gallery-next")?.addEventListener("click", function () {
+      var g = $("explorer-gallery");
+      if (g) g.scrollBy({ left: 640, behavior: "smooth" });
+    });
+    $("btn-gallery-expand")?.addEventListener("click", function (ev) {
+      var g = $("explorer-gallery");
+      if (!g) return;
+      var expanded = g.classList.toggle("is-expanded");
+      ev.currentTarget.textContent = expanded ? "收起为横排" : "展开全部";
+      if ($("btn-gallery-prev")) $("btn-gallery-prev").hidden = expanded;
+      if ($("btn-gallery-next")) $("btn-gallery-next").hidden = expanded;
+    });
+    $("explorer-gallery")?.addEventListener("wheel", function (ev) {
+      var g = ev.currentTarget;
+      if (g.classList.contains("is-expanded")) return;
+      if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && g.scrollWidth > g.clientWidth) {
+        ev.preventDefault();
+        g.scrollLeft += ev.deltaY;
+      }
+    }, { passive: false });
     $("btn-toggle-dots")?.addEventListener("click", function (ev) {
       dotField.enabled = !dotField.enabled;
       ev.currentTarget.classList.toggle("is-active", dotField.enabled);
