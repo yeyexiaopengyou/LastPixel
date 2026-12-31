@@ -1312,14 +1312,12 @@
       50% { border-right-color: rgba(255, 176, 32, 0.85); }
     }
 
-    /* ============ Explorer 素材库：默认横向胶片滚动 + 一键展开网格 ============ */
+    /* ============ Explorer 素材库：胶片旋转木马自动滚动 + 单击浮起呼吸 + 双击进入 ============ */
     .wb-gallery-grid {
       display: flex;
-      gap: 12px;
+      gap: 14px;
       overflow-x: auto;
-      padding: 4px 2px 12px;
-      scroll-snap-type: x proximity;
-      scroll-behavior: smooth;
+      padding: 14px 6px 16px;
       scrollbar-width: thin;
       scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
     }
@@ -1331,14 +1329,42 @@
       border-radius: 99px;
     }
     .wb-gallery-grid .wb-gallery-item {
-      flex: 0 0 198px;
-      scroll-snap-align: start;
+      flex: 0 0 202px;
+    }
+    .wb-gallery-item.is-selected {
+      transform: translateY(-9px) scale(1.035);
+      border-color: rgba(255, 176, 32, 0.85);
+      z-index: 4;
+      animation: wb-gallery-breathe 2.2s ease-in-out infinite;
+    }
+    .wb-gallery-item.is-selected::after {
+      content: "双击进入舞台";
+      position: absolute;
+      top: 7px;
+      left: 7px;
+      z-index: 3;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #0b1118;
+      background: linear-gradient(135deg, #ffd27a, #ffb020);
+      box-shadow: 0 4px 12px rgba(255, 176, 32, 0.4);
+      pointer-events: none;
+    }
+    @keyframes wb-gallery-breathe {
+      0%, 100% {
+        box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52), 0 0 0 1.5px rgba(255, 176, 32, 0.55), 0 0 18px rgba(255, 176, 32, 0.24);
+      }
+      50% {
+        box-shadow: 0 18px 40px rgba(0, 0, 0, 0.58), 0 0 0 2px rgba(255, 208, 120, 0.92), 0 0 30px rgba(255, 176, 32, 0.46);
+      }
     }
     .wb-gallery-grid.is-expanded {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
       overflow-x: visible;
-      padding-bottom: 4px;
+      padding-bottom: 6px;
     }
     .wb-gallery-grid.is-expanded .wb-gallery-item {
       flex: initial;
@@ -1646,7 +1672,7 @@ body {padding-bottom:180px}
             <button id="btn-gallery-prev" class="lp-btn lp-btn--ghost lp-btn--sm" type="button" title="向左滚动素材">←</button>
             <button id="btn-gallery-next" class="lp-btn lp-btn--ghost lp-btn--sm" type="button" title="向右滚动素材">→</button>
             <button id="btn-gallery-expand" class="lp-btn lp-btn--sm" type="button">展开全部</button>
-            <span class="lp-badge lp-badge--amber">点击即载入舞台</span>
+            <span class="lp-badge lp-badge--amber">单击浮起 · 双击进入</span>
           </div>
         </div>
         <div class="lp-panel__body">

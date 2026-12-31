@@ -2247,7 +2247,7 @@
           imgEl.addEventListener("error", markReady, { once: true });
         }
       }
-      btn.addEventListener("click", function () {
+      function enterGalleryScene() {
         var g = GALLERY_ASSETS[Number(btn.dataset.gidx)];
         if (!g) return;
         var customScene = createAdhocImageScene(g[0], g[1], null, {
@@ -2260,7 +2260,18 @@
         if ($("query-input")) $("query-input").dataset.autoFilled = "1";
         loadSceneSession(customScene, state.budgetBytes);
         toast("已载入素材：" + g[1]);
+      }
+      btn.addEventListener("click", function () {
+        var alreadySelected = btn.classList.contains("is-selected");
+        $$(".wb-gallery-item.is-selected", host).forEach(function (el) { el.classList.remove("is-selected"); });
+        if (!alreadySelected) {
+          btn.classList.add("is-selected");
+          toast("已选中预览，双击卡片即可载入 Live Demo 舞台");
+        } else {
+          btn.classList.add("is-selected");
+        }
       });
+      btn.addEventListener("dblclick", enterGalleryScene);
     });
   }
 
@@ -2805,28 +2816,59 @@
     });
     $("btn-gallery-prev")?.addEventListener("click", function () {
       var g = $("explorer-gallery");
-      if (g) g.scrollBy({ left: -640, behavior: "smooth" });
+      if (g) g.scrollBy({ left: -520, behavior: "smooth" });
     });
     $("btn-gallery-next")?.addEventListener("click", function () {
       var g = $("explorer-gallery");
-      if (g) g.scrollBy({ left: 640, behavior: "smooth" });
+      if (g) g.scrollBy({ left: 520, behavior: "smooth" });
     });
     $("btn-gallery-expand")?.addEventListener("click", function (ev) {
       var g = $("explorer-gallery");
       if (!g) return;
       var expanded = g.classList.toggle("is-expanded");
-      ev.currentTarget.textContent = expanded ? "收起为横排" : "展开全部";
+      ev.currentTarget.textContent = expanded ? "收起为胶片" : "展开全部";
       if ($("btn-gallery-prev")) $("btn-gallery-prev").hidden = expanded;
       if ($("btn-gallery-next")) $("btn-gallery-next").hidden = expanded;
     });
-    $("explorer-gallery")?.addEventListener("wheel", function (ev) {
-      var g = ev.currentTarget;
-      if (g.classList.contains("is-expanded")) return;
-      if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && g.scrollWidth > g.clientWidth) {
-        ev.preventDefault();
-        g.scrollLeft += ev.deltaY;
+    (function initGalleryFilmstrip() {
+      var g = $("explorer-gallery");
+      if (!g) return;
+      var paused = false;
+      var lastTs = 0;
+      var reduced = typeof global.matchMedia === "function" && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      g.addEventListener("pointerenter", function () { paused = true; });
+      g.addEventListener("pointerleave", function () {
+        paused = false;
+        lastTs = 0;
+      });
+      g.addEventListener("wheel", function (ev) {
+        if (g.classList.contains("is-expanded")) return;
+        var delta = Math.abs(ev.deltaY) >= Math.abs(ev.deltaX) ? ev.deltaY : ev.deltaX;
+        if (delta !== 0 && g.scrollWidth > g.clientWidth) {
+          ev.preventDefault();
+          g.scrollLeft += delta * 1.15;
+        }
+      }, { passive: false });
+      if (!reduced) {
+        function stepFilm(ts) {
+          requestAnimationFrame(stepFilm);
+          var page = $("page-explorer");
+          if (paused || doc.hidden || !page || page.hidden || g.classList.contains("is-expanded")) {
+            lastTs = ts;
+            return;
+          }
+          if (!lastTs) { lastTs = ts; return; }
+          var dt = Math.min(0.05, (ts - lastTs) / 1000);
+          lastTs = ts;
+          var maxScroll = g.scrollWidth - g.clientWidth;
+          if (maxScroll > 10) {
+            g.scrollLeft += 34 * dt;
+            if (g.scrollLeft >= maxScroll - 1) g.scrollLeft = 0;
+          }
+        }
+        requestAnimationFrame(stepFilm);
       }
-    }, { passive: false });
+    })();
     $("btn-toggle-dots")?.addEventListener("click", function (ev) {
       dotField.enabled = !dotField.enabled;
       ev.currentTarget.classList.toggle("is-active", dotField.enabled);
