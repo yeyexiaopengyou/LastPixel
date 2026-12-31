@@ -2783,15 +2783,38 @@
       $("wb-workspace")?.classList.toggle("is-wide");
     });
     $("btn-offline-pack")?.addEventListener("click", async function () {
-      var j = await fetchSampleReplaysJson();
-      var first = j && j.replays && j.replays[0];
-      if (first) {
-        appendLog("mint", "OfflinePack", "已一键载入离线兜底包 datasets/sample-replays.json");
-        await replayArchivedSession(global.ReplayCard ? global.ReplayCard.normalize(first) : first);
-        return;
+      setStageSwitching(true, "正在加载离线演示包 datasets/sample-replays.json…");
+      try {
+        var j = await fetchSampleReplaysJson();
+        var first = j && j.replays && j.replays[0];
+        if (first) {
+          appendLog("mint", "OfflinePack", "已一键载入离线兜底包 datasets/sample-replays.json");
+          setStageSwitching(false);
+          await replayArchivedSession(global.ReplayCard ? global.ReplayCard.normalize(first) : first);
+          return;
+        }
+        setStageSwitching(false);
+        await loadSceneSession(PRESET_SCENES[0], 10240);
+        startExplore(null, null);
+      } catch (_) {
+        setStageSwitching(false);
       }
-      await loadSceneSession(PRESET_SCENES[0], 10240);
-      startExplore(null, null);
+    });
+    $("btn-gallery-prev")?.addEventListener("click", function () {
+      var g = $("explorer-gallery");
+      if (g) g.scrollBy({ left: -640, behavior: "smooth" });
+    });
+    $("btn-gallery-next")?.addEventListener("click", function () {
+      var g = $("explorer-gallery");
+      if (g) g.scrollBy({ left: 640, behavior: "smooth" });
+    });
+    $("btn-gallery-expand")?.addEventListener("click", function (ev) {
+      var g = $("explorer-gallery");
+      if (!g) return;
+      var expanded = g.classList.toggle("is-expanded");
+      ev.currentTarget.textContent = expanded ? "收起为横排" : "展开全部";
+      if ($("btn-gallery-prev")) $("btn-gallery-prev").hidden = expanded;
+      if ($("btn-gallery-next")) $("btn-gallery-next").hidden = expanded;
     });
     $("btn-toggle-dots")?.addEventListener("click", function (ev) {
       dotField.enabled = !dotField.enabled;

@@ -224,7 +224,7 @@
       wakeRecognition.onerror = function (ev) {
         lastErr = ev && ev.error ? ev.error : "unknown";
         if (lastErr === "network") {
-          notifyDegraded("麦克风已通，但浏览器自带语音云服务连不上（network）——请改用系统 Edge 浏览器打开，或等接入二号位本地 Faster-Whisper 后端！");
+          notifyDegraded("麦克风已通，但 Chrome 自带唤醒云服务不可达（network）——请改用 Edge 体验免手唤醒，或直接点左侧麦克风使用百炼云端语音识别！");
         } else if (lastErr === "not-allowed" || lastErr === "service-not-allowed") {
           notifyDegraded("语音识别权限被阻止（" + lastErr + "），请改用系统 Edge / Chrome 打开并允许麦克风");
         }
