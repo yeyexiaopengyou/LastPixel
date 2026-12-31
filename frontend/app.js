@@ -3143,6 +3143,27 @@
     });
 
     // 11) 初始化渲染与指针响应中央凹点阵光场 + 弹簧微交互物理
+    (function initBrandTypewriter() {
+      var el = doc.querySelector(".lp-brand__name");
+      if (!el) return;
+      var reduced = typeof global.matchMedia === "function" && global.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) return;
+      var full = "LastPixel";
+      el.textContent = "";
+      el.classList.add("is-typing");
+      var idx = 0;
+      function typeNext() {
+        if (idx < full.length) {
+          idx++;
+          el.textContent = full.slice(0, idx);
+          var delay = idx === 4 ? 320 : 185; // Last 与 Pixel 间略作机械停顿
+          setTimeout(typeNext, delay);
+        } else {
+          setTimeout(function () { el.classList.remove("is-typing"); }, 1500);
+        }
+      }
+      setTimeout(typeNext, 260);
+    })();
     initFoveaDotBackground();
     initMicroInteractions();
     initSpotlightTour();

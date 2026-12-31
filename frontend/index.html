@@ -1292,24 +1292,27 @@
       background: #070b10;
     }
 
-    /* ============ 顶栏 LastPixel 进站一次性克制打字动效 ============ */
+    /* ============ 顶栏 LastPixel 逐字机械敲击打字动效 ============ */
     .lp-brand__name {
-      display: inline-block;
-      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
       white-space: nowrap;
-      border-right: 2px solid transparent;
-      width: 9ch;
-      animation:
-        wb-brand-type 0.95s steps(9, end) 0.15s both,
-        wb-brand-caret 0.55s step-end 0.15s 3;
+      min-height: 1.2em;
     }
-    @keyframes wb-brand-type {
-      from { width: 0; }
-      to { width: 9ch; }
+    .lp-brand__name.is-typing::after {
+      content: "";
+      display: inline-block;
+      width: 2.5px;
+      height: 0.95em;
+      margin-left: 3px;
+      border-radius: 1px;
+      background: var(--lp-amber);
+      box-shadow: 0 0 8px rgba(255, 176, 32, 0.85);
+      animation: wb-brand-caret 0.52s step-end infinite;
     }
     @keyframes wb-brand-caret {
-      0%, 100% { border-right-color: transparent; }
-      50% { border-right-color: rgba(255, 176, 32, 0.85); }
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
     }
 
     /* ============ Explorer 素材库：胶片旋转木马自动滚动 + 单击浮起呼吸 + 双击进入 ============ */
