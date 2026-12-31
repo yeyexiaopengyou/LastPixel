@@ -1271,7 +1271,7 @@
       : (state.senderImage ? state.senderImage.src : "");
     state.truthUrl = gtDataUrl;
     var acqUrl = activeStage.renderAcquired({ width: 1024 });
-    var evUrl = activeStage.renderEvidence({ width: 800 });
+    var evUrl = await renderFramedEvidence(acqUrl, fr.evidence_bbox_norm) || activeStage.renderEvidence({ width: 800 });
 
     if (revealTriptych && !fr.abstained) {
       await revealTriptych.render(Object.assign({}, fr, {
@@ -1298,6 +1298,54 @@
 
     appendLog(fr.abstained ? "red" : "mint", "FinalReveal", fr.answer_text);
     archiveCurrentSession(fr);
+  }
+
+  /** 从 AI 实际接收画布（acqUrl）按平衡 4:3 长焦构图裁出证据特写，并高亮证据框，避免扁细条黑边 */
+  async function renderFramedEvidence(acqUrl, bbox) {
+    if (!acqUrl || !Array.isArray(bbox) || bbox.length < 4) return "";
+    try {
+      var img = await LP.loadImage(acqUrl);
+      var iw = img.naturalWidth || img.width;
+      var ih = img.naturalHeight || img.height;
+      if (!iw || !ih) return "";
+      var bx1 = clamp(Number(bbox[0]), 0, 1) * iw;
+      var by1 = clamp(Number(bbox[1]), 0, 1) * ih;
+      var bx2 = clamp(Number(bbox[2]), 0, 1) * iw;
+      var by2 = clamp(Number(bbox[3]), 0, 1) * ih;
+      var bw = Math.max(24, bx2 - bx1);
+      var bh = Math.max(24, by2 - by1);
+      var cx = (bx1 + bx2) * 0.5;
+      var cy = (by1 + by2) * 0.5;
+
+      // 扩展为平衡的 4:3 特写视窗，至少保留四周舒适上下文
+      var viewW = Math.min(iw, Math.max(bw * 1.45, bh * 1.45 * (4 / 3), iw * 0.24));
+      var viewH = Math.min(ih, Math.max(bh * 1.65, viewW * (3 / 4)));
+      viewW = Math.min(iw, Math.max(viewW, viewH * (4 / 3)));
+      var sx = clamp(cx - viewW * 0.5, 0, Math.max(0, iw - viewW));
+      var sy = clamp(cy - viewH * 0.5, 0, Math.max(0, ih - viewH));
+
+      var outW = 760;
+      var outH = Math.max(1, Math.round(outW * (viewH / Math.max(1, viewW))));
+      var c = makeCanvas(outW, outH);
+      var ctx = c.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(img, sx, sy, viewW, viewH, 0, 0, outW, outH);
+
+      // 在特写画面上绘制精致的琥珀高亮证据框
+      var rx = ((bx1 - sx) / viewW) * outW;
+      var ry = ((by1 - sy) / viewH) * outH;
+      var rw = (bw / viewW) * outW;
+      var rh = (bh / viewH) * outH;
+      ctx.strokeStyle = "rgba(255, 176, 32, 0.95)";
+      ctx.lineWidth = 3;
+      ctx.shadowColor = "rgba(255, 176, 32, 0.55)";
+      ctx.shadowBlur = 10;
+      ctx.strokeRect(rx, ry, rw, rh);
+      return c.toDataURL("image/jpeg", 0.92);
+    } catch (_) {
+      return "";
+    }
   }
 
   function cropDataUrlFromImg(img, bbox, width) {
