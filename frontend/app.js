@@ -2339,7 +2339,10 @@
       if (!dotField.enabled || doc.hidden) return;
       var ctx = dotField.ctx;
       var w = global.innerWidth, h = global.innerHeight;
-      ctx.clearRect(0, 0, w, h);
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, cvs.width, cvs.height);
+      ctx.restore();
       dotField.ox += (dotField.tx - dotField.ox) * 0.08;
       dotField.scrollY += (dotField.targetScrollY - dotField.scrollY) * 0.12;
       dotField.oy += ((dotField.ty + dotField.scrollY) - dotField.oy) * 0.1;
@@ -2816,6 +2819,14 @@
       if ($("btn-gallery-prev")) $("btn-gallery-prev").hidden = expanded;
       if ($("btn-gallery-next")) $("btn-gallery-next").hidden = expanded;
     });
+    $("explorer-gallery")?.addEventListener("wheel", function (ev) {
+      var g = ev.currentTarget;
+      if (g.classList.contains("is-expanded")) return;
+      if (Math.abs(ev.deltaY) > Math.abs(ev.deltaX) && g.scrollWidth > g.clientWidth) {
+        ev.preventDefault();
+        g.scrollLeft += ev.deltaY;
+      }
+    }, { passive: false });
     $("btn-toggle-dots")?.addEventListener("click", function (ev) {
       dotField.enabled = !dotField.enabled;
       ev.currentTarget.classList.toggle("is-active", dotField.enabled);
