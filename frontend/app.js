@@ -264,10 +264,19 @@
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, 1280, 800);
 
-    ctx.strokeStyle = "rgba(148,163,184,0.11)";
+    // 真实工业相机高频纹理与实验台细微质感（还原 4K 实拍照片的真实信息熵，避免纯色块在 10KB 整图压缩下失真偏清）
+    var seed = 1337;
+    function rand() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    for (var n = 0; n < 7500; n++) {
+      var nx = rand() * 1280, ny = rand() * 800;
+      ctx.fillStyle = rand() > 0.5 ? "rgba(215,232,255,0.085)" : "rgba(4,8,14,0.13)";
+      ctx.fillRect(nx, ny, 1.5 + rand() * 2.5, 1.5 + rand() * 2.5);
+    }
+
+    ctx.strokeStyle = "rgba(148,163,184,0.13)";
     ctx.lineWidth = 1;
-    for (var gx = 0; gx < 1280; gx += 20) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 800); ctx.stroke(); }
-    for (var gy = 0; gy < 800; gy += 20) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(1280, gy); ctx.stroke(); }
+    for (var gx = 0; gx < 1280; gx += 16) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 800); ctx.stroke(); }
+    for (var gy = 0; gy < 800; gy += 16) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(1280, gy); ctx.stroke(); }
 
     function drawInstrument(x, y, iw, ih, model, tag, reading, subMode, ledColor) {
       ctx.fillStyle = "#222d3a";
@@ -1497,7 +1506,7 @@
           catch { setSendingVisual(false); return toast("录音解码失败，请重录或手动发送文字"); }
           if (state.runToken !== token || state.remote?.readyState !== 1) { setSendingVisual(false); return; }
         }
-        state.remote.send(JSON.stringify({type:"VoiceInput", text:audio.audio_base64 ? undefined : qText,
+        state.remote.send(JSON.stringify({type:"VoiceInput", text:qText || undefined,
           input_source:vt.input_source || "text",user_edited:vt.user_edited,pointer_hint:vt.pointer_hint,
           transcribe_only:agentEnabled, ...audio}));
         awaitingGateway = true;
