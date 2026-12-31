@@ -1,0 +1,58 @@
+{
+  "active": {
+    "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+    "mode": "visual_text_preview",
+    "execution_mode": "configured",
+    "condition": "active",
+    "non_formal": true,
+    "synthetic_fixture": false,
+    "split": "test",
+    "scoring": "listed_variants",
+    "sessions": 40,
+    "questions": 60,
+    "source": "gateway_ledger",
+    "matched": 1,
+    "unanswered": 59,
+    "responses_with_answer": 1,
+    "task_accuracy": {
+      "overall": {
+        "accuracy_all_planned": 0.016666666666666666
+      }
+    },
+    "ledger_charged_bytes": {
+      "image_bytes": {
+        "min": 3037,
+        "median": 4615.0,
+        "max": 10017
+      }
+    }
+  },
+  "whole_image": {
+    "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+    "mode": "visual_text_preview",
+    "execution_mode": "configured",
+    "condition": "whole_image",
+    "non_formal": true,
+    "synthetic_fixture": false,
+    "split": "test",
+    "scoring": "listed_variants",
+    "sessions": 40,
+    "questions": 60,
+    "source": "baseline_encoded_bytes",
+    "matched": 1,
+    "unanswered": 57,
+    "responses_with_answer": 3,
+    "task_accuracy": {
+      "overall": {
+        "accuracy_all_planned": 0.016666666666666666
+      }
+    },
+    "ledger_charged_bytes": {
+      "image_bytes": {
+        "min": 8861,
+        "median": 9904.0,
+        "max": 10238
+      }
+    }
+  }
+}

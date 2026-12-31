@@ -1703,16 +1703,25 @@ body {padding-bottom:180px}
     <div class="lp-section__head">
       <div>
         <div class="lp-kicker">BENCHMARK · RQ1–RQ5 &amp; RQ6 VOICE MULTIMODAL</div>
-        <h2 class="lp-h2">四组视觉对照实验与端到端语音协同评测</h2>
-        <p class="lp-lead">导入离线汇总 JSON，查看任务准确率、视觉扣账、语音首包耗时、免手操完成率和端到端耗时。缺失指标显示为“未知”。</p>
+        <h2 class="lp-h2">10 KB 视觉预算 · 双组对照评测</h2>
+        <p class="lp-lead">自动读取项目最新报告。文字题面不计语音指标，未测项目显示为“未知”。</p>
       </div>
       <div class="lp-row lp-row--wrap">
+        <button id="bench-latest" class="lp-btn lp-btn--sm" type="button">刷新项目报告</button>
+        <button id="bench-offline" class="lp-btn lp-btn--sm" type="button" hidden>本机离线复跑 60 题</button>
         <button id="btn-import-bench" class="lp-btn lp-btn--sm" type="button">导入 benchmark JSON</button>
         <button id="btn-reset-bench" class="lp-btn lp-btn--ghost lp-btn--sm" type="button">查看模拟示例</button>
         <input id="bench-file-input" type="file" accept=".json,application/json" hidden />
       </div>
     </div>
 
+    <section class="lp-panel" style="padding:16px;margin-bottom:16px">
+      <p id="bench-status" role="status" style="margin:0 0 12px">等待项目报告</p>
+      <div class="lp-row lp-row--wrap" id="bench-conditions">
+        <button class="lp-chip" type="button" data-bench="active" hidden>主动探索</button>
+        <button class="lp-chip" type="button" data-bench="whole_image" hidden>整图压缩</button>
+      </div>
+    </section>
     <div class="wb-bench-kpis">
       <div class="wb-kpi-card">
         <div class="wb-kpi-label">10KB 任务准确率 (Group C/D)</div>

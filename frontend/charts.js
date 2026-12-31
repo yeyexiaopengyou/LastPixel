@@ -946,7 +946,15 @@
           throw Error("Invalid distribution");
         return rows;
       });
-      return {series, source: json.synthetic_fixture || json.non_formal ? "非正式 · 合成夹具" : "导入报告", metrics};
+      let source = "导入报告";
+      if (json.synthetic_fixture) source = "非正式 · 合成夹具";
+      else if (json.non_formal || json.mode === "visual_text_preview") {
+        const mode = {offline:"离线", configured:"已配置模型", remote:"远端网关"}[json.execution_mode];
+        const condition = {active:"主动探索", whole_image:"整图压缩"}[json.condition];
+        source = ["非正式", mode, condition].filter(x => typeof x === "string").join(" · ");
+        if (json.scoring === "listed_variants") metrics[0][0] = "列举答案匹配率";
+      }
+      return {series, source, metrics};
     }
   };
 

@@ -1,10 +1,16 @@
-# benchmark｜LastPixel 二号位离线评测与校验（夹具先行，已按 #106 + #174 + #271 修复）
+# LastPixel Benchmark
 
-> **一句话**：这里只有 Python 标准库写的离线脚本、`synthetic_fixture` 测试夹具和夹具自测输出；**不是正式实验，不是实测成绩，没有调用任何语音 API，没有写密钥，没有真实 20 图/60 题/真人录音参与。**
->
-> 所有统计口径均为 **「暂定，待团队确认」**。`datasets/images/manifest.json` 与 `manifest.csv` 目前已入库 26 张图片（6 dev + 20 eval_test，均为 pending_review），题目与录音清单仍为空白模板。本次只读校验了这两份图片清单（26 张、0 错误、2 条空清单警告），**未修改 `datasets/` 或 `receiver/speech/`**。
->
-> 本目录文件只由 Tester 在 `benchmark/` 内创建/修改；未建 Git 仓，未调用任何语音服务。`datasets/` 只读。
+从仓库根目录启动 `python -m uvicorn communication.server:app --host 127.0.0.1 --port 8000`，打开 `http://127.0.0.1:8000/app/` 的 Benchmark 页。页面自动从 `GET /api/benchmark` 读取 `benchmark/results/latest.json`。点击两组按钮切换图表。手动导入或查看模拟示例后，可点刷新项目报告恢复。
+
+## 复现与更新
+
+- 本机按钮调用 `POST /api/benchmark/offline`，只接受同源回环请求。固定离线执行 60 道文字题，报告仅供当次页面查看，不覆盖已发布数据。无模型时不计算准确率。
+- 等效离线命令为 `python -m benchmark.run_benchmark --split eval_test --out tmp/my-run`。输出目录必须尚不存在。在线使用 --live 前必须另行确认费用与数据权限，并配置 VLM 和 OCR。普通 CLI 没有本次受控实验的请求上限，勿未经授权重复运行。
+- 全部推理结束后，使用 `python -m benchmark.publish_report tmp/my-run --output tmp/preview.json` 离线评分。支持单个 records.jsonl 所在目录或按图片分子目录。默认省略 --output 时原子更新项目 latest.json。仅发布双组完整、账本校验通过的汇总。原始记录、密钥和答案不得放入公开目录。
+- 现有发布结果是非正式视觉双组试跑。文字输入，不发录音。每道题只按参考答案和明确列出的变体去除首尾空白后严格匹配，未答计入分母。依赖题共享前题会话，字节按每个会话最终累计值统计。主动组为网关扣账，整图组为编码字节。未计语音或端到端性能。正式统计仍使用 summarize.py 的独立准入与评分流程。
+- 验证脚本为 `python -m tools.check_benchmark_page`，需要本机 Edge 和 Playwright。
+
+## 下文为历史夹具说明
 
 ## 1. 目录与文件
 
