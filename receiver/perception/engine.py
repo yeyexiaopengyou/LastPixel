@@ -1,6 +1,8 @@
 """Perception orchestration over explicitly validated, permitted image inputs."""
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+
 from .evidence_fusion import fuse_observations
 from .fallback import deterministic_fallback
 from .ocr_client import OCRClient
@@ -43,20 +45,35 @@ class PerceptionEngine:
         vlm_result: Observation | None = None
         ocr_result: Observation | None = None
         vlm_failed = ocr_failed = False
-        if self._vlm is not None:
+
+        def _run_vlm() -> tuple[Observation | None, bool]:
             try:
-                vlm_result = self._vlm.analyze(request.visual, question=request.question, target_hint=request.target_hint)
-                if not isinstance(vlm_result, Observation):
+                res = self._vlm.analyze(request.visual, question=request.question, target_hint=request.target_hint)
+                if not isinstance(res, Observation):
                     raise TypeError("VLM client must return Observation")
+                return res, False
             except Exception:
-                vlm_failed = True
-        if self._ocr is not None:
+                return None, True
+
+        def _run_ocr() -> tuple[Observation | None, bool]:
             try:
-                ocr_result = self._ocr.recognize(request.visual, question=request.question, target_hint=request.target_hint)
-                if not isinstance(ocr_result, Observation):
+                res = self._ocr.recognize(request.visual, question=request.question, target_hint=request.target_hint)
+                if not isinstance(res, Observation):
                     raise TypeError("OCR client must return Observation")
+                return res, False
             except Exception:
-                ocr_failed = True
+                return None, True
+
+        if self._vlm is not None and self._ocr is not None:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                vlm_fut = pool.submit(_run_vlm)
+                ocr_fut = pool.submit(_run_ocr)
+                vlm_result, vlm_failed = vlm_fut.result()
+                ocr_result, ocr_failed = ocr_fut.result()
+        elif self._vlm is not None:
+            vlm_result, vlm_failed = _run_vlm()
+        elif self._ocr is not None:
+            ocr_result, ocr_failed = _run_ocr()
         if vlm_result is None and ocr_result is None:
             return deterministic_fallback(request, reason="VLM 与 OCR 均不可用，无法从视觉数据确认答案")
         return fuse_observations(request, vlm_result, ocr_result, vlm_failed=vlm_failed, ocr_failed=ocr_failed)
