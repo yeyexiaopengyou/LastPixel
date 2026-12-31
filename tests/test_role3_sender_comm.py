@@ -17,6 +17,11 @@ from PIL import Image
 from communication.budget import DEFAULT_BUDGET_BYTES, OverBudgetError, VisualBudgetLedger
 from communication.gateway import fallback_normalize_spoken_text, fallback_route_voice_intent
 from communication.server import SAMPLE_REPLAYS_PATH, create_app
+from sender.smart_sender import (
+    compute_dbc_fractal_dimension,
+    compute_orientation_entropy,
+    detect_hotspots,
+)
 from sender.vault import RawImageVault
 
 
@@ -60,6 +65,35 @@ class TestSenderAndBudget(unittest.TestCase):
             x1, y1, x2, y2 = hs.bbox_norm
             self.assertTrue(0.0 <= x1 < x2 <= 1.0)
             self.assertTrue(0.0 <= y1 < y2 <= 1.0)
+            self.assertTrue(2.0 <= hs.fractal_dim <= 3.0)
+            self.assertTrue(0.0 <= hs.orientation_entropy <= 1.0)
+            # Wire dict stays compact (no uncontracted diagnostic keys)
+            self.assertEqual(
+                set(hs.to_dict().keys()),
+                {"hotspot_id", "bbox_norm", "score", "estimated_bytes", "hint"},
+            )
+
+    def test_dbc_fractal_and_orientation_entropy_properties(self) -> None:
+        import numpy as np
+
+        flat = np.full((64, 64), 120.0, dtype=np.float32)
+        self.assertAlmostEqual(compute_dbc_fractal_dimension(flat), 2.0, places=3)
+
+        # High-contrast multi-angle structured pattern should exceed flat surface in DBC
+        yy, xx = np.mgrid[0:64, 0:64]
+        structured = (((xx // 4 + yy // 5) % 2) * 200.0 + ((xx * yy) % 7 > 3) * 40.0).astype(np.float32)
+        self.assertGreater(compute_dbc_fractal_dimension(structured), 2.15)
+
+        # Pure vertical stripes have low orientation entropy; isotropic circles/corners have high entropy
+        stripes_bins = np.full((64, 64), 0, dtype=np.int8)
+        mixed_bins = ((xx + yy) % 8).astype(np.int8)
+        self.assertLess(compute_orientation_entropy(stripes_bins), 0.1)
+        self.assertGreater(compute_orientation_entropy(mixed_bins), 0.95)
+
+        # Baseline ablation method remains callable and valid
+        img = Image.new("RGB", (320, 180), (40, 40, 40))
+        self.assertEqual(detect_hotspots(img, method="baseline"), [])
+        self.assertEqual(detect_hotspots(img, method="dbc_orient"), [])
 
     def test_exact_1byte_ledger_and_hard_over_budget_rejection(self) -> None:
         with self.assertRaises(ValueError):

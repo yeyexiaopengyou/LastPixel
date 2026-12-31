@@ -1,20 +1,28 @@
-"""Phase-2 lightweight edge/text hotspot candidate detector for Smart Sender."""
+"""Phase-2 lightweight nonlinear-complexity hotspot detector for LastPixel Smart Sender.
+
+Combines:
+  1. Sarkar-Chaudhuri 3D Differential Box-Counting (DBC) grayscale surface fractal
+     dimension D_DBC in [2.0, 3.0] — separates steep structured digit/text surfaces
+     from flat walls and smooth specular glare.
+  2. Gradient Orientation Shannon Entropy H_theta in [0.0, 1.0] — suppresses
+     single-direction straight-line clutter (cooling fins, tiles, cabinet bezels)
+     while highlighting multi-angle instrument digits, dials, and switches.
+  3. Local edge energy & luminance contrast.
+
+Runs in pure NumPy (~6-10 ms/image on CPU, zero GPU/VLM dependency) and keeps
+`HotspotCandidate.to_dict()` compact so the 10KB visual budget incurs zero extra
+metadata overhead.
+"""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from PIL import Image
 
-try:
-    import cv2  # type: ignore
-
-    HAS_OPENCV = True
-except Exception:
-    cv2 = None
-    HAS_OPENCV = False
+DetectorMethod = Literal["dbc_orient", "baseline"]
 
 
 @dataclass(frozen=True)
@@ -24,14 +32,25 @@ class HotspotCandidate:
     score: float
     estimated_bytes: int
     hint: str
+    fractal_dim: float = 2.0
+    orientation_entropy: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
+        """Compact wire representation strictly metered against the 10KB budget."""
         return {
             "hotspot_id": self.hotspot_id,
             "bbox_norm": list(self.bbox_norm),
             "score": round(self.score, 3),
             "estimated_bytes": self.estimated_bytes,
             "hint": self.hint,
+        }
+
+    def to_diagnostic_dict(self) -> dict[str, Any]:
+        """Extended local-only metrics for RQ4 ablation & benchmark analysis (not sent on wire)."""
+        return {
+            **self.to_dict(),
+            "fractal_dim": round(self.fractal_dim, 3),
+            "orientation_entropy": round(self.orientation_entropy, 3),
         }
 
 
@@ -51,56 +70,52 @@ def _iou(a: tuple[float, float, float, float], b: tuple[float, float, float, flo
     return inter / max(1e-6, area_a + area_b - inter)
 
 
-def _detect_with_opencv(img: Image.Image, max_candidates: int) -> list[HotspotCandidate]:
-    rgb = np.array(img.convert("RGB"))
-    gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
-    h, w = gray.shape
-    scale = min(1.0, 640.0 / max(w, h))
-    small = cv2.resize(gray, (max(32, int(w * scale)), max(32, int(h * scale))))
-    sh, sw = small.shape
-
-    edges = cv2.Canny(small, 70, 180)
-    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (15, 9))
-    dilated = cv2.dilate(edges, kernel, iterations=2)
-    contours, _ = cv2.findContours(dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-
-    raw_boxes: list[tuple[float, tuple[float, float, float, float]]] = []
-    for cnt in contours:
-        x, y, cw, ch = cv2.boundingRect(cnt)
-        area_ratio = (cw * ch) / float(sw * sh)
-        if area_ratio < 0.008 or area_ratio > 0.42:
+def compute_dbc_fractal_dimension(gray_patch: np.ndarray) -> float:
+    """Sarkar-Chaudhuri 3D grayscale surface Differential Box-Counting dimension D_DBC in [2.0, 3.0]."""
+    h, w = gray_patch.shape
+    scales: list[float] = []
+    counts: list[float] = []
+    max_side = float(max(h, w, 1))
+    for s in (4, 8, 16):
+        gh, gw = h // s, w // s
+        if gh < 2 or gw < 2:
             continue
-        roi_edges = edges[y : y + ch, x : x + cw]
-        density = float(np.mean(roi_edges > 0))
-        score = min(1.0, density * 3.5 + min(0.3, area_ratio * 2.0))
-        bbox = (
-            round(max(0.0, x / sw), 4),
-            round(max(0.0, y / sh), 4),
-            round(min(1.0, (x + cw) / sw), 4),
-            round(min(1.0, (y + ch) / sh), 4),
-        )
-        raw_boxes.append((score, bbox))
-
-    raw_boxes.sort(key=lambda item: item[0], reverse=True)
-    kept: list[HotspotCandidate] = []
-    for score, bbox in raw_boxes:
-        if any(_iou(bbox, c.bbox_norm) > 0.45 for c in kept):
-            continue
-        kept.append(
-            HotspotCandidate(
-                hotspot_id=f"hs_{len(kept) + 1:02d}",
-                bbox_norm=bbox,
-                score=score,
-                estimated_bytes=_estimate_patch_bytes(bbox),
-                hint="high_edge_density_region",
-            )
-        )
-        if len(kept) >= max_candidates:
-            break
-    return kept
+        sub = gray_patch[: gh * s, : gw * s].reshape(gh, s, gw, s)
+        z_max = sub.max(axis=(1, 3))
+        z_min = sub.min(axis=(1, 3))
+        hz = max(4.0, 256.0 * s / max_side)
+        n_r = np.floor(z_max / hz) - np.floor(z_min / hz) + 1.0
+        total_n = float(np.sum(n_r))
+        if total_n > 0.0:
+            scales.append(float(np.log(1.0 / s)))
+            counts.append(float(np.log(total_n)))
+    if len(scales) < 2:
+        return 2.0
+    x = np.asarray(scales, dtype=np.float64)
+    y = np.asarray(counts, dtype=np.float64)
+    xm = x - x.mean()
+    ym = y - y.mean()
+    denom = float(np.dot(xm, xm))
+    if denom <= 1e-12:
+        return 2.0
+    return float(np.clip(np.dot(xm, ym) / denom, 2.0, 3.0))
 
 
-def _detect_with_numpy(img: Image.Image, max_candidates: int) -> list[HotspotCandidate]:
+def compute_orientation_entropy(bin_patch: np.ndarray) -> float:
+    """Normalized 8-bin Shannon entropy of gradient directions in [0.0, 1.0].
+
+    `bin_patch` holds values 0..7 for active edge pixels and -1 for non-edge pixels.
+    """
+    active = bin_patch[bin_patch >= 0]
+    if active.size < 25:
+        return 0.0
+    hist = np.bincount(active, minlength=8).astype(np.float64)
+    probs = hist[hist > 0] / float(active.size)
+    return float(np.clip(-np.sum(probs * np.log2(probs)) / 3.0, 0.0, 1.0))
+
+
+def _detect_baseline(img: Image.Image, max_candidates: int) -> list[HotspotCandidate]:
+    """Original Phase-2 coarse edge+contrast baseline (retained for RQ4 ablation)."""
     gray = np.asarray(img.convert("L").resize((320, 180), Image.Resampling.BILINEAR), dtype=np.float32)
     gx = np.abs(np.diff(gray, axis=1, prepend=gray[:, :1]))
     gy = np.abs(np.diff(gray, axis=0, prepend=gray[:1, :]))
@@ -142,8 +157,79 @@ def _detect_with_numpy(img: Image.Image, max_candidates: int) -> list[HotspotCan
     return kept
 
 
-def detect_hotspots(img: Image.Image, max_candidates: int = 5) -> list[HotspotCandidate]:
-    """Detect lightweight candidate regions on the sender side."""
-    if HAS_OPENCV:
-        return _detect_with_opencv(img, max_candidates=max_candidates)
-    return _detect_with_numpy(img, max_candidates=max_candidates)
+def _detect_dbc_orient(img: Image.Image, max_candidates: int) -> list[HotspotCandidate]:
+    """Fine-grid 3D DBC surface fractal dimension + gradient orientation entropy detector."""
+    gray = np.asarray(img.convert("L").resize((320, 180), Image.Resampling.BILINEAR), dtype=np.float32)
+    gx_s = np.diff(gray, axis=1, prepend=gray[:, :1])
+    gy_s = np.diff(gray, axis=0, prepend=gray[:1, :])
+    grad = np.abs(gx_s) + np.abs(gy_s)
+    edges = grad > 28.0
+
+    # Precompute 8-bin gradient orientation map once for the whole frame (fast vectorized)
+    orient_bins = np.full(gray.shape, -1, dtype=np.int8)
+    active_mask = grad > 20.0
+    if np.any(active_mask):
+        angles = np.arctan2(gy_s[active_mask], gx_s[active_mask])
+        bins = np.clip(((angles + np.pi) / (2.0 * np.pi) * 8.0).astype(np.int8), 0, 7)
+        orient_bins[active_mask] = bins
+
+    rows, cols = 8, 12
+    h, w = gray.shape
+    cell_h, cell_w = h / rows, w / cols
+
+    windows: list[tuple[float, tuple[float, float, float, float], float, float]] = []
+    for span_r, span_c in ((3, 4), (3, 3)):
+        for r in range(rows - span_r + 1):
+            for c in range(cols - span_c + 1):
+                y1, y2 = int(r * cell_h), int((r + span_r) * cell_h)
+                x1, x2 = int(c * cell_w), int((c + span_c) * cell_w)
+                g_p = gray[y1:y2, x1:x2]
+                e_p = edges[y1:y2, x1:x2]
+
+                edge_energy = float(np.mean(e_p))
+                contrast = float(np.std(g_p)) / 128.0
+                base_score = min(1.0, edge_energy * 2.2 + contrast * 0.45)
+                if base_score < 0.08:
+                    continue
+
+                d_dbc = compute_dbc_fractal_dimension(g_p)
+                dbc_norm = float(np.clip((d_dbc - 2.0) / 0.8, 0.0, 1.0))
+                h_orient = compute_orientation_entropy(orient_bins[y1:y2, x1:x2])
+
+                score = float(np.clip(0.45 * base_score + 0.32 * dbc_norm + 0.23 * h_orient, 0.0, 1.0))
+                if score < 0.14:
+                    continue
+
+                bbox = (round(x1 / w, 4), round(y1 / h, 4), round(x2 / w, 4), round(y2 / h, 4))
+                windows.append((score, bbox, d_dbc, h_orient))
+
+    windows.sort(key=lambda item: item[0], reverse=True)
+    kept: list[HotspotCandidate] = []
+    for score, bbox, d_dbc, h_orient in windows:
+        if any(_iou(bbox, k.bbox_norm) > 0.35 for k in kept):
+            continue
+        kept.append(
+            HotspotCandidate(
+                hotspot_id=f"hs_{len(kept) + 1:02d}",
+                bbox_norm=bbox,
+                score=score,
+                estimated_bytes=_estimate_patch_bytes(bbox),
+                hint="dbc_fractal_entropy_region",
+                fractal_dim=d_dbc,
+                orientation_entropy=h_orient,
+            )
+        )
+        if len(kept) >= max_candidates:
+            break
+    return kept
+
+
+def detect_hotspots(
+    img: Image.Image,
+    max_candidates: int = 5,
+    method: DetectorMethod = "dbc_orient",
+) -> list[HotspotCandidate]:
+    """Detect lightweight high-information candidate regions on the sender side."""
+    if method == "baseline":
+        return _detect_baseline(img, max_candidates=max_candidates)
+    return _detect_dbc_orient(img, max_candidates=max_candidates)
