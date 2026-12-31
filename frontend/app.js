@@ -2282,7 +2282,10 @@
           $$(".wb-gallery-item.is-selected", host).forEach(function (el) { el.classList.remove("is-selected"); });
           if (!alreadySelected) {
             btn.classList.add("is-selected");
-            toast("已浮起预览：再点一次落下，双击进入主舞台");
+            toast("已浮起预览：再单击落下，双击进入主舞台");
+          } else {
+            btn.blur();
+            toast("已落下，移开鼠标继续胶片轮播");
           }
         }, 210);
       });
@@ -2346,34 +2349,37 @@
       cvs.height = Math.round(global.innerHeight * dpr);
       dotField.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
+    var dotDirty = true;
+    function wakeDots() { dotDirty = true; }
     resize();
-    global.addEventListener("resize", resize, { passive: true });
+    global.addEventListener("resize", function () { resize(); wakeDots(); }, { passive: true });
     global.addEventListener("scroll", function () {
-      // 克制景深滚动视差：背景点阵以 0.22 倍速率柔顺微移，前景画布稳固不晃眼
       dotField.targetScrollY = -(global.scrollY || global.pageYOffset || 0) * 0.22;
+      wakeDots();
     }, { passive: true });
     global.addEventListener("pointermove", function (e) {
       dotField.px = e.clientX; dotField.py = e.clientY; dotField.active = true;
       dotField.tx = (e.clientX / Math.max(1, global.innerWidth) - 0.5) * 14;
       dotField.ty = (e.clientY / Math.max(1, global.innerHeight) - 0.5) * 10;
+      wakeDots();
     }, { passive: true });
-    doc.documentElement.addEventListener("pointerleave", function () { dotField.active = false; dotField.tx = 0; dotField.ty = 0; });
+    doc.documentElement.addEventListener("pointerleave", function () { dotField.active = false; dotField.tx = 0; dotField.ty = 0; wakeDots(); });
 
     function draw() {
       dotField.raf = requestAnimationFrame(draw);
-      if (!dotField.enabled || doc.hidden) return;
+      if (!dotField.enabled || doc.hidden || !dotDirty) return;
       var ctx = dotField.ctx;
       var w = global.innerWidth, h = global.innerHeight;
       ctx.save();
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, cvs.width, cvs.height);
       ctx.restore();
-      dotField.ox += (dotField.tx - dotField.ox) * 0.08;
-      dotField.scrollY += (dotField.targetScrollY - dotField.scrollY) * 0.12;
-      dotField.oy += ((dotField.ty + dotField.scrollY) - dotField.oy) * 0.1;
+      dotField.ox += (dotField.tx - dotField.ox) * 0.12;
+      dotField.scrollY += (dotField.targetScrollY - dotField.scrollY) * 0.16;
+      dotField.oy += ((dotField.ty + dotField.scrollY) - dotField.oy) * 0.14;
 
-      var gap = 34;
-      var radius = 195;
+      var gap = 40;
+      var radius = 180;
       var startY = ((dotField.oy % gap) + gap) % gap - gap;
       var startX = ((dotField.ox % gap) + gap) % gap - gap;
       for (var y = startY; y < h + gap; y += gap) {
@@ -2393,6 +2399,13 @@
             ctx.fillRect(x - 0.7, y - 0.7, 1.4, 1.4);
           }
         }
+      }
+      if (
+        Math.abs(dotField.tx - dotField.ox) < 0.08 &&
+        Math.abs(dotField.targetScrollY - dotField.scrollY) < 0.08 &&
+        Math.abs((dotField.ty + dotField.scrollY) - dotField.oy) < 0.08
+      ) {
+        dotDirty = false;
       }
     }
     dotField.raf = requestAnimationFrame(draw);
