@@ -4,7 +4,7 @@
 
 跑法：在正式工作区根目录执行  python benchmark\\selftest.py
 本自测的统计与反例全部使用 benchmark/fixtures/ 下的 synthetic_fixture 合成夹具；
-仅另外以只读方式校验当前 datasets/images 的 26 张图片清单（不修改 datasets/）。
+仅另外以只读方式校验当前真实 datasets 清单（26 图/72 题/53 录音，不修改 datasets/）。
 它验证的是“校验脚本/汇总脚本/反例夹具”本身，不是生产语音代码，不是正式实验，
 没有调用任何语音 API，也没有真实 60 题/真人录音参与。
 """
@@ -491,6 +491,81 @@ def main() -> int:
         current_img_ok,
         "#174 收紧文件名白名单/别名/路径后，只读校验当前 datasets/images/manifest.json 与 manifest.csv："
         + "；".join(current_img_details),
+    )
+
+    # ---- 2.2.2 真实项目全量清单只读核验（三份 JSON + 三份 CSV；不是夹具，不改 datasets/） ----
+    full_manifest_paths = {
+        "json": {
+            "images": "datasets/images/manifest.json",
+            "questions": "datasets/images/questions.json",
+            "audio": "datasets/audio_samples/audio_manifest.json",
+        },
+        "csv": {
+            "images": "datasets/images/manifest.csv",
+            "questions": "datasets/images/questions.csv",
+            "audio": "datasets/audio_samples/audio_manifest.csv",
+        },
+    }
+    full_real_ok = True
+    full_real_details: List[str] = []
+    full_real_stats: Dict[str, Any] = {}
+    for fmt, paths in full_manifest_paths.items():
+        out = RES / f"validate_datasets_full_{fmt}.json"
+        cp = run_and_log(
+            ROOT / "validate_data.py",
+            "--images", paths["images"], "--questions", paths["questions"],
+            "--audio", paths["audio"], "--out", rel(out),
+            label=f"validate_datasets_full_{fmt}",
+        )
+        rep = read_json(out)
+        fstats = rep.get("stats", {})
+        fwarn = rep.get("warnings", [])
+        fcodes = {w["code"] for w in fwarn}
+        full_real_stats[fmt] = fstats
+        ok = (
+            cp.returncode == 0 and rep.get("ok") is True and rep.get("error_count") == 0
+            and rep.get("synthetic_fixture") is False
+            and fstats.get("images_total", 0) >= 26
+            and fstats.get("questions_total", 0) >= 72
+            and fstats.get("audio_total", 0) >= 53
+            and fstats.get("splits", {}).get("questions", {}).get("test", 0) >= 60
+            and fcodes <= {"W_QUESTION_WITHOUT_AUDIO"}
+            and rep.get("warning_count") == len(fwarn)
+        )
+        full_real_ok = full_real_ok and ok
+        missing_audio = fstats.get("questions_total", 0) - fstats.get("audio_total", 0)
+        full_real_details.append(
+            f"{fmt}:images={fstats.get('images_total')},questions={fstats.get('questions_total')},"
+            f"audio={fstats.get('audio_total')},missing_audio={missing_audio},"
+            f"err={rep.get('error_count')},warn={rep.get('warning_count')}({sorted(fcodes)})"
+        )
+    full_rows_equal = True
+    for role in ("images", "questions", "audio"):
+        jrows = load_manifest_rows(str(WORKSPACE / full_manifest_paths["json"][role]), role)[0]
+        crows = load_manifest_rows(str(WORKSPACE / full_manifest_paths["csv"][role]), role)[0]
+        if len(jrows) != len(crows):
+            full_rows_equal = False
+            continue
+        for jrow, crow in zip(jrows, crows):
+            for fld in set(jrow) | set(crow):
+                jv, cv = jrow.get(fld), crow.get(fld)
+                if jv == cv:
+                    continue
+                # CSV 空单元格常被读成 ""，JSON 缺失/null 为 None；语义上等价。
+                if jv in (None, "") and cv in (None, ""):
+                    continue
+                full_rows_equal = False
+                break
+            if not full_rows_equal:
+                break
+        if not full_rows_equal:
+            break
+    check(
+        "validate_datasets_full_real_json_csv_zero_errors_read_only",
+        full_real_ok and full_rows_equal,
+        "真实项目三份清单（不是夹具）JSON/CSV 只读校验均 exit0、0 错误；且逐角色加载后的行完全一致："
+        + "；".join(full_real_details)
+        + "；当前录音覆盖缺口以 W_QUESTION_WITHOUT_AUDIO 如实告警（不伪造通过覆盖）。",
     )
 
     # ---- 2.3 validator_regressions.json：逐条 P1/P2 反例必须被对应错误码拦下 ----
@@ -1384,6 +1459,8 @@ def main() -> int:
         rel(RES / "validate_datasets_blank_csv.json"),
         rel(RES / "validate_datasets_images_json.json"),
         rel(RES / "validate_datasets_images_csv.json"),
+        rel(RES / "validate_datasets_full_json.json"),
+        rel(RES / "validate_datasets_full_csv.json"),
         rel(disk_out),
         rel(escape_out),
         rel(summary_out), rel(bridge_out), rel(RES / "selftest_report.json"),
@@ -1407,9 +1484,10 @@ def main() -> int:
         "artifacts": artifacts,
         "boundary_notes": [
             "没有调用任何付费或免费语音 API；没有写入密钥。",
-            "全部统计夹具均为 synthetic_fixture。当前 datasets/images/manifest.json 与 manifest.csv 的 26 张图片清单"
-            "（6 dev + 20 eval_test，pending_review）仅以只读方式参与收紧白名单后的回归（26 张、0 错误）；"
-            "没有修改 datasets/ 或 receiver/，题目/录音仍为空白模板、真实覆盖量 0，没有真实 TTS 音频参与。",
+            "全部统计/反例夹具均为 synthetic_fixture。真实项目清单只做只读核验：当前三份清单 JSON 与 CSV 均"
+            "26 图（6 dev + 20 eval_test）/ 72 题（12 dev + 60 eval_test）/ 53 录音（5 dev + 48 eval_test），"
+            "0 错误、19 条 W_QUESTION_WITHOUT_AUDIO（录音覆盖缺口如实告警），且 JSON 与 CSV 逐行一致；"
+            "没有修改 datasets/ 或 receiver/，没有真实 TTS 音频参与，也没有把真实数据当作合成统计期望。",
             "异常与并发清单只是待执行清单（checklist_only_not_executed），不是回归通过证据。",
             "读法金标只约束送入 TTS 的文本与保护原答案，未做听感验收。",
             "summary_guard_cases.json 文件级标 synthetic_fixture/non_formal=true；内部 formal-looking 行（non_formal=false、split=eval_test、"

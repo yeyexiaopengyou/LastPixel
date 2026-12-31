@@ -10,6 +10,13 @@
 - 现有发布结果是非正式视觉双组试跑。文字输入，不发录音。每道题只按参考答案和明确列出的变体去除首尾空白后严格匹配，未答计入分母。依赖题共享前题会话，字节按每个会话最终累计值统计。主动组为网关扣账，整图组为编码字节。未计语音或端到端性能。正式统计仍使用 summarize.py 的独立准入与评分流程。
 - 验证脚本为 `python -m tools.check_benchmark_page`，需要本机 Edge 和 Playwright。
 
+## 真实数据与测试核对（2026-12-31 晚 Tester 复核）
+
+- **真实全量清单只读校验通过**：`datasets/images/manifest.json`、`images/questions.json`、`audio_samples/audio_manifest.json` 及对应 CSV 三件套均 exit 0、**0 错误**。当前为 **26 图**（6 dev / 20 eval_test）、**72 题**（12 dev / 60 eval_test）、**53 条真人录音**（5 dev / 48 eval_test）；有 **19 条 `W_QUESTION_WITHOUT_AUDIO`**（eval_test 12 题、dev 7 题尚无录音），这是如实覆盖缺口，不是校验错误，也未伪造通过覆盖。JSON 与 CSV 逐角色加载后除空值表示外逐字段一致。
+- `python benchmark\selftest.py` 已纳入上述真实全量清单只读核验：**164/164 通过**（其余 163 项仍全是合成夹具反例）。`python -m pytest tests/test_benchmark_project_audit.py` **14 项通过**：验证真实 `run_benchmark.prepare` 的 eval_test 60 题/20 图/40 会话与 dev 12 题/6 图/8 会话、无离线评分字段进入推理行；`publish_report.aggregate/publish` 对更多坏账本/错来源/错会话根/越权字段拒绝；真实 60 题可发布到 `tmp`；已提交 `latest.json` 仅含聚合且各字节数在 10,240B 内。
+- 用本地 `tmp/eval60_1231/` 的 120 条原始记录调用 `publish_report.aggregate` 独立重算，结果与已提交 `benchmark/results/latest.json` **完全相等**（active 1/60、whole_image 1/60；未答 59/57；两组 sessions=40；执行模式 configured）。原始逐题记录/答案不进入公开目录。
+- 当前全量真实清单的公开校验报告：`results/validate_datasets_full_json.json`、`results/validate_datasets_full_csv.json`。历史 `validate_datasets_images_*` 仍保留（用空白题/录音模板只验图片清单）。
+
 ## 下文为历史夹具说明
 
 ## 1. 目录与文件
@@ -17,6 +24,9 @@
 ```text
 benchmark/
 ├─ README.md                      本文件
+├─ run_benchmark.py               真实数据集视觉双对照离线/受控在线跑批（非正式）
+├─ publish_report.py              仅发布 60 题双组完整账本的聚合汇总到 latest.json
+├─ score_dev.py                   仅 dev 的离线严格匹配审计（不得进入推理路径）
 ├─ validate_data.py               数据防泄漏/一致性校验器（JSONL/JSON/CSV，离线）
 ├─ summarize.py                   逐题记录 → 汇总统计（离线、可复算）
 ├─ eval_fields.py                 split / audio_source↔input_audio_source / 合成来源 的共享字段映射
@@ -36,13 +46,15 @@ benchmark/
 │  ├─ formal_exclusion/           audio.included_in_formal_stats=false 的 JSON 与 CSV 双格式清单
 │  ├─ audio_disk_duplicate/       磁盘真实文件 SHA256 同内容查重夹具（占位字节，不是可播放录音）
 │  └─ audio_path_escape/          越界 ../outside 与非标准 extra/ 目录夹具（占位字节；非法路径绝不读盘）
-└─ results/                       selftest.py 生成，全部为合成夹具自测输出（非正式）
-   ├─ selftest_report.json        163 项检查明细、实跑命令、环境与边界说明
+└─ results/                       selftest.py 输出（夹具+真实清单核验）及 non_formal 视觉试跑汇总
+   ├─ latest.json                  已发布 60 题非正式视觉双组汇总（仅聚合，无答案/逐题标识）
+   ├─ selftest_report.json        164 项检查明细、实跑命令、环境与边界说明
    ├─ validate_clean.json         干净 JSONL 夹具：ok=true，退出码 0
    ├─ validate_leak.json          泄漏夹具：ok=false，退出码 1，27 个错误覆盖 11 类错误码
    ├─ validate_csv_clean.json     CSV 干净夹具：ok=true，退出码 0，5/5/5
    ├─ validate_datasets_blank_json.json / _csv.json   datasets/ 空白模板：ok=true，0 错误，3 条空清单警告
    ├─ validate_datasets_images_json.json / _csv.json  当前已入库 images 清单只读校验：26 张、0 错误、2 条空清单警告
+   ├─ validate_datasets_full_json.json / _csv.json    当前真实全量三清单只读校验：26 图 / 72 题 / 53 录音，0 错误，19 条缺录音警告
    ├─ validate_audio_disk_duplicate.json              磁盘同内容录音：E_AUDIO_CONTENT_DUPLICATE，exit 1
    ├─ validate_audio_path_escape.json                 非法/越界路径不读盘：仅合法行 hashed=1、skipped=2，exit 1
    ├─ summary_fixture_selftest.json                   夹具模拟统计场景（非正式）
@@ -50,7 +62,7 @@ benchmark/
    └─ outside_scope_baseline.json                     #106 修复前范围外文件哈希快照（保留不动）
 ```
 
-`results/` 里的数字都是 **夹具自测场景的期望值/复算值**，不能引用为项目成绩或真实服务实测。
+`results/` 里 `validate_*` 与 `summary_fixture_*` 等是夹具/真实清单的校验输出（不是成绩）；`latest.json` 是已发布的非正式视觉试跑汇总，也不是正式验收或语音端到端成绩。任何数字都不能引用为正式实验成绩。
 
 ## 2. 复现命令（Windows PowerShell，零额外依赖）
 
@@ -59,7 +71,7 @@ benchmark/
 ```powershell
 cd "D:\我的保存\香江黑客松——正式项目"
 
-# 一键自测：生成 results/selftest_report.json，末行“自测通过：163/163 项全部通过”，退出码 0
+# 一键自测：生成 results/selftest_report.json，末行“自测通过：164/164 项全部通过”，退出码 0
 python benchmark\selftest.py
 
 # 单独跑：干净 JSONL 夹具应通过（exit 0）
@@ -134,7 +146,7 @@ python benchmark\eval_inputs.py --images benchmark\fixtures\dataset_clean\images
 
 **报告怎么读**：`ok`、`error_count`、`warning_count`、`errors[]`、`warnings[]`、`checks`（按检查组给出 ok/违规数，新增 `audio_files_unique`、`audio_path_layout_allowed`、`image_path_layout_allowed`、`formal_marker_consistent` 等）、`stats`（数量、`splits`、`source_groups.dev_test_intersection`、`filename_sensitive_hits`、`filename_not_allowlisted_hits`、`filename_alias_conflict_count`、`filename_alias_invalid_type_count`/`_hits`、`audio_paths_checked`、`audio_file_duplicate_count`、`audio_sha256_checked`、`audio_disk_files_hashed`、`audio_disk_files_skipped_unsafe_path`、`audio_disk_files_skipped_outside_root`、`audio_content_duplicate_count`、`invalid_boolean_count`、`formal_marker_conflict_count`、`image_sha256_checked` 等）、`synthetic_fixture`/`non_formal`、`inputs`（路径与 sha256）、`rules`（白名单正则、别名规则、目录布局、严格布尔字段）。**空清单只代表未覆盖**：会有 `W_EMPTY_MANIFEST` 告警，不能把 `ok=true` 当数据齐全。
 
-本次实跑：干净 JSONL 夹具 `ok=true`、0 错误（5/5/5，检查 10 个文件名，sha256 检查 5 张）；CSV 干净夹具 `ok=true`、0 错误（5/5/5）；泄漏夹具 `ok=false`、退出码 1、27 个错误覆盖 11 类码：`E_GROUP_OVERLAP`、`E_FILENAME_SENSITIVE_TOKEN`、`E_FILENAME_NOT_ALLOWLISTED`、`E_QUESTION_SPLIT_MISMATCH`、`E_AUDIO_SPLIT_MISMATCH`、`E_AUDIO_SHARED_CROSS_SPLIT`、`E_AUDIO_SHARED_BY_MULTIPLE_QUESTIONS`、`E_AUDIO_QUESTION_MISMATCH`、`E_AUDIO_IMAGE_MISMATCH`、`E_SYNTHETIC_IN_FORMAL`、`E_UNKNOWN_IMAGE`；`datasets/` 现存空白 JSON 与 CSV 模板均 `ok=true`、0 错误、3 条 `W_EMPTY_MANIFEST`（0/0/0）。**当前已入库 `datasets/images/manifest.json` 与 `manifest.csv` 只读校验都是 26 张、0 错误、2 条 `W_EMPTY_MANIFEST`、exit 0**（题面/录音仍用空白模板，仅证明图片清单在收紧后的白名单下仍 0 错误）。磁盘同内容夹具 `validate_data.py` exit 1、1 条 `E_AUDIO_CONTENT_DUPLICATE`、`audio_disk_files_hashed=2`、`audio_sha256_checked=0`；**#271 起 `eval_inputs.py` CLI 同样 exit 1、stderr 报 `E_AUDIO_CONTENT_DUPLICATE`、不生成导出文件**（同内容合法 WAV 独立复现通过）。`audio_path_escape/` exit 1：`hashed=1`（仅合法行）、`skipped_unsafe_path=2`、`skipped_outside_root=0`、`content_duplicate=0`；junction 越出根目录用例 `hashed=0`、`skipped_outside_root=1`；全角数字编号 `AUD-DEV-１２３.wav` → `E_FILENAME_NOT_ALLOWLISTED`。
+本次实跑：干净 JSONL 夹具 `ok=true`、0 错误（5/5/5，检查 10 个文件名，sha256 检查 5 张）；CSV 干净夹具 `ok=true`、0 错误（5/5/5）；泄漏夹具 `ok=false`、退出码 1、27 个错误覆盖 11 类码：`E_GROUP_OVERLAP`、`E_FILENAME_SENSITIVE_TOKEN`、`E_FILENAME_NOT_ALLOWLISTED`、`E_QUESTION_SPLIT_MISMATCH`、`E_AUDIO_SPLIT_MISMATCH`、`E_AUDIO_SHARED_CROSS_SPLIT`、`E_AUDIO_SHARED_BY_MULTIPLE_QUESTIONS`、`E_AUDIO_QUESTION_MISMATCH`、`E_AUDIO_IMAGE_MISMATCH`、`E_SYNTHETIC_IN_FORMAL`、`E_UNKNOWN_IMAGE`；`datasets/` 现存空白 JSON 与 CSV 模板均 `ok=true`、0 错误、3 条 `W_EMPTY_MANIFEST`（0/0/0）。**当前已入库 `datasets/images/manifest.json` 与 `manifest.csv`（配空白题/录音模板）只读校验都是 26 张、0 错误、2 条 `W_EMPTY_MANIFEST`、exit 0**。**真实全量三份清单**（`images/manifest.json`、`images/questions.json`、`audio_samples/audio_manifest.json` 及 CSV）只读校验均 exit 0、0 错误：26 图 / 72 题 / 53 录音、19 条 `W_QUESTION_WITHOUT_AUDIO`，JSON 与 CSV 逐字段一致（详见顶部“真实数据与测试核对”）。磁盘同内容夹具 `validate_data.py` exit 1、1 条 `E_AUDIO_CONTENT_DUPLICATE`、`audio_disk_files_hashed=2`、`audio_sha256_checked=0`；**#271 起 `eval_inputs.py` CLI 同样 exit 1、stderr 报 `E_AUDIO_CONTENT_DUPLICATE`、不生成导出文件**（同内容合法 WAV 独立复现通过）。`audio_path_escape/` exit 1：`hashed=1`（仅合法行）、`skipped_unsafe_path=2`、`skipped_outside_root=0`、`content_duplicate=0`；junction 越出根目录用例 `hashed=0`、`skipped_outside_root=1`；全角数字编号 `AUD-DEV-１２３.wav` → `E_FILENAME_NOT_ALLOWLISTED`。
 
 ## 4. 夹具里有什么
 
@@ -255,7 +267,7 @@ python benchmark\eval_inputs.py --images benchmark\fixtures\dataset_clean\images
 - **三号位 `docs/INTERFACES.md`（尚未交付）**：音频容器/编码/分片、ASR/TTS 事件与错误码、取消与终态、TTFA 计时点、网关账本字段与缓存扣费规则、最终 `session_id/turn_id/seq` 键。本目录字段名只是离线占位，契约到达后要重映射并复测。
 - **四号位 / Developer**：读法的分组与逐字风格、热词表与误纠策略、`VoiceTranscript` 正式字段；`receiver/speech/` 生产代码与真实接口测试尚未开始，异常清单只是清单。#174 中的两项语音 P2（Unicode 连字符型号读法、`WAVE_FORMAT_EXTENSIBLE` 有效位深）属于 Developer/语音核心，**不在本次 benchmark 修改范围内**。
 - **团队拍板口径**：拒答/超时/缺失计分与单位换算容差；术语 CER 的标注范围与规范化；TTFA 三口径的起止事件/时钟/失败是否纳入；免手操两定义措辞、分母与浏览器兜底是否算手操；缓存命中按账本实扣规则；`dev` 是否允许合成调试（本脚本暂允许并告警）；正式记录由谁、在哪一步写入 `split/non_formal/synthetic_fixture/is_synthetic=false`、`included_in_formal_stats=true` 等白名单字段；能否统一把 `counts_as_formal` / `counts_in_formal_stats` 当作必填（本脚本现为“若给出必须 true”）。
-- **Joe / Engineer 真实素材**：`datasets/images/manifest.json` 与 `manifest.csv` 已有 26 张图片（6 dev + 20 eval_test，均 pending_review）；60 道题、60 条真人录音目前仍为空白模板，真实覆盖量 0。录音入库后按 `datasets/audio_samples/README.md` 的 `AUD-EVAL-001` / `AUD-DEV-001` / `AUD-DEV-SYN-001` 标准编号填清单，`validate_data.py` 会用清单目录解析 `relative_path` 并做磁盘 SHA256 查重。**本次未修改 `datasets/`。**
+- **Joe / Engineer 真实素材**：当前真实清单为 **26 图**（6 dev + 20 eval_test，均 pending_review）、**72 题**（12 dev + 60 eval_test）、**53 条真人录音**（5 dev + 48 eval_test）；所以 eval_test 还差 12 题录音、dev 还差 7 题，共 19 条 `W_QUESTION_WITHOUT_AUDIO`（真实覆盖缺口，非校验错误；JSON/CSV 均 0 错误且逐字段一致）。录音按 `datasets/audio_samples/README.md` 的 `AUD-EVAL-001` / `AUD-DEV-001` / `AUD-DEV-SYN-001` 标准编号，`validate_data.py` 会用清单目录解析 `relative_path` 并做磁盘 SHA256 查重。**本次未修改 `datasets/`。**
 - **真实服务与听感**：云端 ASR/TTS 账号、配额、首包与真实延迟、断网/浏览器兜底、模型是否真的把负号/尾零/型号读对——全部未验证；读法金标只断言文本，**没有做 TTS 听感验收**。
 
 本次交付未调用任何付费（或免费）语音 API，未写密钥，未修改 `benchmark/` 以外任何文件，未创建 Git 仓。

@@ -1,15 +1,15 @@
 {
   "report_schema": "lastpixel.benchmark.selftest.v0.1",
   "generated_by": "benchmark/selftest.py",
-  "generated_at_utc": "2026-12-27T13:35:15Z",
+  "generated_at_utc": "2026-12-31T13:15:32Z",
   "synthetic_fixture": true,
   "non_formal": true,
   "notice": "全部基于 synthetic_fixture 合成夹具的离线自测；不是正式统计、不是真实语音服务实测、未验证生产代码。",
   "python_version": "3.14.3",
   "python_executable": "D:\\msys64\\ucrt64\\bin\\python.exe",
   "command": "python benchmark/selftest.py",
-  "total_checks": 163,
-  "passed": 163,
+  "total_checks": 164,
+  "passed": 164,
   "failed": 0,
   "all_passed": true,
   "checks": [
@@ -112,6 +112,11 @@
       "id": "validate_datasets_images_manifest_json_csv_still_zero_errors",
       "ok": true,
       "detail": "#174 收紧文件名白名单/别名/路径后，只读校验当前 datasets/images/manifest.json 与 manifest.csv：json:images=26,ok=True,err=0,warn=2；csv:images=26,ok=True,err=0,warn=2"
+    },
+    {
+      "id": "validate_datasets_full_real_json_csv_zero_errors_read_only",
+      "ok": true,
+      "detail": "真实项目三份清单（不是夹具）JSON/CSV 只读校验均 exit0、0 错误；且逐角色加载后的行完全一致：json:images=26,questions=72,audio=53,missing_audio=19,err=0,warn=19(['W_QUESTION_WITHOUT_AUDIO'])；csv:images=26,questions=72,audio=53,missing_audio=19,err=0,warn=19(['W_QUESTION_WITHOUT_AUDIO'])；当前录音覆盖缺口以 W_QUESTION_WITHOUT_AUDIO 如实告警（不伪造通过覆盖）。"
     },
     {
       "id": "validator_regressions_base_clean_passes",
@@ -406,7 +411,7 @@
     {
       "id": "validator_271_root_boundary_junction_escape_never_hashed",
       "ok": true,
-      "detail": "格式/目录布局合法的 dev/human_recorded/AUD-DEV-084.wav 经 junction 解析到根外：ok=True hashed=0 skipped_outside_root=1"
+      "detail": "格式/目录布局合法的 dev/human_recorded/AUD-DEV-084.wav 经 junction 解析到根外：ok=False hashed=0 skipped_outside_root=1"
     },
     {
       "id": "eval_inputs_271_cli_and_api_block_disk_hash_duplicate_export",
@@ -866,6 +871,16 @@
       "returncode": 0
     },
     {
+      "label": "validate_datasets_full_json",
+      "command": "benchmark/validate_data.py --images datasets/images/manifest.json --questions datasets/images/questions.json --audio datasets/audio_samples/audio_manifest.json --out benchmark/results/validate_datasets_full_json.json",
+      "returncode": 0
+    },
+    {
+      "label": "validate_datasets_full_csv",
+      "command": "benchmark/validate_data.py --images datasets/images/manifest.csv --questions datasets/images/questions.csv --audio datasets/audio_samples/audio_manifest.csv --out benchmark/results/validate_datasets_full_csv.json",
+      "returncode": 0
+    },
+    {
       "label": "validate_audio_disk_duplicate",
       "command": "benchmark/validate_data.py --images benchmark/fixtures/audio_disk_duplicate/images.jsonl --questions benchmark/fixtures/audio_disk_duplicate/questions.jsonl --audio benchmark/fixtures/audio_disk_duplicate/audio.jsonl --out benchmark/results/validate_audio_disk_duplicate.json",
       "returncode": 1
@@ -904,6 +919,8 @@
     "benchmark/results/validate_datasets_blank_csv.json",
     "benchmark/results/validate_datasets_images_json.json",
     "benchmark/results/validate_datasets_images_csv.json",
+    "benchmark/results/validate_datasets_full_json.json",
+    "benchmark/results/validate_datasets_full_csv.json",
     "benchmark/results/validate_audio_disk_duplicate.json",
     "benchmark/results/validate_audio_path_escape.json",
     "benchmark/results/summary_fixture_selftest.json",
@@ -912,7 +929,7 @@
   ],
   "boundary_notes": [
     "没有调用任何付费或免费语音 API；没有写入密钥。",
-    "全部统计夹具均为 synthetic_fixture。当前 datasets/images/manifest.json 与 manifest.csv 的 26 张图片清单（6 dev + 20 eval_test，pending_review）仅以只读方式参与收紧白名单后的回归（26 张、0 错误）；没有修改 datasets/ 或 receiver/，题目/录音仍为空白模板、真实覆盖量 0，没有真实 TTS 音频参与。",
+    "全部统计/反例夹具均为 synthetic_fixture。真实项目清单只做只读核验：当前三份清单 JSON 与 CSV 均26 图（6 dev + 20 eval_test）/ 72 题（12 dev + 60 eval_test）/ 53 录音（5 dev + 48 eval_test），0 错误、19 条 W_QUESTION_WITHOUT_AUDIO（录音覆盖缺口如实告警），且 JSON 与 CSV 逐行一致；没有修改 datasets/ 或 receiver/，没有真实 TTS 音频参与，也没有把真实数据当作合成统计期望。",
     "异常与并发清单只是待执行清单（checklist_only_not_executed），不是回归通过证据。",
     "读法金标只约束送入 TTS 的文本与保护原答案，未做听感验收。",
     "summary_guard_cases.json 文件级标 synthetic_fixture/non_formal=true；内部 formal-looking 行（non_formal=false、split=eval_test、included_in_formal_stats=true 等）是故意构造的白名单反例，用于验证非正式/缺字段/冲突行绝不能计入正式统计，不代表任何真实实验或成绩。",

@@ -1,7 +1,7 @@
 {
   "report_schema": "lastpixel.benchmark.data_validation.v0.1",
   "generated_by": "benchmark/validate_data.py",
-  "checked_at_utc": "2026-12-27T13:35:14Z",
+  "checked_at_utc": "2026-12-31T13:15:31Z",
   "synthetic_fixture": true,
   "non_formal": true,
   "notice": "输入带 synthetic_fixture 标记：本报告仅证明夹具上的校验逻辑，不是正式数据验收结论，也不是实验统计。",
@@ -13,7 +13,7 @@
     {
       "code": "E_AUDIO_CONTENT_DUPLICATE",
       "where": "audio[1](IMG-LAB-71)",
-      "detail": "多个 audio_id 指向相同内容的录音（sha256=db7a9f9c01491380…）: audio_ids=['AUD-DEV-071', 'AUD-DEV-072'], hash_sources=['disk_sha256']；不同编号不能指向同一真实录音文件或同一份拷贝"
+      "detail": "多个 audio_id 指向相同内容的录音（sha256=7bdf82d7ac43eed9…）: audio_ids=['AUD-DEV-071', 'AUD-DEV-072'], hash_sources=['disk_sha256']；不同编号不能指向同一真实录音文件或同一份拷贝"
     }
   ],
   "warnings": [],
@@ -253,11 +253,7 @@
       ],
       "audio": "AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3}",
       "audio_extensions": [
-        ".wav",
-        ".mp3",
-        ".ogg",
-        ".flac",
-        ".m4a"
+        ".wav"
       ],
       "audio_scene_codes": [
         "EVAL",

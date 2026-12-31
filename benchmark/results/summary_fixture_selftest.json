@@ -1,7 +1,7 @@
 {
   "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
   "generated_by": "benchmark/summarize.py",
-  "generated_at_utc": "2026-12-27T13:35:14Z",
+  "generated_at_utc": "2026-12-31T13:15:32Z",
   "mode": "fixture_selftest_simulated_scenario",
   "synthetic_fixture": true,
   "non_formal": true,
@@ -415,11 +415,11 @@
   "inputs": {
     "plan": {
       "path": "benchmark/fixtures/stats_plan.jsonl",
-      "sha256": "ef4ece49ef0a6ff11665b8d61cc1f2f648a0fbca6aae4e031ca11725807b8b16"
+      "sha256": "ae71fb738e11e28e35e0fdc46ef4014317610e8215aa15d292239211c31ef357"
     },
     "records": {
       "path": "benchmark/fixtures/stats_records.jsonl",
-      "sha256": "7b8f528291ed5805fcd8bea222f16e9b6995cddb8b01f72a7f5640735802af6b"
+      "sha256": "f331e04a7319fcfbbfa4c1d34f774f871b3aa105705dcc1d5968667ed5ff0f59"
     }
   }
 }
