@@ -1227,6 +1227,63 @@
       }
     }
 
+    /* ============ 双屏切换场景 / 重建会话磨砂流光过渡蒙层 ============ */
+    .wb-stage-switch {
+      position: absolute;
+      inset: 0;
+      z-index: 18;
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(8, 12, 18, 0.62);
+      backdrop-filter: blur(5px);
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+    .wb-stage-switch[hidden] {
+      display: none;
+    }
+    .wb-stage-switch::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -38%;
+      width: 44%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(226, 238, 255, 0.85) 45%, rgba(255, 176, 32, 0.92) 80%, transparent);
+      box-shadow: 0 0 14px rgba(255, 176, 32, 0.45);
+      animation: wb-switch-bar 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+    .wb-stage-switch__pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(13, 19, 28, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.58), 0 0 22px rgba(255, 176, 32, 0.12);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--lp-text);
+    }
+    .wb-stage-switch__ring {
+      width: 15px;
+      height: 15px;
+      flex: none;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-top-color: var(--lp-amber);
+      border-right-color: rgba(232, 242, 255, 0.85);
+      animation: wb-spin-rot 0.72s linear infinite;
+    }
+    @keyframes wb-switch-bar {
+      0% { left: -45%; }
+      100% { left: 105%; }
+    }
+
     @media (max-width: 1120px) {
       .wb-workspace { grid-template-columns: minmax(0, 1fr); }
       .wb-inspector { position: static; }
@@ -1390,6 +1447,12 @@ body {padding-bottom:180px}
               </div>
             </div>
             <div class="lp-split__vs" aria-hidden="true">VS</div>
+            <div id="wb-stage-switch" class="wb-stage-switch" hidden role="status" aria-live="polite">
+              <div class="wb-stage-switch__pill">
+                <span class="wb-stage-switch__ring" aria-hidden="true"></span>
+                <span id="wb-stage-switch-text">正在切换场景并初始化 10KB 会话…</span>
+              </div>
+            </div>
           </div>
 
           <!-- Copilot 人机协同决策舱（推荐确认 / 主动语音澄清 / 手动接管） -->
