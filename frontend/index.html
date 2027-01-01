@@ -167,11 +167,40 @@
     .wb-budget-slider-wrap {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      min-width: 190px;
+      gap: 7px;
+      min-width: 238px;
     }
     .wb-budget-slider-wrap .lp-range {
-      width: 110px;
+      width: 108px;
+    }
+    .wb-budget-step {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      display: inline-grid;
+      place-items: center;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(15, 22, 31, 0.88);
+      color: var(--lp-text-2);
+      font-family: var(--lp-font-mono);
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 160ms ease, color 160ms ease, background 160ms ease, transform 120ms ease;
+    }
+    .wb-budget-step:hover:not(:disabled) {
+      border-color: rgba(255, 176, 32, 0.65);
+      color: var(--lp-amber);
+      background: rgba(255, 176, 32, 0.12);
+    }
+    .wb-budget-step:active:not(:disabled) {
+      transform: scale(0.9);
+    }
+    .wb-budget-step:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
     }
 
     /* 主舞台与右侧遥测审计抽屉 */
@@ -1626,7 +1655,9 @@ body {padding-bottom:180px}
             <button class="lp-chip" data-kb="50" type="button" title="Relaxed 51,200 B">50KB</button>
           </div>
           <div class="wb-budget-slider-wrap">
+            <button id="btn-budget-dec" class="wb-budget-step" type="button" title="减少 1KB 视觉预算" aria-label="减少 1KB 视觉预算">−</button>
             <input id="budget-slider" class="lp-range" type="range" min="1" max="50" step="1" value="10" aria-label="视觉字节预算滑块" />
+            <button id="btn-budget-inc" class="wb-budget-step" type="button" title="增加 1KB 视觉预算" aria-label="增加 1KB 视觉预算">+</button>
             <output id="budget-label" class="lp-mono lp-amber" style="font-size:12px">10,240 B</output>
           </div>
         </div>
