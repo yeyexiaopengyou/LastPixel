@@ -1,7 +1,7 @@
 {
   "report_schema": "lastpixel.benchmark.data_validation.v0.1",
   "generated_by": "benchmark/validate_data.py",
-  "checked_at_utc": "2026-12-27T13:35:12Z",
+  "checked_at_utc": "2026-12-31T13:15:30Z",
   "synthetic_fixture": true,
   "non_formal": true,
   "notice": "输入带 synthetic_fixture 标记：本报告仅证明夹具上的校验逻辑，不是正式数据验收结论，也不是实验统计。",
@@ -58,12 +58,12 @@
     {
       "code": "E_FILENAME_NOT_ALLOWLISTED",
       "where": "audio[1](IMG-LEAK-01)",
-      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-01-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-01-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
     },
     {
       "code": "E_FILENAME_NOT_ALLOWLISTED",
       "where": "audio[2](IMG-LEAK-02)",
-      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-02-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-02-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
     },
     {
       "code": "E_FILENAME_SENSITIVE_TOKEN",
@@ -73,12 +73,12 @@
     {
       "code": "E_FILENAME_NOT_ALLOWLISTED",
       "where": "audio[3](IMG-LEAK-03)",
-      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-03-01-left.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-03-01-left.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
     },
     {
       "code": "E_FILENAME_NOT_ALLOWLISTED",
       "where": "audio[4](IMG-LEAK-04)",
-      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-04-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-04-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
     },
     {
       "code": "E_FILENAME_SENSITIVE_TOKEN",
@@ -88,17 +88,17 @@
     {
       "code": "E_FILENAME_NOT_ALLOWLISTED",
       "where": "audio[5](IMG-LEAK-05)",
-      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-05-01-答案.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-05-01-答案.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
     },
     {
       "code": "E_FILENAME_NOT_ALLOWLISTED",
       "where": "audio[6](IMG-LEAK-06)",
-      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-06-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-06-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
     },
     {
       "code": "E_FILENAME_NOT_ALLOWLISTED",
       "where": "audio[7](IMG-LEAK-04)",
-      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-07-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav', '.mp3', '.ogg', '.flac', '.m4a']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
+      "detail": "audio.filename 文件名不在无语义编号白名单内: 'AUD-LEAK-07-01.wav'；只允许 AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3} + ['.wav']（如 AUD-EVAL-001.wav / AUD-DEV-001.wav / AUD-DEV-SYN-001.wav）。带读数/单位/结论/型号/中文说明/ON-OFF 等自造代码的文件名一律不通过"
     },
     {
       "code": "E_GROUP_OVERLAP",
@@ -508,11 +508,7 @@
       ],
       "audio": "AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3}",
       "audio_extensions": [
-        ".wav",
-        ".mp3",
-        ".ogg",
-        ".flac",
-        ".m4a"
+        ".wav"
       ],
       "audio_scene_codes": [
         "EVAL",
@@ -618,11 +614,11 @@
   "inputs": {
     "images": {
       "path": "benchmark/fixtures/dataset_leak/images.jsonl",
-      "sha256": "ef0ae99284ea74a6a1dad3887346c98e45c73174b5f320eba42a69674156ebaa"
+      "sha256": "dd24c308308bfaca7829b37be9674ab62fc94e8d77e180bb0c973537099b7c3e"
     },
     "questions": {
       "path": "benchmark/fixtures/dataset_leak/questions.jsonl",
-      "sha256": "a59f002b1b16731ff483a2d1dd7b23c9797d4fe835ec9debfbb51af928522d8a"
+      "sha256": "43d84d1153301fde4d5ea32df58d83977db8cd4aa5df4a94a6cfde4952c03f99"
     },
     "audio": {
       "path": "benchmark/fixtures/dataset_leak/audio.jsonl",

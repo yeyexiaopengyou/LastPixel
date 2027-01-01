@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from communication.agent_bridge import AgentBridge
+from communication.benchmark_api import install_benchmark
 from communication.budget import utc_now_iso
 from communication.config import GatewaySettings, load_settings
 from communication.gateway import ExternalModelGateway
@@ -73,6 +74,7 @@ def create_app(
     app.state.gateway = gateway
     app.state.manager = manager
     app.state.agent_bridge = agent_bridge
+    install_benchmark(app)
 
     @app.exception_handler(ValueError)
     async def invalid_input(request, exc):

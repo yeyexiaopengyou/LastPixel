@@ -3331,6 +3331,69 @@
 
     // 10) Benchmark JSON 导入与重置
     let importVersion = 0;
+    let reports = null;
+    const status = $("bench-status");
+    const rerun = $("bench-offline");
+    const latest = $("bench-latest");
+    const choices = $$("[data-bench]");
+    function clearComparison(message) {
+      reports = null;
+      choices.forEach(button => button.hidden = true);
+      status.textContent = message;
+    }
+    function displayCondition(key) {
+      ensureBenchmarkCharts(reports[key]);
+      choices.forEach(button => {
+        const selected = button.dataset.bench === key;
+        button.classList.toggle("is-active", selected);
+        button.setAttribute("aria-pressed", String(selected));
+      });
+    }
+    choices.forEach(button => button.addEventListener("click", () => displayCondition(button.dataset.bench)));
+    async function loadProjectReport(offline) {
+      const version = ++importVersion;
+      rerun.disabled = latest.disabled = true;
+      status.textContent = offline ? "本机正在跑 60 题，不调用云端，不覆盖项目报告…" : "正在读取项目报告…";
+      try {
+        const res = await fetch(offline ? "/api/benchmark/offline" : "/api/benchmark",
+          {method:offline ? "POST" : "GET", cache:"no-store"});
+        if (!res.ok) throw Error("Benchmark unavailable");
+        const data = await res.json();
+        if (version !== importVersion) return;
+        if (!offline) rerun.hidden = !data.can_run_offline;
+        if (!data.reports) {
+          status.textContent = "尚未发布项目报告，可导入 JSON 或在本机离线复跑。";
+          return;
+        }
+        for (const button of choices) Charts.fromBenchmark(data.reports[button.dataset.bench]);
+        reports = data.reports;
+        const active = reports.active;
+        const scored = active.scoring === "listed_variants";
+        status.textContent = active.questions + " 道文字题 · " + active.sessions + " 个会话 · 非正式 · " +
+          (scored ? "在线视觉双对比，按列举答案严格匹配，未答计入分母，标注待复核。" :
+                    "离线流程验证，未调用识别模型，不计准确率。") + " 字节数按每个会话最终用量取中位数。";
+        choices.forEach(button => {
+          const r = reports[button.dataset.bench];
+          const label = button.dataset.bench === "active" ? "主动探索" : "整图压缩";
+          button.textContent = label + " · " + r.ledger_charged_bytes.image_bytes.median + " B" +
+            (scored ? " · 匹配 " + r.matched + "/" + r.questions + " · 未答 " + r.unanswered : "");
+          button.hidden = false;
+        });
+        displayCondition("active");
+      } catch {
+        if (version === importVersion) status.textContent = "本次读取或运行失败，当前图表未更新。";
+      } finally {
+        rerun.disabled = latest.disabled = false;
+      }
+    }
+    if (location.pathname.startsWith("/app/")) {
+      latest.addEventListener("click", () => loadProjectReport(false));
+      rerun.addEventListener("click", () => loadProjectReport(true));
+      loadProjectReport(false);
+    } else {
+      latest.hidden = true;
+      status.textContent = "通过本地网关 /app/ 打开可加载项目报告。";
+    }
     var benchIn = $("bench-file-input");
     $("btn-import-bench")?.addEventListener("click", function () { benchIn?.click(); });
     benchIn?.addEventListener("change", function () {
@@ -3342,11 +3405,13 @@
         if (version !== importVersion) return;
         var parsed = JSON.parse(txt);
         ensureBenchmarkCharts(parsed);
+        clearComparison("当前显示手动导入报告，点击刷新可返回项目报告。");
         toast("已导入评测数据：" + f.name);
       }).catch(function () { if (version === importVersion) toast("导入失败，请检查 JSON、报告版本和指标"); });
     });
     $("btn-reset-bench")?.addEventListener("click", function () {
       importVersion++;
+      clearComparison("模拟示例 · 非实测");
       state.benchDashboard?.destroy?.();
       state.exampleSelected = true;
       state.benchDashboard = null;

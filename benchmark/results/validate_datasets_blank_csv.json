@@ -1,7 +1,7 @@
 {
   "report_schema": "lastpixel.benchmark.data_validation.v0.1",
   "generated_by": "benchmark/validate_data.py",
-  "checked_at_utc": "2026-12-27T13:35:13Z",
+  "checked_at_utc": "2026-12-31T13:15:30Z",
   "synthetic_fixture": false,
   "non_formal": false,
   "notice": "离线清单校验报告；统计口径与规则暂定，待团队确认；本报告不是实验统计。",
@@ -260,11 +260,7 @@
       ],
       "audio": "AUD-(?:EVAL|DEV|DEV-SYN)-[0-9]{3}",
       "audio_extensions": [
-        ".wav",
-        ".mp3",
-        ".ogg",
-        ".flac",
-        ".m4a"
+        ".wav"
       ],
       "audio_scene_codes": [
         "EVAL",
@@ -370,15 +366,15 @@
   "inputs": {
     "images": {
       "path": "datasets/images/manifest.template.csv",
-      "sha256": "a00b4322be98a0df2521a97e3e449ad0902a9703071805b2066a3245293c00ee"
+      "sha256": "19a0d3cc798a029fc68e60aea8554d365fd82f24c64ca6d7b9a3b25701f3d4bc"
     },
     "questions": {
       "path": "datasets/images/questions.template.csv",
-      "sha256": "fe01bd39bc1357469e9a84179915638590c2e12141117fe3550fc4a886de7ea9"
+      "sha256": "862e008855858f4d520a1b44b3c1cb293906131e8d6893d2114c5b0ecfa53e10"
     },
     "audio": {
       "path": "datasets/audio_samples/audio_manifest.template.csv",
-      "sha256": "bf0377611bc8b5f90121d9dc71dab794bb99166a61dbb05c099aa4baf94b1b51"
+      "sha256": "bca45eb5116c1cc5a5c4a8e0fe860fa949c9d51cf483fa7028733e68a771df12"
     },
     "banned_tokens_path": null
   }
