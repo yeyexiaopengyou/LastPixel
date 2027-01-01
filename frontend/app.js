@@ -3417,12 +3417,12 @@
     });
   }
 
-  function ensureBenchmarkCharts(customJson) {
+  function ensureBenchmarkCharts(customJson, benchOpts) {
     var root = $("benchmark-charts-root");
     if (!root || !Charts) return;
     if (arguments.length) {
       const report = Charts.fromBenchmark(customJson);
-      const dashboard = Charts.renderDashboard(root, report);
+      const dashboard = Charts.renderDashboard(root, report, benchOpts);
       state.benchDashboard?.destroy?.();
       state.exampleSelected = false;
       state.benchDashboard = dashboard;
@@ -4148,7 +4148,11 @@
       status.textContent = message;
     }
     function displayCondition(key) {
-      ensureBenchmarkCharts(reports[key]);
+      ensureBenchmarkCharts(reports[key], {
+        pair: reports,
+        activeKey: key,
+        onSelectCondition: displayCondition
+      });
       choices.forEach(button => {
         const selected = button.dataset.bench === key;
         button.classList.toggle("is-active", selected);

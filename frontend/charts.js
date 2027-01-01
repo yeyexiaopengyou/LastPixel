@@ -954,7 +954,21 @@
         source = ["非正式", mode, condition].filter(x => typeof x === "string").join(" · ");
         if (json.scoring === "listed_variants") metrics[0][0] = "列举答案匹配率";
       }
-      return {series, source, metrics};
+      const meta = {
+        mode: json.mode || null,
+        executionMode: json.execution_mode || null,
+        condition: json.condition || null,
+        scoring: json.scoring || null,
+        nonFormal: !!json.non_formal,
+        syntheticFixture: !!json.synthetic_fixture,
+        questions: Number.isFinite(json.questions) ? json.questions : null,
+        sessions: Number.isFinite(json.sessions) ? json.sessions : null,
+        matched: Number.isFinite(json.matched) ? json.matched : null,
+        unanswered: Number.isFinite(json.unanswered) ? json.unanswered : null,
+        responsesWithAnswer: Number.isFinite(json.responses_with_answer) ? json.responses_with_answer : null,
+        bytes: json.ledger_charged_bytes?.image_bytes || null
+      };
+      return {series, source, metrics, meta};
     }
   };
 
@@ -984,37 +998,251 @@
     if (data && data.report_schema) data = Charts.fromBenchmark(data);
     if (data && data.series && data.metrics) {
       const report = data;
+      const meta = report.meta || {};
       const fragment = doc.createDocumentFragment();
+      const fmtInt = (n) => Number.isFinite(n) ? Math.round(n).toLocaleString("en-US") : "未知";
+
+      const head = doc.createElement("div");
+      head.className = "lp-bench-head";
       const title = doc.createElement("h3");
+      title.className = "lp-bench-head__title";
       title.textContent = report.source;
-      title.style.gridColumn = "1 / -1";
-      fragment.append(title);
+      head.append(title);
+      if (meta.questions != null || meta.sessions != null) {
+        const scope = doc.createElement("span");
+        scope.className = "lp-badge";
+        scope.textContent = [
+          meta.questions != null ? meta.questions + " 题" : null,
+          meta.sessions != null ? meta.sessions + " 会话" : null,
+          meta.mode === "visual_text_preview" ? "文字题面视觉双对比" : null
+        ].filter(Boolean).join(" · ");
+        head.append(scope);
+      }
+      fragment.append(head);
+
+      // 双组对照总览卡（当 active 与 whole_image 均存在时，直观展示真实字节节省与作答构成）
+      if (opts.pair && opts.pair.active && opts.pair.whole_image) {
+        const act = opts.pair.active;
+        const whl = opts.pair.whole_image;
+        const aMed = act.ledger_charged_bytes?.image_bytes?.median;
+        const wMed = whl.ledger_charged_bytes?.image_bytes?.median;
+        if (Number.isFinite(aMed) && Number.isFinite(wMed)) {
+          const budget = 10240;
+          const savedBytes = Math.max(0, Math.round(wMed - aMed));
+          const savedPct = wMed > 0 ? +((wMed - aMed) / wMed * 100).toFixed(1) : 0;
+          const scored = act.scoring === "listed_variants" && whl.scoring === "listed_variants";
+          const activeKey = opts.activeKey || meta.condition || "active";
+
+          const cmp = doc.createElement("article");
+          cmp.className = "lp-chart-card lp-chart-card--wide lp-bench-compare";
+
+          const cHead = doc.createElement("div");
+          cHead.className = "lp-chart-card__head";
+          const cLeft = doc.createElement("div");
+          const cTitle = doc.createElement("h3");
+          cTitle.className = "lp-chart-card__title";
+          const cTag = doc.createElement("span");
+          cTag.textContent = "PAIRED · 10 KB";
+          cTitle.append(cTag, doc.createTextNode("主动探索 vs 整图压缩 · 实测双组对照"));
+          const cSub = doc.createElement("p");
+          cSub.className = "lp-chart-card__sub";
+          cSub.textContent = savedBytes > 0
+            ? "同批 " + (act.questions || 60) + " 题实测视觉流量中位数对比：主动探索较整图压缩节省 " +
+              fmtInt(savedBytes) + " B（-" + savedPct + "%），红线为 10,240 B 预算上限。"
+            : "同批 " + (act.questions || 60) + " 题实测视觉流量中位数与作答构成对照（预算上限 10,240 B）。";
+          cLeft.append(cTitle, cSub);
+
+          const cBadge = doc.createElement("span");
+          cBadge.className = savedBytes > 0 ? "lp-badge lp-badge--mint" : "lp-badge";
+          cBadge.textContent = savedBytes > 0 ? "流量节省 " + savedPct + "%" : "双组对照";
+          cHead.append(cLeft, cBadge);
+          cmp.append(cHead);
+
+          const grid = doc.createElement("div");
+          grid.className = "lp-bench-compare__grid";
+
+          // 左：视觉字节中位数柱状对照
+          const bytesBox = doc.createElement("div");
+          bytesBox.className = "lp-bench-panel";
+          const bytesLabel = doc.createElement("div");
+          bytesLabel.className = "lp-bench-panel__label";
+          bytesLabel.textContent = "单会话视觉流量中位数（严格 <= 10,240 B）";
+          bytesBox.append(bytesLabel);
+
+          const rowsData = [
+            { key: "active", name: "主动探索", med: aMed, min: act.ledger_charged_bytes?.image_bytes?.min, max: act.ledger_charged_bytes?.image_bytes?.max, color: P.mint },
+            { key: "whole_image", name: "整图压缩", med: wMed, min: whl.ledger_charged_bytes?.image_bytes?.min, max: whl.ledger_charged_bytes?.image_bytes?.max, color: P.amber }
+          ];
+          rowsData.forEach((row) => {
+            const btn = doc.createElement("button");
+            btn.type = "button";
+            btn.className = "lp-bench-bar-row" + (activeKey === row.key ? " is-selected" : "");
+            btn.setAttribute("aria-pressed", String(activeKey === row.key));
+            if (typeof opts.onSelectCondition === "function") {
+              btn.addEventListener("click", () => opts.onSelectCondition(row.key));
+            }
+            const top = doc.createElement("div");
+            top.className = "lp-bench-bar-row__top";
+            const nm = doc.createElement("span");
+            nm.className = "lp-bench-bar-row__name";
+            nm.textContent = row.name + (activeKey === row.key ? " · 当前查看" : "");
+            const val = doc.createElement("span");
+            val.className = "lp-bench-bar-row__val";
+            val.style.color = row.color;
+            val.textContent = fmtInt(row.med) + " B (" + (row.med / budget * 100).toFixed(1) + "%)";
+            top.append(nm, val);
+
+            const track = doc.createElement("div");
+            track.className = "lp-bench-bar-row__track";
+            const fill = doc.createElement("div");
+            fill.className = "lp-bench-bar-row__fill";
+            fill.style.width = clamp(row.med / budget * 100, 1.5, 100) + "%";
+            fill.style.background = row.color;
+            track.append(fill);
+
+            const range = doc.createElement("div");
+            range.className = "lp-bench-bar-row__meta";
+            range.textContent = "区间 " + fmtInt(row.min) + " – " + fmtInt(row.max) + " B";
+            btn.append(top, track, range);
+            bytesBox.append(btn);
+          });
+          grid.append(bytesBox);
+
+          // 右：60 题作答构成堆叠对照（诚实披露匹配 / 不匹配回答 / 拒答未答）
+          const ansBox = doc.createElement("div");
+          ansBox.className = "lp-bench-panel";
+          const ansLabel = doc.createElement("div");
+          ansLabel.className = "lp-bench-panel__label";
+          ansLabel.textContent = scored ? "作答构成对照（未答计入分母 · 待复核标注）" : "流程校验构成（离线模式未调用视觉模型）";
+          ansBox.append(ansLabel);
+
+          [
+            { key: "active", name: "主动探索", r: act },
+            { key: "whole_image", name: "整图压缩", r: whl }
+          ].forEach((item) => {
+            const total = Math.max(1, item.r.questions || 60);
+            const matched = scored && Number.isFinite(item.r.matched) ? item.r.matched : 0;
+            const unanswered = Number.isFinite(item.r.unanswered) ? item.r.unanswered : 0;
+            const other = Math.max(0, total - matched - unanswered);
+
+            const wrap = doc.createElement("div");
+            wrap.className = "lp-bench-stack-item" + (activeKey === item.key ? " is-selected" : "");
+            const headRow = doc.createElement("div");
+            headRow.className = "lp-bench-bar-row__top";
+            const nm = doc.createElement("span");
+            nm.className = "lp-bench-bar-row__name";
+            nm.textContent = item.name;
+            const stat = doc.createElement("span");
+            stat.className = "lp-bench-bar-row__meta";
+            stat.textContent = scored
+              ? "匹配 " + matched + " · 其他回答 " + other + " · 未答 " + unanswered + " / " + total
+              : "未调用模型 · 全部 " + total + " 题完成账本校验";
+            headRow.append(nm, stat);
+
+            const stack = doc.createElement("div");
+            stack.className = "lp-bench-stack";
+            if (scored) {
+              [
+                [matched, P.mint],
+                [other, P.amber],
+                [unanswered, "rgba(124,136,150,0.42)"]
+              ].forEach(([cnt, col]) => {
+                if (cnt <= 0) return;
+                const seg = doc.createElement("span");
+                seg.style.width = (cnt / total * 100) + "%";
+                seg.style.background = col;
+                stack.append(seg);
+              });
+            } else {
+              const seg = doc.createElement("span");
+              seg.style.width = "100%";
+              seg.style.background = "rgba(79,195,255,0.35)";
+              stack.append(seg);
+            }
+            wrap.append(headRow, stack);
+            ansBox.append(wrap);
+          });
+
+          const legend = doc.createElement("div");
+          legend.className = "lp-bench-legend";
+          (scored
+            ? [["严格匹配", P.mint], ["其他回答", P.amber], ["拒答 / 未答", "rgba(124,136,150,0.55)"]]
+            : [["离线账本通过（不计准确率）", P.cyan]]
+          ).forEach(([txt, col]) => {
+            const it = doc.createElement("span");
+            const dot = doc.createElement("i");
+            dot.style.background = col;
+            it.append(dot, doc.createTextNode(txt));
+            legend.append(it);
+          });
+          ansBox.append(legend);
+          grid.append(ansBox);
+
+          cmp.append(grid);
+          fragment.append(cmp);
+        }
+      }
+
+      const badges = ["ACCURACY", "BUDGET", "TTFA", "RQ6", "E2E"];
+      const barColors = [P.amber, P.mint, P.cyan, P.violet, P.cyan];
       const labels = report.metrics.map(([name,value,unit], index) => {
-        const label = Number.isFinite(value) ? (unit === "%" ? +(value*100).toFixed(2) : value) + unit : "未知";
+        const label = Number.isFinite(value) ? (unit === "%" ? +(value * 100).toFixed(2) : value) + unit : "未知";
         const card = doc.createElement("section");
         card.className = "lp-chart-card";
+
+        const cHead = doc.createElement("div");
+        cHead.className = "lp-chart-card__head";
         const heading = doc.createElement("h3");
         heading.className = "lp-chart-card__title";
         heading.textContent = name + " · " + label;
-        card.append(heading);
+        const badge = doc.createElement("span");
+        badge.className = "lp-badge";
+        badge.textContent = badges[index] || "METRIC";
+        cHead.append(heading, badge);
+        card.append(cHead);
+
         const rows = report.series[index];
-        if (!rows.length) card.append("暂无数据");
-        else {
+        if (!rows.length) {
+          const empty = doc.createElement("div");
+          empty.className = "lp-bench-empty";
+          empty.textContent = meta.mode === "visual_text_preview" && index >= 2
+            ? "暂无数据 · 当前为文字题面视觉双对比，尚未接入语音链路"
+            : "暂无数据";
+          card.append(empty);
+        } else {
           const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
-          svg.setAttribute("viewBox", "0 0 360 " + (rows.length * 36 + 12));
+          svg.setAttribute("viewBox", "0 0 360 " + (rows.length * 36 + 14));
           svg.setAttribute("width", "100%");
           svg.setAttribute("role", "img");
           svg.setAttribute("aria-label", heading.textContent);
-          const scale = unit === "%" ? 100 : Math.max(1, ...rows.map(r => r[1]));
+          const scale = unit === "%" ? 100 : Math.max(unit === " B" ? 10240 : 1, ...rows.map(r => r[1]));
+          const barCol = barColors[index] || P.mint;
           rows.forEach(([key,v], i) => {
             const y = 12 + i * 36;
+            const wBar = Math.max(v > 0 ? 3 : 0, Math.min(204, v / scale * 204));
+            const valText = unit === " B" ? fmtInt(v) + unit : v + unit;
             svg.insertAdjacentHTML("beforeend",
-              '<g fill="currentColor" font-size="13"><text y="'+(y+13)+'">'+key+'</text>' +
-              '<rect x="42" y="'+y+'" width="210" height="16" rx="4" opacity=".12"/>' +
-              '<rect x="42" y="'+y+'" width="'+(v/scale*210)+'" height="16" rx="4" fill="#36c6aa"/>' +
-              '<text x="356" y="'+(y+13)+'" text-anchor="end">'+v+unit+'</text></g>');
+              '<g font-size="12.5" font-family="JetBrains Mono, Consolas, sans-serif">' +
+              '<text x="0" y="'+(y+13)+'" fill="#a3b1c0">'+key+'</text>' +
+              '<rect x="44" y="'+y+'" width="204" height="16" rx="4" fill="rgba(233,238,244,0.08)"/>' +
+              '<rect x="44" y="'+y+'" width="'+wBar.toFixed(1)+'" height="16" rx="4" fill="'+barCol+'" opacity="'+(key === "中位" || rows.length === 1 ? "0.95" : "0.62")+'"/>' +
+              '<text x="358" y="'+(y+13)+'" text-anchor="end" fill="#e9eef4">'+valText+'</text></g>');
           });
           card.append(svg);
+
+          if (index === 0 && meta.questions != null && meta.unanswered != null) {
+            const foot = doc.createElement("div");
+            foot.className = "lp-chart-card__foot";
+            const answered = meta.responsesWithAnswer != null ? meta.responsesWithAnswer : (meta.questions - meta.unanswered);
+            foot.textContent = "匹配 " + (meta.matched ?? 0) + "/" + meta.questions +
+              " · 有回答 " + answered + " · 未答 " + meta.unanswered;
+            card.append(foot);
+          } else if (index === 1 && unit === " B" && Number.isFinite(value)) {
+            const foot = doc.createElement("div");
+            foot.className = "lp-chart-card__foot";
+            foot.textContent = "占 10,240 B 预算上限 " + (value / 10240 * 100).toFixed(1) + "% · 每会话最终扣账中位数";
+            card.append(foot);
+          }
         }
         fragment.append(card);
         return [name,label];

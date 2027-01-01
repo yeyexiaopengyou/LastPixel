@@ -116,16 +116,21 @@ class TextTests(unittest.TestCase):
             ("12.36V", "十二点三六伏"), ("-0.05 A", "负零点零五安"),
             ("3.30 V", "三点三零伏"), ("STM32F103", "S T M 三 二 F 一 零 三"),
             ("CH02", "C H 零 二"), ("电压1010mV，2.00 mA", "电压一千零一十毫伏，二点零零毫安"),
-            ("−0.10μA", "负零点一零微安"), ("AB007Z", "A B 零 零 七 Z")]:
+            ("−0.10μA", "负零点一零微安"), ("AB007Z", "A B 零 零 七 Z"),
+            ("250 kVA", "二百五十千伏安"), ("150VA", "一百五十伏安"),
+            ("3000 RPM", "三千转每分钟"), ("1500rpm", "一千五百转每分钟"),
+            ("500 ns", "五百纳秒"), ("420ms", "四百二十毫秒"),
+            ("25µs", "二十五微秒"), ("5s", "5s")]:
             with self.subTest(source=source):
                 self.assertEqual(spoken(source), expected)
 
     def test_protection(self):
-        for a, b in [("左", "右"), ("有", "没有"), ("伏", "毫伏"), ("mV", "V")]:
+        for a, b in [("左", "右"), ("有", "没有"), ("伏", "毫伏"), ("mV", "V"), ("伏安", "千伏安")]:
             for old, new in [(a, b), (b, a)]:
                 self.assertEqual(correct(old, {old: new}), old)
         self.assertEqual(correct("毫伏", {"毫": "千"}), "毫伏")
         self.assertEqual(correct("右边万用标没有毫伏档"), "右边万用表没有毫伏档")
+        self.assertEqual(correct("左侧控制贵户感器数显标与旋转开光"), "左侧控制柜互感器数显表与旋转开关")
 
     def test_env(self):
         names = "ASR_API_KEY ASR_ENDPOINT ASR_MODEL TTS_API_KEY TTS_ENDPOINT TTS_VOICE".split()

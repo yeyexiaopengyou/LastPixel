@@ -1,10 +1,19 @@
 """Keep recognition corrections and speech-only formatting separate."""
 import re
 
-HOTWORDS = ("万用表", "示波器", "直流电源", "铭牌", "额定电压", "毫安", "指示灯")
-_ALIASES = {"万用标": "万用表", "示波气": "示波器", "直流电原": "直流电源",
-            "额定电鸭": "额定电压", "指示登": "指示灯", "设备名牌": "设备铭牌"}
-_PROTECTED = re.compile(r"左|右|没有|没|有|不|无|非|未|[千兆毫微纳皮]?[伏安瓦欧赫]|[a-zA-Z0-9.+−-]+")
+HOTWORDS = (
+    "万用表", "示波器", "直流电源", "铭牌", "额定电压", "毫安", "指示灯",
+    "互感器", "控制柜", "数显表", "数码管", "保险丝", "绝缘等级",
+    "额定电流", "额定功率", "旋转开关", "短路电流", "存储深度", "水平时基",
+)
+_ALIASES = {
+    "万用标": "万用表", "示波气": "示波器", "直流电原": "直流电源",
+    "额定电鸭": "额定电压", "指示登": "指示灯", "设备名牌": "设备铭牌",
+    "户感器": "互感器", "控制贵": "控制柜", "数显标": "数显表",
+    "数马管": "数码管", "宝险丝": "保险丝", "绝缘登级": "绝缘等级",
+    "旋转开光": "旋转开关",
+}
+_PROTECTED = re.compile(r"左|右|没有|没|有|不|无|非|未|转每分钟|[千兆毫微纳皮]?(?:伏安|伏|安|瓦|欧|赫|秒)|[a-zA-Z0-9.+−-]+")
 
 
 def correct(text: str, aliases=None) -> str:
@@ -26,13 +35,14 @@ def correct(text: str, aliases=None) -> str:
 
 
 _DIGITS = str.maketrans("0123456789", "零一二三四五六七八九")
-_UNITS = {"V": "伏", "A": "安", "W": "瓦", "Hz": "赫兹", "Ω": "欧姆"}
-_PREFIX = {"": "", "m": "毫", "k": "千", "M": "兆", "µ": "微", "μ": "微", "u": "微"}
+_UNITS = {"V": "伏", "A": "安", "W": "瓦", "Hz": "赫兹", "Ω": "欧姆",
+          "VA": "伏安", "RPM": "转每分钟", "rpm": "转每分钟", "s": "秒"}
+_PREFIX = {"": "", "m": "毫", "k": "千", "M": "兆", "µ": "微", "μ": "微", "u": "微", "n": "纳"}
 _JOINERS = re.escape("-‐‑‒–—―−﹣－")
 _TOKEN = re.compile(
     rf"(?<![A-Za-z0-9_.+{_JOINERS}])(?:"
     r"(?P<supply>DC|AC)?"
-    r"(?P<number>[+−-]?[0-9]+(?:\.[0-9]+)?)(?:[ \t]*(?P<prefix>[mkMµμu]?)(?P<unit>Hz|[VAWΩ]))?"
+    r"(?P<number>[+−-]?[0-9]+(?:\.[0-9]+)?)(?:[ \t]*(?:(?P<prefix>[mkMµμun]?)(?P<unit>Hz|VA|RPM|rpm|[VAWΩ])|(?P<tprefix>[nmµμu])(?P<tunit>s)))?"
     r"|(?P<model>[A-Za-z]+[0-9][A-Za-z0-9]*))"
     rf"(?![A-Za-z0-9_+{_JOINERS}]|\.[A-Za-z0-9])"
 )
@@ -66,10 +76,12 @@ def _read(match):
     words = sign + _integer(whole)
     if fraction:
         words += "点" + fraction.translate(_DIGITS)
-    if match["unit"]:
-        words += _PREFIX[match["prefix"]] + _UNITS[match["unit"]]
+    unit = match["unit"] or match["tunit"]
+    prefix = match["prefix"] if match["unit"] else (match["tprefix"] or "")
+    if unit:
+        words += _PREFIX[prefix] + _UNITS[unit]
     if match["supply"]:
-        if not match["unit"]:
+        if not unit:
             return match[0]
         words = " ".join(match["supply"]) + " " + words
     return words
