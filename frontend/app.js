@@ -1113,10 +1113,12 @@
     state.remotePatches = new Map();
   }
 
-  async function loadSceneSession(scene, budgetBytes) {
+  async function loadSceneSession(scene, budgetBytes, opts) {
+    opts = opts || {};
     invalidateImage();
     state.runToken++;
     state.archived = false;
+    state.isReplayReadonly = false;
     state.truthUrl = null;
     state.transcripts = [];
     state.busy = false;
@@ -1149,7 +1151,11 @@
     state.senderImage = img;
     if (useBackendSession(state.currentScene)) {
       state.remoteMode = null;
-      $("query-input").value = state.currentScene.question;
+      if (!opts.preserveQuery && $("query-input")) {
+        $("query-input").value = state.currentScene.question;
+        $("query-input").dataset.autoFilled = "1";
+        $("query-input").dataset.edited = "0";
+      }
       state.sessionId = null;
       try { await startUpload(state.currentScene, img, state.runToken); }
       catch (e) { state.wsConnecting = false; setStageSwitching(false); updateWsBadge(); toast("上传失败，请检查网关连接"); appendLog("red","Gateway",String(e)); }
@@ -1210,7 +1216,7 @@
 
     // 默认填充当前场景推荐提问到输入框方便一键体验
     var qIn = $("query-input");
-    if (qIn && (!qIn.value || qIn.dataset.autoFilled === "1")) {
+    if (!opts.preserveQuery && qIn && (!qIn.value || qIn.dataset.autoFilled === "1")) {
       qIn.value = state.currentScene.question;
       qIn.dataset.autoFilled = "1";
       qIn.dataset.edited = "0";
@@ -1353,6 +1359,16 @@
       });
     } else {
       global.VoiceController?.setState?.("idle", 0);
+    }
+
+    if (!state.isReplayReadonly) {
+      state.lastTurnContext = {
+        sceneId: state.currentScene && state.currentScene.id,
+        question: state.questionText || "",
+        answerText: fr.answer_text || "",
+        spokenScript: (fr.speech_output && fr.speech_output.spoken_script) || fr.answer_text || "",
+        abstained: !!fr.abstained
+      };
     }
 
     appendLog(fr.abstained ? "red" : "mint", "FinalReveal", fr.answer_text);
@@ -1699,22 +1715,267 @@
     return false;
   }
 
+  function formatBytesForSpeech(bytes) {
+    var b = Math.max(0, Math.round(Number(bytes) || 0));
+    if (b >= 1024) {
+      var kb = (b / 1024).toFixed(1).replace(/\.0$/, "");
+      return "约 " + kb + " 千字节";
+    }
+    return "约 " + b + " 字节";
+  }
+
+  function describeProposalNaturally(bbox, reason, label) {
+    var posName = "";
+    if (Array.isArray(bbox) && bbox.length >= 4) {
+      var cx = (Number(bbox[0]) + Number(bbox[2])) * 0.5;
+      var cy = (Number(bbox[1]) + Number(bbox[3])) * 0.5;
+      var hPos = cx < 0.36 ? "左" : (cx > 0.64 ? "右" : "中");
+      var vPos = cy < 0.38 ? "上" : (cy > 0.64 ? "下" : "中");
+      var gridMap = {
+        "左上": "画面左上角", "中上": "画面上方中间", "右上": "画面右上角",
+        "左中": "画面左侧",   "中中": "画面正中央",   "右中": "画面右侧",
+        "左下": "画面左下方", "中下": "画面下方",     "右下": "画面右下方"
+      };
+      posName = gridMap[hPos + vPos] || "候选区域";
+    }
+    var rawLbl = String(label || "").trim();
+    var cleanLbl = (!rawLbl || /AI\s*推荐|正在定位|正在复核|正在读取|候选区域/.test(rawLbl)) ? "" : rawLbl;
+    var nounMatch = String((state.questionText || "") + " " + (reason || "")).match(/(万用表|单相电能表|电子四能表|四能表|电能表|电表|仪表|电源|示波器|液晶屏|显示屏|面板|铭牌|芯片|开关|端子)/);
+    var noun = nounMatch ? nounMatch[1] : "局部细节";
+    if (cleanLbl) return cleanLbl;
+    return posName ? (posName + "的" + noun) : noun;
+  }
+
+  function waitForSocketOpen(ws, timeoutMs) {
+    if (!ws || ws.readyState === 1) return Promise.resolve(true);
+    if (ws.readyState > 1) return Promise.resolve(false);
+    return new Promise(function (resolve) {
+      var done = false;
+      var finish = function (ok) {
+        if (done) return;
+        done = true;
+        clearTimeout(t);
+        resolve(ok);
+      };
+      var t = setTimeout(function () { finish(ws.readyState === 1); }, timeoutMs || 4500);
+      ws.addEventListener("open", function () { finish(true); }, { once: true });
+      ws.addEventListener("close", function () { finish(false); }, { once: true });
+      ws.addEventListener("error", function () { finish(false); }, { once: true });
+    });
+  }
+
+  /**
+   * 多轮口语指代与省略句自动补全（让用户顺嘴说“那左边第一个呢？”、“它是什么模式？”也能被精准理解）
+   */
+  function enrichConversationalQuery(rawQuery) {
+    var q = String(rawQuery || "").trim();
+    if (!q) return q;
+    // 口语动词柔和标准化，方便后端意图与方位解析
+    var normalized = q
+      .replace(/瞅一眼|瞄一眼|看眼|瞧瞧/g, "看一下")
+      .replace(/走多少字|走了多少度/g, "读数是多少");
+
+    var ctx = state.lastTurnContext;
+    if (!ctx || !ctx.question || ctx.sceneId !== (state.currentScene && state.currentScene.id)) {
+      return normalized;
+    }
+
+    var attrMatch = ctx.question.match(/(直流还是交流|交流还是直流|电能号和右侧占比|电能号|右侧占比|占比|剩余金额|余额|电量|电压|电流|功率|频率|温度|单位|工作模式|模式|读数|数值|型号|状态)/);
+    var targetMatch = ctx.question.match(/(单相电能表|电子四能表|四能表|电能表|电表|万用表|电流表|电压表|仪表|示波器|电源|铭牌|芯片|开关|屏幕|面板)/);
+    var spatialMatch = ctx.question.match(/(从左往右数?第[一二三四1-4][块个台]?|从右往左数?第[一二三四1-4][块个台]?|左上角第?[一二三四1-4]?[块个台]?|右上角第?[一二三四1-4]?[块个台]?|左下角|右下角|最左边|最右边|左边第?[一二三四1-4]?[块个台]?|右边第?[一二三四1-4]?[块个台]?|上方中间|下方中间|中间那?[块个台]?|第[一二三四1-4][块个台])/);
+
+    var prevAttr = attrMatch ? attrMatch[1] : "读数";
+    var prevTarget = targetMatch ? targetMatch[1] : "仪表";
+    var prevSpatial = spatialMatch ? spatialMatch[1] : "";
+
+    var hasExplicitAttr = /(电压|电流|功率|频率|温度|单位|模式|读数|数值|型号|状态|电能号|占比|余额|金额|电量|度数|是什么|多少)/.test(normalized);
+    var hasNewSpatial = /(左上|右上|左下|右下|最左|最右|左边|右边|左侧|右侧|左手边|右手边|上方|下方|中间|中央|正中|旁边|第[一二三四1-4]|最后一个|倒数)/.test(normalized);
+
+    // 情况 A：省略属性追问新方位，例如“那左边第一个呢？”、“中间那块呢？”
+    if (hasNewSpatial && !hasExplicitAttr && /(呢|看下|看看|瞅下)[？?。！!]?$/.test(normalized)) {
+      var coreSpatial = normalized
+        .replace(/^(那|那么|还有|再看下?|再看看|帮我看下?|看看|请问)[，,、\s]*/, "")
+        .replace(/(呢|吧|呀|啊)[？?。！!]*$/, "")
+        .trim();
+      if (coreSpatial) {
+        var hasNoun = /(表|仪|屏|源|板|铭牌|开关|芯片)/.test(coreSpatial);
+        var expandedA = coreSpatial + (hasNoun ? "" : prevTarget) + "的" + prevAttr + "是多少？";
+        appendLog("cyan", "SmartContext", "多轮语境补全：“" + q + "” → “" + expandedA + "”");
+        return expandedA;
+      }
+    }
+
+    // 情况 B：代词追问同一目标的新属性，例如“它是什么模式？”、“它的单位是什么？”、“是直流还是交流？”
+    if (!hasNewSpatial && prevSpatial && /^(它|这个|这块|刚才那个|那它|它的|单位|工作模式|是直流还是交流|直流还是交流)/.test(normalized)) {
+      var cleanTail = normalized.replace(/^(那它|它的|它|这个|这块|刚才那个)[的\s]*/, "");
+      var expandedB = prevSpatial + prevTarget + "的" + cleanTail;
+      appendLog("cyan", "SmartContext", "多轮指代消解：“" + q + "” → “" + expandedB + "”");
+      return expandedB;
+    }
+
+    return normalized;
+  }
+
+  /**
+   * 全局自然语言系统操控执行器：听懂“切到人机协同 / 预算调到5KB / 换第二张图 / 放大切片 / 再说一遍 / 重置”直接动手执行并语音回应！
+   */
+  async function tryExecuteVoiceSystemCommand(rawText, fromVoice) {
+    var raw = String(rawText || "").trim();
+    if (!raw) return false;
+    var clean = raw.replace(/[，,。！？!?、~～\s"“”'‘’]/g, "").toLowerCase();
+
+    var speakReply = function (msg) {
+      setSubtitle("🎙️ 助手回应：“" + msg + "”");
+      toast(msg);
+      appendLog("mint", "VoiceAction", msg);
+      if (fromVoice || isAiLiveEnabled()) {
+        speakInteractivePrompt(msg, null, null);
+      }
+    };
+
+    // 1) 复述 / 再说一遍（0 字节秒答）
+    if (/^(再说一遍|再念一遍|重复一遍|重播|重播一下|重新播报|没听清|刚才说的啥|刚才结果是多少|刚才读数是多少)$/.test(clean)) {
+      if (global.VoiceController?.replayLast?.()) {
+        toast("🔊 正在为你重播上一条结论（0 B）");
+        appendLog("mint", "VoiceAction", "0 字节语音复述上一轮答案");
+      } else if (state.lastTurnContext && state.lastTurnContext.spokenScript) {
+        speakReply("刚才的巡检结论是：" + state.lastTurnContext.spokenScript);
+      } else {
+        speakReply("还没有上一轮的巡检结论，你可以直接问我画面里的读数。");
+      }
+      return true;
+    }
+
+    // 若句子明显是在问画面内容（包含电压/读数/多少/哪里等视觉疑问词，且不是调预算指令），绝不误判为系统控制！
+    var looksLikeVisualQuestion = /(电压|电流|读数|数值|电能号|占比|电量|度数|型号|芯片|铭牌|开关|端子|表盘|屏幕|在哪里|什么状态)/.test(clean) && !/预算/.test(clean);
+    if (looksLikeVisualQuestion) return false;
+
+    // 2) 切换控制模式（Autonomous / Copilot / Manual）
+    if (/(切[换到回]?|打开|开启|进入|用|改为|设为).*(人机协同|协同模式|copilot)|^(人机协同|协同模式|开启协同)$/.test(clean)) {
+      setControlMode("copilot");
+      speakReply("好的，已切换到人机协同模式，每次请求局部高清图之前我都会先征求你的同意。");
+      return true;
+    }
+    if (/(切[换到回]?|打开|开启|进入|用|改为|设为).*(手动模式|人类手动|手动框选)|^(手动模式|人类手动|我自己框选)$/.test(clean)) {
+      setControlMode("manual");
+      speakReply("好，已切换到手动模式，你可以在右侧舞台直接拉框选择想看清的位置。");
+      return true;
+    }
+    if (/(切[换到回]?|打开|开启|进入|用|改为|设为).*(ai自主|自主模式|自动模式|全自动)|^(ai自主|自主模式|全自动模式)$/.test(clean)) {
+      setControlMode("autonomous");
+      speakReply("收到，已切回 AI 自主探索模式。");
+      return true;
+    }
+
+    // 3) 语音调节视觉预算（如“把预算调到 5KB”、“预算改成 20 千字节”、“增加 2KB 预算”）
+    var setBudgetMatch = raw.match(/(?:预算|流量)[^0-9]{0,6}(\d{1,2})\s*(?:kb|k|千字节)?/i) || raw.match(/^(\d{1,2})\s*(?:kb|千字节)\s*(?:预算|流量)$/i);
+    if (setBudgetMatch && /(预算|流量)/.test(raw) && !/(多少|剩|用了)/.test(raw)) {
+      var targetKb = clamp(Number(setBudgetMatch[1]) || 10, 1, state.currentScene && state.currentScene.unverified ? 10 : 50);
+      if (state.busy) {
+        speakReply("当前正在探索中，等这一轮跑完或说重置后就能修改预算。");
+        return true;
+      }
+      if (state.archived && !state.isReplayReadonly) state.archived = false;
+      await loadSceneSession(state.currentScene, targetKb * 1024);
+      speakReply("好的，视觉通信预算已调整为 " + targetKb + " 千字节。");
+      return true;
+    }
+    if (/预算/.test(clean) && /(增加|加一点|上调|提高|调大|加预算)/.test(clean)) {
+      if (state.busy) { speakReply("当前正在探索中，请稍候再调预算。"); return true; }
+      if (state.archived && !state.isReplayReadonly) state.archived = false;
+      var stepUp = (raw.match(/(\d{1,2})/) ? Number(raw.match(/(\d{1,2})/)[1]) : 2);
+      var maxKbUp = state.currentScene && state.currentScene.unverified ? 10 : 50;
+      var nextKbUp = clamp(Math.round((state.budgetBytes || 10240) / 1024) + stepUp, 1, maxKbUp);
+      await loadSceneSession(state.currentScene, nextKbUp * 1024);
+      speakReply("好的，已上调预算至 " + nextKbUp + " 千字节。");
+      return true;
+    }
+    if (/预算/.test(clean) && /(减少|减一点|下调|降低|调小|省一点)/.test(clean)) {
+      if (state.busy) { speakReply("当前正在探索中，请稍候再调预算。"); return true; }
+      if (state.archived && !state.isReplayReadonly) state.archived = false;
+      var stepDn = (raw.match(/(\d{1,2})/) ? Number(raw.match(/(\d{1,2})/)[1]) : 2);
+      var nextKbDn = clamp(Math.round((state.budgetBytes || 10240) / 1024) - stepDn, 1, 50);
+      await loadSceneSession(state.currentScene, nextKbDn * 1024);
+      speakReply("好的，已将预算收紧到 " + nextKbDn + " 千字节。");
+      return true;
+    }
+
+    // 4) 语音切换演示场景 / 换图
+    if (!/(多少|是什么|读数|状态|哪里)/.test(clean)) {
+      var curIdx = Math.max(0, PRESET_SCENES.findIndex(function (s) { return s.id === (state.currentScene && state.currentScene.id); }));
+      var targetScene = null;
+      if (/^(下一张|下一张图|下一个场景|换一张|换一张图|换个场景)$/.test(clean)) {
+        targetScene = PRESET_SCENES[(curIdx + 1) % PRESET_SCENES.length];
+      } else if (/^(上一张|上一张图|上一个场景)$/.test(clean)) {
+        targetScene = PRESET_SCENES[(curIdx - 1 + PRESET_SCENES.length) % PRESET_SCENES.length];
+      } else if (/(换|切|看|打开|进入|载入).*(第[一1]张|第[一1]个场景|电子实验室|实验室场景)/.test(clean)) {
+        targetScene = PRESET_SCENES[0];
+      } else if (/(换|切|看|打开|进入|载入).*(第[二2]张|第[二2]个场景|单相电能表)/.test(clean)) {
+        targetScene = PRESET_SCENES[1];
+      } else if (/(换|切|看|打开|进入|载入).*(第[三3]张|第[三3]个场景|电子四能表|四能表场景)/.test(clean)) {
+        targetScene = PRESET_SCENES[2];
+      } else if (/(换|切|看|打开|进入|载入).*(第[四4]张|第[四4]个场景|户外三表箱|三表箱)/.test(clean)) {
+        targetScene = PRESET_SCENES[3];
+      }
+      if (targetScene) {
+        state.runToken++;
+        state.busy = false;
+        if ($("query-input")) $("query-input").dataset.autoFilled = "1";
+        await loadSceneSession(targetScene, state.budgetBytes);
+        speakReply("已切换到「" + targetScene.name + "」，你想查看哪里？");
+        return true;
+      }
+    }
+
+    // 5) 语音放大 / 关闭已获取切片、揭晓原图、重置会话
+    if (/^(放大切片|放大看看|把切片放大|把刚才那块放大|看大图|局部放大)$/.test(clean)) {
+      if (typeof state._openSliceLoupe === "function" && state._openSliceLoupe()) {
+        speakReply("已为你无损放大最新回传的高清切片，没有消耗额外字节。");
+      } else {
+        speakReply("当前还没有已回传的高清切片，我们先探索获取一块吧。");
+      }
+      return true;
+    }
+    if (/^(关闭放大|退出放大|缩回去|收起放大|关掉大图)$/.test(clean)) {
+      if (typeof state._closeSliceLoupe === "function") state._closeSliceLoupe();
+      speakReply("好的，已缩回原位。");
+      return true;
+    }
+    if (/^(揭晓原图|看看原图|显示原图|对比原图)$/.test(clean)) {
+      if (state.truthUrl) {
+        activeStage.revealGroundTruth(state.truthUrl);
+        speakReply("已在右侧舞台淡入完整真实原图。");
+      } else {
+        speakReply("为严守零原图泄漏红线，原图会在得出本轮结论后为你揭晓。");
+      }
+      return true;
+    }
+    if (/^(重置|重置会话|重新开始|清空重来|再来一局)$/.test(clean)) {
+      $("btn-reset")?.click();
+      speakReply("好的，已重置会话，10 千字节预算账本已归零。");
+      return true;
+    }
+
+    return false;
+  }
+
   function showCopilotBar(bbox, estBytes, reason, label) {
     // 暂停右侧舞台雷达思考遮罩，让用户清晰看到紫色推荐选区框！
     if ($("wb-stage-thinking")) $("wb-stage-thinking").hidden = true;
-    activeStage.showRecommendation({ bbox: bbox, estBytes: estBytes, label: label || "AI 推荐区域" });
+    var naturalTarget = describeProposalNaturally(bbox, reason, label);
+    activeStage.showRecommendation({ bbox: bbox, estBytes: estBytes, label: naturalTarget });
     var bar = $("copilot-bar");
     if (bar) bar.classList.add("is-open");
-    if ($("copilot-reason")) $("copilot-reason").textContent = reason || "AI 推荐查看该高价值区域";
+    if ($("copilot-reason")) $("copilot-reason").textContent = reason || ("建议放大核验" + naturalTarget);
     if ($("copilot-est")) $("copilot-est").textContent = "预计 ≈ " + fmt(estBytes) + " B";
 
     return new Promise(function (resolve) {
       state.copilotConfirmResolver = resolve;
       var isThisActive = function () { return state.copilotConfirmResolver === resolve; };
       setInteractiveLivePill("copilot", "speaking", "🔊 AI 正在询问…（播完自动开麦，也可随时打断）");
-      setSubtitle("Copilot 协同：" + (reason || "推荐高价值区域") + "（预计 " + fmt(estBytes) + " B）· 播报后可直接语音说「确认 / 跳过 / 我来选」");
+      setSubtitle("Copilot 协同：准备放大「" + naturalTarget + "」（预计 " + fmt(estBytes) + " B）· 播完直接说「确认 / 跳过 / 我来选」");
 
-      var promptScript = "建议查看" + (label || "候选区域") + "，预计消耗 " + fmt(estBytes) + " 字节，是否确认？";
+      var promptScript = "我准备放大" + naturalTarget + "，大约消耗" + formatBytesForSpeech(estBytes) + "，要看这里吗？";
       speakInteractivePrompt(promptScript, isThisActive, function () {
         startInteractiveAutoListen("copilot", isThisActive);
       });
@@ -1812,13 +2073,45 @@
    * 主探索流程：语音/文本提问 → 意图识别 → 多轮主动视觉请求 / 记忆复用 → 终局播报
    * ------------------------------------------------------------------------ */
   async function startExplore(customTranscriptObj, exploreModeHint, recording) {
-    if (state.archived) return toast("归档只读，请先选择新场景");
-    // 若当前正处于 Copilot 推荐确认或主动语音澄清等待阶段，无论 state.busy 是否为 true，语音与文字输入直接实时响应！
+    // 1) 若当前正处于 Copilot 推荐确认或主动语音澄清等待阶段，无论 state.busy 是否为 true，语音与文字输入直接实时响应！
     if (state.copilotConfirmResolver || state.clarifyResolver) {
       var liveReply = (customTranscriptObj && customTranscriptObj.text) || (!customTranscriptObj ? $("query-input")?.value?.trim() : "");
       await tryConsumeInteractiveReply(liveReply, recording, !!customTranscriptObj);
       return;
     }
+
+    // 2) 先拦截全局自然语言控制口令（如“切到人机协同”、“把预算调到5KB”、“换第二张图”、“放大切片”、“再说一遍”、“重置”）
+    var candidateCmd = (customTranscriptObj && customTranscriptObj.text)
+      || (!customTranscriptObj && !exploreModeHint ? $("query-input")?.value?.trim() : "");
+    if (candidateCmd && await tryExecuteVoiceSystemCommand(candidateCmd, !!customTranscriptObj)) {
+      if (global.VoiceController?.getState?.() === "thinking") {
+        global.VoiceController.setState("idle", 0);
+      }
+      return;
+    }
+
+    // 3) 若上一轮刚结束（state.archived === true），不再死板拦截“归档只读”，而是自动续接新会话实现无缝连续追问！
+    if (state.archived) {
+      if (state.isReplayReadonly) {
+        return toast("当前为历史归档回放只读视图，点「重置」或选一张场景卡即可开始实时对话");
+      }
+      var rawFollow = (customTranscriptObj && customTranscriptObj.text)
+        || (exploreModeHint === "memory" ? state.currentScene.followup_memory_q : exploreModeHint === "adjacent" ? state.currentScene.followup_adj_q : $("query-input")?.value?.trim())
+        || state.currentScene.question;
+      var enrichedFollow = enrichConversationalQuery(rawFollow);
+      if ($("query-input")) {
+        $("query-input").value = enrichedFollow;
+        $("query-input").dataset.autoFilled = "0";
+      }
+      if (customTranscriptObj) {
+        customTranscriptObj = Object.assign({}, customTranscriptObj, { text: enrichedFollow });
+      }
+      await loadSceneSession(state.currentScene, state.budgetBytes, { preserveQuery: true });
+      if (useBackendSession(state.currentScene) && state.remote) {
+        await waitForSocketOpen(state.remote, 4500);
+      }
+    }
+
     if (useBackendSession(state.currentScene) && state.remote?.readyState !== 1)
       return toast("等待网关连接");
     if (state.busy) {
@@ -1844,15 +2137,17 @@
       }
 
       var qInput = $("query-input");
-      var qText = (customTranscriptObj && customTranscriptObj.text)
+      var rawQText = (customTranscriptObj && customTranscriptObj.text)
         || (qInput && qInput.value.trim())
         || state.currentScene.question;
+      var qText = enrichConversationalQuery(rawQText);
+      if (qInput && qText !== rawQText) qInput.value = qText;
       state.questionText = qText;
       state.dialogue.push({ role: "user", text: qText });
 
       // 1) 组装并校验标准 VoiceTranscript 契约
       var vt = (customTranscriptObj && customTranscriptObj.type === "VoiceTranscript")
-        ? Object.assign({}, customTranscriptObj, { session_id: state.sessionId })
+        ? Object.assign({}, customTranscriptObj, { session_id: state.sessionId, text: qText })
         : {
             type: "VoiceTranscript",
             session_id: state.sessionId,
@@ -1874,6 +2169,12 @@
         setSendingVisual(true, "已发送提问 · 等待云端视觉大模型响应…", "“" + qText + "”");
         setSubtitle("已发送提问：“" + qText + "” · 云端视觉大模型思考中…");
         appendLog("mint", "VoiceInput", "已发送至云端网关：“" + qText + "”" + (vt.pointer_hint ? (" · 空间指代 [" + vt.pointer_hint.join(", ") + "]") : ""));
+        // 语音发问时立即给出一句简短拟人化回应，消除云端推理等待的“哑巴感”（后续结果或协同提示到达会自动接力）
+        if (customTranscriptObj && state.controlMode !== "manual" && qText) {
+          var spCue = qText.match(/(左上角|右上角|左下角|右下角|最左边|最右边|左边|右边|上方中间|下方中间|中间|第[一二三四1-4][块个台]?)/);
+          var quickAck = spCue ? ("收到，我先看下" + spCue[1] + "。") : "收到，正在扫描全局缩略图。";
+          global.VoiceController?.playTTS?.({ spokenScript: quickAck, kind: "progress", afterState: "thinking" });
+        }
         let audio = {};
         if (recording?.size && asrEnabled) {
           updateThinkingVisual("正在上传并转写语音音频…");
@@ -2375,6 +2676,7 @@
     $("answer-banner-host").innerHTML = "";
     $("reveal-host").innerHTML = "";
     state.archived = true;
+    state.isReplayReadonly = true;
     state.truthUrl = null;
     state.ttfaMs = null;
     state.transcripts = (item.transcripts || []).slice();
@@ -2408,8 +2710,12 @@
       syncTelemetryUI();
     } else if (matched) {
       await loadSceneSession(matched, item.budget_bytes || 10240);
+      state.archived = true;
+      state.isReplayReadonly = true;
     } else {
       await loadSceneSession(PRESET_SCENES[0], item.budget_bytes || 10240);
+      state.archived = true;
+      state.isReplayReadonly = true;
     }
 
     if (Array.isArray(item.transcripts) && item.transcripts[0]) {
@@ -2546,8 +2852,10 @@
 
   function setControlMode(mode) {
     state.controlMode = mode;
-    if (useBackendSession(state.currentScene) && state.remoteMode !== mode && !state.archived)
-      loadSceneSession(state.currentScene,state.budgetBytes);
+    var finishedLiveRound = state.archived && !state.isReplayReadonly;
+    if ((useBackendSession(state.currentScene) && state.remoteMode !== mode && !state.isReplayReadonly) || finishedLiveRound) {
+      loadSceneSession(state.currentScene, state.budgetBytes);
+    }
     state.copilotTakeover = false;
     if ($("mode-select")) $("mode-select").value = mode;
     $$("#mode-seg .lp-segment__item").forEach(function (btn) {
@@ -3167,6 +3475,9 @@
       if ($("remaining-bytes")) $("remaining-bytes").textContent = fmt(remPreview);
     }
     function applyBudgetKb(kb, immediate) {
+      if (state.archived && !state.isReplayReadonly && !state.busy) {
+        state.archived = false;
+      }
       var bytes = requestedBudgetBytes(state, kb);
       if (bytes === null) {
         // Range inputs move before the input event, including keyboard changes.
@@ -3317,14 +3628,17 @@
     });
     $$("[data-followup]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        if (state.archived) return toast("请新建会话后再追问");
+        if (state.isReplayReadonly) return toast("当前为历史归档回放，请先点重置或选择场景卡");
         var kind = btn.dataset.followup;
-        if (!activeStage.getState().slices.length) {
+        if (!activeStage.getState().slices.length && !state.lastTurnContext) {
           toast("请先点击「开始探索」完成首轮巡检，再体验多轮视觉记忆追问");
           return;
         }
-        var q = kind === "repeat" ? "再说一遍"
-          : kind === "memory" ? state.currentScene.followup_memory_q
+        if (kind === "repeat") {
+          tryExecuteVoiceSystemCommand("再说一遍", true);
+          return;
+        }
+        var q = kind === "memory" ? state.currentScene.followup_memory_q
           : state.currentScene.followup_adj_q;
         if ($("query-input") && q) $("query-input").value = q;
         startExplore(null, kind);
@@ -3415,7 +3729,7 @@
       var list = getZoomableSlices();
       if (!list.length) {
         toast("当前还没有已回传的高清切片，请先框选并发送选区请求");
-        return;
+        return false;
       }
       loupeState.list = list;
       loupeState.open = true;
@@ -3425,6 +3739,7 @@
         ov.hidden = false;
         requestAnimationFrame(function () { ov.classList.add("is-open"); });
       }
+      return true;
     }
     function closeSliceLoupe() {
       var ov = $("wb-slice-loupe");
@@ -3433,6 +3748,8 @@
       ov.classList.remove("is-open");
       setTimeout(function () { if (!loupeState.open) ov.hidden = true; }, 220);
     }
+    state._openSliceLoupe = openSliceLoupe;
+    state._closeSliceLoupe = closeSliceLoupe;
     $("btn-manual-zoom")?.addEventListener("click", function () { openSliceLoupe(); });
     $("btn-loupe-close")?.addEventListener("click", closeSliceLoupe);
     $("wb-loupe-stage")?.addEventListener("click", closeSliceLoupe);

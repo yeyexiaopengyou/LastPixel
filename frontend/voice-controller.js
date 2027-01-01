@@ -17,17 +17,42 @@
   function $(id) { return doc ? doc.getElementById(id) : null; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
-  /* 工控与电子实验室前端热词轻纠错表（离线预览兜底，后端由二号位 Paraformer/Whisper 深度纠错） */
+  /* 工控与电子实验室前端热词轻纠错表（覆盖高频同音字、方言口音与口语说法） */
   var HOTWORD_FIXES = [
-    [/万用表|万能表/g, "万用表"],
-    [/示波器|试波器/g, "示波器"],
-    [/千瓦时|千瓦石/g, "千瓦时"],
-    [/电能号|店能号/g, "电能号"],
-    [/伏特|福特(?=\s|$|电压|读数)/g, "伏特"],
-    [/毫安|豪安/g, "毫安"],
-    [/直流|支流(?=电|模式|输出)/g, "直流"],
-    [/交流|交留(?=电|模式|输出)/g, "交流"]
+    [/右上脚|有上角|右尚角/g, "右上角"],
+    [/左上脚|做上角|左尚角/g, "左上角"],
+    [/右下脚|有下角/g, "右下角"],
+    [/左下脚|做下角/g, "左下角"],
+    [/最坐边/g, "最左边"],
+    [/最又边/g, "最右边"],
+    [/万用标|万能表/g, "万用表"],
+    [/示波气|试波器/g, "示波器"],
+    [/四农表|寺能表/g, "四能表"],
+    [/单向电能表|单箱电能表|单向电表/g, "单相电能表"],
+    [/千瓦石/g, "千瓦时"],
+    [/店能号/g, "电能号"],
+    [/读树|独数|读素/g, "读数"],
+    [/电鸭|店压/g, "电压"],
+    [/电留|店流/g, "电流"],
+    [/福特(?=\s|$|电压|读数)/g, "伏特"],
+    [/豪安/g, "毫安"],
+    [/支流(?=电|模式|输出)/g, "直流"],
+    [/交留(?=电|模式|输出)/g, "交流"],
+    [/人机协铜|人机鞋同|协同魔式/g, "人机协同"],
+    [/手动魔式/g, "手动模式"],
+    [/自主魔式/g, "自主模式"]
   ];
+
+  /** 判断当前实时转写是否仍像“没说完的半句话”（自动延长停顿容忍度，防止用户思考顿一下就被抢答截断） */
+  function isIncompleteUtterance(txt) {
+    var s = String(txt || "").replace(/[，,、\s]+$/g, "").trim();
+    if (!s) return false;
+    if (/^(帮我|请问|麻烦|我想|能不能|帮忙|看一下|看看|瞅一眼|看眼|那个|这个|把|切换到?|调到?|改成?)$/.test(s)) return true;
+    if (s.length <= 10 && /(帮我看|看一下|看看|瞅一眼|请问|左上角|右上角|左下角|右下角|左边|右边|左侧|右侧|中间|最左|最右|第[一二三四1-4][个块台张]?|的|和|以及|那|那个|这块|那块)$/.test(s)) {
+      return true;
+    }
+    return false;
+  }
 
   var STATE_META = {
     idle:        { pill: "IDLE · 就绪",        cls: "lp-badge" },
@@ -412,14 +437,26 @@
         else if (vol < noiseFloor * 1.4) noiseFloor = noiseFloor * 0.97 + vol * 0.03;
 
         var silenceGate = Math.max(0.065, Math.min(0.22, noiseFloor * 1.55));
-        if (vol > silenceGate * 1.2) speechDetected = true;
+        if (vol > silenceGate * 1.2) {
+          if (!speechDetected && !(finalTranscript + interimTranscript).trim() && performance.now() - startedAt > 450) {
+            updateLiveSubtitle(
+              liveConfirmMode
+                ? "🎙️ 已捕捉到你的语音口令，说完稍停即自动执行…"
+                : "🎙️ 正在收音中…（说完自然停顿约 1 秒即自动识别发送）",
+              false
+            );
+          }
+          speechDetected = true;
+        }
 
         var modeSel = $("voice-mode-select");
         if (liveConfirmMode || !modeSel || modeSel.value === "vad") {
           var t = performance.now();
-          var speechHoldMs = liveConfirmMode ? 720 : 1250;
+          var curMerged = (finalTranscript + interimTranscript).trim();
+          var holdNormal = (!liveConfirmMode && isIncompleteUtterance(curMerged)) ? 2150 : 1320;
+          var speechHoldMs = liveConfirmMode ? 720 : holdNormal;
           var minRunMs = liveConfirmMode ? 520 : 1200;
-          var noSpeechMaxMs = liveConfirmMode ? 9500 : 3200;
+          var noSpeechMaxMs = liveConfirmMode ? 9500 : 4200;
           if (vol < silenceGate) {
             if (!silenceSince) silenceSince = t;
             else if (
@@ -479,7 +516,10 @@
           var modeSel = $("voice-mode-select");
           if (liveConfirmMode || !modeSel || modeSel.value === "vad") {
             clearVadAsrTimer();
-            var settleMs = liveConfirmMode ? (gotFinal ? 460 : 820) : (gotFinal ? 950 : 1400);
+            var incomplete = !liveConfirmMode && isIncompleteUtterance(merged);
+            var settleMs = liveConfirmMode
+              ? (gotFinal ? 460 : 820)
+              : (incomplete ? 2100 : (gotFinal ? 960 : 1450));
             vadAsrTimer = setTimeout(function () {
               if (recorder && recorder.state === "recording") {
                 finishRecording(liveConfirmMode ? "copilot_live" : "vad_asr");
