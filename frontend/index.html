@@ -222,6 +222,74 @@
       background: linear-gradient(90deg, rgba(79, 195, 255, 0.14), rgba(23, 33, 44, 0.92));
       border: 1px solid rgba(79, 195, 255, 0.45);
     }
+    .wb-copilot-live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: #d8e6f8;
+      background: rgba(15, 23, 34, 0.78);
+      border: 1px solid rgba(167, 139, 250, 0.35);
+      cursor: pointer;
+      user-select: none;
+      transition: border-color 180ms ease, background 180ms ease, color 180ms ease, box-shadow 180ms ease;
+    }
+    .wb-copilot-live-pill:hover {
+      border-color: rgba(61, 220, 151, 0.65);
+    }
+    .wb-copilot-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #a78bfa;
+      flex: none;
+    }
+    .wb-copilot-live-pill.is-speaking {
+      color: #ffd584;
+      border-color: rgba(255, 176, 32, 0.55);
+      background: rgba(40, 28, 12, 0.52);
+    }
+    .wb-copilot-live-pill.is-speaking .wb-copilot-live-dot {
+      background: var(--lp-amber);
+      box-shadow: 0 0 8px rgba(255, 176, 32, 0.85);
+      animation: wb-live-pulse 1.1s ease-in-out infinite;
+    }
+    .wb-copilot-live-pill.is-listening {
+      color: #6df2b8;
+      border-color: rgba(61, 220, 151, 0.72);
+      background: rgba(12, 38, 28, 0.62);
+      box-shadow: 0 0 18px rgba(61, 220, 151, 0.18);
+    }
+    .wb-copilot-live-pill.is-listening .wb-copilot-live-dot {
+      background: var(--lp-mint);
+      box-shadow: 0 0 10px rgba(61, 220, 151, 0.95);
+      animation: wb-live-pulse 0.9s ease-in-out infinite;
+    }
+    .wb-copilot-live-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      color: var(--lp-text-2);
+      background: rgba(10, 15, 22, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      user-select: none;
+    }
+    .wb-copilot-live-switch input {
+      accent-color: #3ddc97;
+      margin: 0;
+      cursor: pointer;
+    }
+    @keyframes wb-live-pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.42); opacity: 0.55; }
+    }
     .wb-mode-bar--manual {
       background: linear-gradient(90deg, rgba(79, 195, 255, 0.1), rgba(17, 24, 33, 0.92));
       border: 1px solid rgba(79, 195, 255, 0.34);
@@ -1630,14 +1698,22 @@ body {padding-bottom:180px}
             </div>
           </div>
 
-          <!-- Copilot 人机协同决策舱（推荐确认 / 主动语音澄清 / 手动接管） -->
+          <!-- Copilot 人机协同决策舱（推荐确认 / 主动语音澄清 / 手动接管 · 支持 AI Live 实时语音对话） -->
           <div id="copilot-bar" class="wb-mode-bar wb-mode-bar--copilot" role="region" aria-label="Copilot 协同决策提示">
             <div class="lp-row lp-row--wrap" style="min-width:0;flex:1">
               <span class="lp-badge lp-badge--violet" id="copilot-tag"><i class="lp-dot"></i>AI 推荐选区</span>
               <span id="copilot-reason" style="font-weight:600">建议放大查看液晶显示面板</span>
               <span class="lp-mono lp-violet" id="copilot-est">预计 ≈ 1,650 B</span>
+              <span class="wb-copilot-live-pill" id="copilot-live-pill" role="button" tabindex="0" title="点击立即开启或重开 AI Live 语音口令收听">
+                <i class="wb-copilot-live-dot" aria-hidden="true"></i>
+                <span id="copilot-live-text">AI Live · 可直接说「确认 / 跳过 / 我来选」</span>
+              </span>
             </div>
             <div class="lp-row lp-row--wrap" id="copilot-actions">
+              <label class="wb-copilot-live-switch" title="开启后 AI 每次语音询问完会自动打开麦克风听你回复「确认 / 跳过 / 我来选」">
+                <input type="checkbox" id="copilot-ailive-toggle" checked />
+                <span>🎙️ AI Live 免手对话</span>
+              </label>
               <button id="btn-copilot-confirm" class="lp-btn lp-btn--mint lp-btn--sm" type="button">✓ 确认请求</button>
               <button id="btn-copilot-skip" class="lp-btn lp-btn--ghost lp-btn--sm" type="button">跳过</button>
               <button id="btn-copilot-takeover" class="lp-btn lp-btn--sm" type="button">手动框选接管</button>
@@ -1650,6 +1726,10 @@ body {padding-bottom:180px}
             <div class="lp-row lp-row--wrap" style="flex:1">
               <span class="lp-badge lp-badge--cyan"><i class="lp-dot"></i>语音澄清</span>
               <span id="clarify-question">画面存在多处读数区域，请语音回复或点击选择重点确认目标：</span>
+              <span class="wb-copilot-live-pill" id="clarify-live-pill" role="button" tabindex="0" title="点击立即用语音回答澄清问题">
+                <i class="wb-copilot-live-dot" aria-hidden="true"></i>
+                <span id="clarify-live-text">AI Live · 可直接语音说出要看的目标</span>
+              </span>
             </div>
             <div class="lp-chips" id="clarify-options"></div>
           </div>

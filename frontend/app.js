@@ -635,6 +635,7 @@
   const options = new URLSearchParams(global.location.search);
   let agentEnabled = options.get("agent") === "1";
   let asrEnabled = options.get("asr") === "1";
+  let ttsEnabled = false;
   const agentOptOut = options.get("agent") === "0";
   const asrOptOut = options.get("asr") === "0";
   const experiment = agentEnabled && options.get("experiment") === "1";
@@ -743,6 +744,7 @@
           if (health && health.gateway) {
             if (!agentOptOut && health.gateway.vlm_configured) agentEnabled = true;
             if (!asrOptOut && health.gateway.asr_configured) asrEnabled = true;
+            if (health.gateway.tts_configured) ttsEnabled = true;
           }
           state.wsWaking = false;
           state.wsWakeAttempt = 0;
@@ -901,6 +903,17 @@
         const choice = await showCopilotBar(slice.bbox,1800,slice.reason,slice.label);
         if (!current() || copilot !== turn || ws.readyState !== 1) return;
         if (choice === "skip") continue;
+        if (choice === "takeover") {
+          copilot = null;
+          setSendingVisual(false);
+          state.busy = false;
+          return;
+        }
+        if (choice && typeof choice === "object" && choice.action === "redirect") {
+          endTurn();
+          if ($("query-input")) $("query-input").value = choice.newQuery;
+          return startExplore(buildRedirectTranscript(choice.newQuery), null, null);
+        }
         if (choice !== "confirm") return endTurn();
         turn.pending = ++state.remoteRound;
         ws.send(JSON.stringify({type:"RegionRequest", requester:"copilot",
@@ -922,12 +935,37 @@
     async function handleAgent(msg) {
       const proposal = msg.proposed_request;
       if (msg.status === "copilot_confirmation_required" && proposal) {
-        updateThinkingVisual("AI 已给出推荐选区，请在上方确认或跳过…", "等待人机协同确认");
-        const choice = await showCopilotBar(proposal.bbox_norm, proposal.max_bytes, proposal.reason);
+        updateThinkingVisual("AI 已给出推荐选区 · 请直接语音说「确认 / 跳过 / 我来选」或点击上方按钮", "等待 AI Live 人机协同确认");
+        const choice = await showCopilotBar(proposal.bbox_norm, proposal.max_bytes, proposal.reason, proposal.progress_tts_short || "AI 推荐区域");
         if (!current() || ws.readyState !== 1) return;
         if (choice === "confirm") {
           setSendingVisual(true, "已确认选区 · 正在请求高清局部切片…", proposal.reason || "正在按预算裁剪回传");
           return askAgent({copilot_confirmed:true});
+        }
+        if (choice === "takeover") {
+          setSendingVisual(false);
+          state.busy = false;
+          setSubtitle("已接管控制权：请在右侧主动舞台按住鼠标拖拽框选并点击「发送选区请求」");
+          return;
+        }
+        if (choice && typeof choice === "object" && choice.action === "redirect") {
+          endTurn();
+          if ($("query-input")) $("query-input").value = choice.newQuery;
+          return startExplore(buildRedirectTranscript(choice.newQuery), null, null);
+        }
+        if (choice === "skip") {
+          endTurn();
+          var savedTxt = "已跳过本次 AI 推荐选区（节省约 " + fmt(proposal.max_bytes) + " B）· 可直接说出你想查看的位置（如“看左上角第一个表”）";
+          $("answer-banner-host").textContent = savedTxt;
+          setSubtitle(savedTxt);
+          if (isAiLiveEnabled()) {
+            speakInteractivePrompt("已跳过，请直接说出你想查看的位置", function () { return !state.busy && !state.archived; }, function () {
+              if (!state.busy && !state.archived && isAiLiveEnabled()) {
+                global.VoiceController?.startRecording?.();
+              }
+            });
+          }
+          return;
         }
         return endTurn();
       }
@@ -948,6 +986,20 @@
         return;
       }
       endTurn();
+      if (msg.status === "clarification_required" && msg.clarification_question) {
+        var cOpts = (msg.clarification_candidates || []).map(function (c) {
+          return c && (c.label || c.hint || c.region_label || c.text) ? String(c.label || c.hint || c.region_label || c.text) : "";
+        }).filter(Boolean);
+        $("answer-banner-host").textContent = msg.clarification_question;
+        var picked = await askVoiceClarification({ question: msg.clarification_question, options: cOpts });
+        if (picked && current() && ws.readyState === 1 && !state.busy) {
+          var baseQ = (state.questionText || "").trim();
+          var mergedQ = baseQ ? (baseQ + "（目标：" + picked + "）") : picked;
+          if ($("query-input")) $("query-input").value = mergedQ;
+          return startExplore(buildRedirectTranscript(mergedQ), null, null);
+        }
+        return;
+      }
       $("answer-banner-host").textContent = msg.clarification_question || msg.message || "探索已停止";
     }
     let sequence = Promise.resolve();
@@ -964,6 +1016,10 @@
             break;
           case "VoiceTranscript":
             state.transcripts.push(msg);
+            if (msg.text) {
+              state.questionText = msg.text;
+              if ($("query-input")) $("query-input").value = msg.text;
+            }
             auditAndShowPacket(msg.type,msg);
             setSubtitle(msg.text);
             if (agentEnabled && init.control_mode !== "manual") {
@@ -1393,23 +1449,272 @@
   }
 
   /* --------------------------------------------------------------------------
-   * Copilot 推荐确认 & 主动语音澄清等待器
+   * Copilot 推荐确认 & 主动语音澄清等待器（支持 AI Live 全双工实时语音口令交互）
    * ------------------------------------------------------------------------ */
+  function isAiLiveEnabled() {
+    var tog = $("copilot-ailive-toggle");
+    return tog ? !!tog.checked : true;
+  }
+
+  function buildRedirectTranscript(queryText) {
+    return {
+      type: "VoiceTranscript",
+      session_id: state.sessionId,
+      is_final: true,
+      text: queryText,
+      raw_asr_text: queryText,
+      confidence: null,
+      hotword_corrected: false,
+      audio_duration_ms: 0,
+      input_source: "browser_asr",
+      asr_latency_ms: null,
+      user_edited: false,
+      pointer_hint: state.pointerHint ? [Number(state.pointerHint[0].toFixed(4)), Number(state.pointerHint[1].toFixed(4))] : null
+    };
+  }
+
+  function setInteractiveLivePill(kind, phase, text) {
+    var pill = $(kind === "clarify" ? "clarify-live-pill" : "copilot-live-pill");
+    var txtEl = $(kind === "clarify" ? "clarify-live-text" : "copilot-live-text");
+    if (!pill || !txtEl) return;
+    pill.classList.toggle("is-speaking", phase === "speaking");
+    pill.classList.toggle("is-listening", phase === "listening");
+    if (text) txtEl.textContent = text;
+  }
+
+  async function speakInteractivePrompt(spokenScript, isActiveFn, onEnd) {
+    var vc = global.VoiceController;
+    if (!vc || !vc.playTTS) {
+      if (typeof onEnd === "function") onEnd(false);
+      return;
+    }
+    var b64 = null;
+    var normScript = spokenScript;
+    if (ttsEnabled && useBackendSession(state.currentScene) && state.sessionId && !state.archived) {
+      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 2800) : null;
+      try {
+        var r = await fetch("/api/sessions/" + encodeURIComponent(state.sessionId) + "/voice/speak", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text: spokenScript, normalize: true }),
+          signal: ctrl ? ctrl.signal : undefined
+        });
+        if (timer) clearTimeout(timer);
+        if (r.ok) {
+          var data = await r.json();
+          if (data && data.audio_base64) b64 = data.audio_base64;
+          if (data && data.spoken_script) normScript = data.spoken_script;
+        }
+      } catch (_) {
+        if (timer) clearTimeout(timer);
+      }
+    }
+    if (typeof isActiveFn === "function" && !isActiveFn()) return;
+    vc.playTTS({
+      spokenScript: normScript,
+      audioBase64: b64,
+      kind: "clarify",
+      onEnd: function (ok) {
+        if (typeof isActiveFn === "function" && !isActiveFn()) return;
+        if (typeof onEnd === "function") onEnd(ok);
+      }
+    });
+  }
+
+  async function startInteractiveAutoListen(kind, isActiveFn) {
+    if (!isAiLiveEnabled()) {
+      setInteractiveLivePill(kind, "idle", "点击开启语音回复 · 或说「确认 / 跳过 / 我来选」");
+      return;
+    }
+    if (typeof isActiveFn === "function" && !isActiveFn()) return;
+    var vc = global.VoiceController;
+    if (!vc || !vc.startRecording) return;
+    setInteractiveLivePill(
+      kind,
+      "listening",
+      kind === "clarify"
+        ? "🎙️ AI Live 聆听中 · 请直接说出你要查看的目标"
+        : "🎙️ AI Live 聆听中 · 请说「确认」「跳过」「我来选」或改口指路"
+    );
+    var started = await vc.startRecording({ autoLive: true });
+    if (!started && (typeof isActiveFn !== "function" || isActiveFn())) {
+      setInteractiveLivePill(kind, "idle", "麦克风未开启 · 可点击按钮或在下方输入「确认 / 跳过」");
+    }
+  }
+
+  function parseCopilotVoiceCommand(rawText) {
+    var raw = String(rawText || "").trim();
+    var clean = raw.replace(/[，,。！？!?、~～\s"“”'‘’·.]/g, "").toLowerCase();
+    if (!clean) return { action: "empty", rawText: raw };
+
+    // 1) 手动框选接管
+    if (/(手动|我来|接管|自己选|自己框|人工框|人工选|切手动|takeover|manual)/i.test(clean)) {
+      return { action: "takeover", rawText: raw };
+    }
+
+    // 2) 改口重新指路（例如：“不对，看左上角第一个仪表” / “不要这个，看中间那块表电压多少”）
+    var hasSpatialOrNewTarget = /(左上|右上|左下|右下|最左|最右|左边|右边|左侧|右侧|上方|下方|中间|中央|第[一二三四五六1-6]|最后一个|倒数第|多少|是什么|哪块|哪个)/.test(clean);
+    if (hasSpatialOrNewTarget && clean.length >= 4) {
+      var stripped = raw.replace(/^(不对|不是|不要这个|不用这个|不看这个|跳过这个|跳过|算了|不要|不用)[，,、。\s]*/, "").trim();
+      if (stripped.length >= 3) {
+        return { action: "redirect", newQuery: stripped, rawText: raw };
+      }
+    }
+
+    // 3) 明确跳过 / 拒绝该候选区
+    var hasNegation = /(跳过|不要|不用|不看|不行|不确认|不同意|算了|取消|下一个|下一块|换一个|换一块|略过|不对|不是|否|skip|pass|cancel|^no$)/i.test(clean);
+    if (hasNegation) {
+      return { action: "skip", rawText: raw };
+    }
+
+    // 4) 明确确认 / 同意查看
+    if (/(确认|确定|好的|好呀|好吧|好嘞|^好$|^嗯$|^嗯好$|可以|行吧|行的|^行$|没问题|同意|批准|看吧|看一下|看看|看这|放大|请求|继续|发吧|发送|是的|^是$|^对$|没错|ok|okay|yes|sure|confirm|go)/i.test(clean)) {
+      return { action: "confirm", rawText: raw };
+    }
+
+    return { action: "unknown", rawText: raw };
+  }
+
+  function activateCopilotTakeover(byVoice) {
+    state.copilotTakeover = true;
+    $("copilot-bar")?.classList.remove("is-open");
+    activeStage.clearRecommendation();
+    activeStage.setSelectable(true);
+    $("manual-panel")?.classList.add("is-open");
+    if ($("btn-copilot-return")) $("btn-copilot-return").hidden = false;
+    toast(byVoice ? "🎙️ 已语音切换手动接管：请在右侧舞台拖拽框选" : "已手动接管：在右侧舞台拖拽框选感兴趣区域");
+  }
+
+  function resolveCopilotChoice(choice) {
+    if (!state.copilotConfirmResolver) return false;
+    var vc = global.VoiceController;
+    if (vc) {
+      if (vc.isSpeaking && vc.isSpeaking()) vc.stop();
+      if (vc.isRecording && vc.isRecording()) vc.cancelRecording();
+    }
+    var bar = $("copilot-bar");
+    if (bar) bar.classList.remove("is-open");
+    if (activeStage) activeStage.clearRecommendation();
+    var r = state.copilotConfirmResolver;
+    state.copilotConfirmResolver = null;
+    r(choice);
+    return true;
+  }
+
+  async function transcribeInteractiveBlob(recording) {
+    if (!recording || !recording.size || !asrEnabled || !useBackendSession(state.currentScene) || !state.sessionId) {
+      return "";
+    }
+    try {
+      var wav = await recordedWav(recording);
+      var vt = await postJSON("/api/sessions/" + encodeURIComponent(state.sessionId) + "/voice/transcribe", {
+        audio_base64: wav.audio_base64,
+        mime_type: wav.mime_type,
+        audio_duration_ms: wav.audio_duration_ms,
+        input_source: "browser_asr",
+        user_edited: false
+      });
+      return (vt && vt.text ? String(vt.text).trim() : "");
+    } catch (_) {
+      return "";
+    }
+  }
+
+  async function tryConsumeInteractiveReply(rawText, recording, fromVoice) {
+    if (!state.copilotConfirmResolver && !state.clarifyResolver) return false;
+    var text = String(rawText || "").trim();
+    if (!text && recording && recording.size > 0) {
+      var activeKind = state.copilotConfirmResolver ? "copilot" : "clarify";
+      setInteractiveLivePill(activeKind, "speaking", "☁️ 正在云端识别你的语音口令…");
+      text = await transcribeInteractiveBlob(recording);
+    }
+
+    if (state.copilotConfirmResolver) {
+      if (!text) {
+        setInteractiveLivePill("copilot", "idle", "未听清语音 · 点此重新说话，或直接说「确认 / 跳过」");
+        return true;
+      }
+      var parsed = parseCopilotVoiceCommand(text);
+      if (parsed.action === "confirm") {
+        appendLog("mint", "AILive", (fromVoice ? "语音口令确认" : "协同指令确认") + "：“" + text + "” → 执行切片请求");
+        toast("✓ 已语音确认选区：“" + text + "”");
+        resolveCopilotChoice("confirm");
+        return true;
+      }
+      if (parsed.action === "skip") {
+        appendLog("violet", "AILive", (fromVoice ? "语音口令跳过" : "协同指令跳过") + "：“" + text + "”");
+        toast("已语音跳过当前推荐选区：“" + text + "”");
+        resolveCopilotChoice("skip");
+        return true;
+      }
+      if (parsed.action === "takeover") {
+        appendLog("cyan", "AILive", (fromVoice ? "语音口令接管" : "协同指令接管") + "：“" + text + "” → 开启手动框选");
+        activateCopilotTakeover(fromVoice);
+        resolveCopilotChoice("takeover");
+        return true;
+      }
+      if (parsed.action === "redirect") {
+        appendLog("amber", "AILive", "语音改口重新指路：“" + parsed.newQuery + "”");
+        toast("🎙️ 已按语音新指令重新定位：“" + parsed.newQuery + "”");
+        resolveCopilotChoice(parsed);
+        return true;
+      }
+      setInteractiveLivePill("copilot", "listening", "听到“" + text + "” · 请说「确认」「跳过」或「手动接管」");
+      toast("未匹配到协同口令（“" + text + "”），请说「确认」「跳过」或「我来选」");
+      if (fromVoice && isAiLiveEnabled()) {
+        setTimeout(function () {
+          if (state.copilotConfirmResolver) startInteractiveAutoListen("copilot", function () { return !!state.copilotConfirmResolver; });
+        }, 320);
+      }
+      return true;
+    }
+
+    if (state.clarifyResolver) {
+      if (!text) {
+        setInteractiveLivePill("clarify", "idle", "未听清语音 · 点此重新回答或点击右侧选项");
+        return true;
+      }
+      var opts = state.activeClarifyOptions || [];
+      var chosen = text;
+      var cleanReply = text.replace(/\s+/g, "").toLowerCase();
+      if (opts.length >= 2 && /(第一|1号|一号|前一个|左边)/.test(cleanReply)) chosen = opts[0];
+      else if (opts.length >= 2 && /(第二|2号|二号|后一个)/.test(cleanReply)) chosen = opts[1];
+      else {
+        for (var i = 0; i < opts.length; i++) {
+          var oClean = opts[i].replace(/[()（）\s]/g, "").toLowerCase();
+          if (oClean.indexOf(cleanReply) >= 0 || cleanReply.indexOf(oClean.slice(0, 4)) >= 0) {
+            chosen = opts[i];
+            break;
+          }
+        }
+      }
+      toast("🎙️ 已接收语音澄清：“" + chosen + "”");
+      resolveClarify(chosen);
+      return true;
+    }
+    return false;
+  }
+
   function showCopilotBar(bbox, estBytes, reason, label) {
+    // 暂停右侧舞台雷达思考遮罩，让用户清晰看到紫色推荐选区框！
+    if ($("wb-stage-thinking")) $("wb-stage-thinking").hidden = true;
     activeStage.showRecommendation({ bbox: bbox, estBytes: estBytes, label: label || "AI 推荐区域" });
     var bar = $("copilot-bar");
     if (bar) bar.classList.add("is-open");
     if ($("copilot-reason")) $("copilot-reason").textContent = reason || "AI 推荐查看该高价值区域";
     if ($("copilot-est")) $("copilot-est").textContent = "预计 ≈ " + fmt(estBytes) + " B";
 
-    setSubtitle("Copilot 推荐：" + reason + "（预计 " + fmt(estBytes) + " B），请点击确认或语音下达指令");
-    global.VoiceController?.playTTS?.({
-      spokenScript: "建议查看" + (label || "候选区域") + "，预计消耗 " + fmt(estBytes) + " 字节，是否确认？",
-      kind: "clarify"
-    });
-
     return new Promise(function (resolve) {
       state.copilotConfirmResolver = resolve;
+      var isThisActive = function () { return state.copilotConfirmResolver === resolve; };
+      setInteractiveLivePill("copilot", "speaking", "🔊 AI 正在询问…（播完自动开麦，也可随时打断）");
+      setSubtitle("Copilot 协同：" + (reason || "推荐高价值区域") + "（预计 " + fmt(estBytes) + " B）· 播报后可直接语音说「确认 / 跳过 / 我来选」");
+
+      var promptScript = "建议查看" + (label || "候选区域") + "，预计消耗 " + fmt(estBytes) + " 字节，是否确认？";
+      speakInteractivePrompt(promptScript, isThisActive, function () {
+        startInteractiveAutoListen("copilot", isThisActive);
+      });
     });
   }
 
@@ -1418,6 +1723,10 @@
     if (bar) bar.classList.remove("is-open");
     if (activeStage) activeStage.clearRecommendation();
     if (state.copilotConfirmResolver) {
+      var vc = global.VoiceController;
+      if (vc && vc.isRecording && vc.isRecording() && vc.isLiveConfirm && vc.isLiveConfirm()) {
+        vc.cancelRecording();
+      }
       var r = state.copilotConfirmResolver;
       state.copilotConfirmResolver = null;
       r("cancel");
@@ -1431,9 +1740,11 @@
     var optHost = $("clarify-options");
     if (!bar || !optHost) return Promise.resolve(null);
 
+    if ($("wb-stage-thinking")) $("wb-stage-thinking").hidden = true;
     if (qEl) qEl.textContent = clarifyCfg.question;
     optHost.innerHTML = "";
-    (clarifyCfg.options || []).forEach(function (optText) {
+    state.activeClarifyOptions = (clarifyCfg.options || []).slice();
+    state.activeClarifyOptions.forEach(function (optText) {
       var btn = doc.createElement("button");
       btn.type = "button";
       btn.className = "lp-chip lp-chip--mint is-active";
@@ -1447,17 +1758,27 @@
     bar.classList.add("is-open");
     state.dialogue.push({ role: "clarification", text: clarifyCfg.question });
     appendLog("cyan", "Clarify", "AI 主动语音澄清：“" + clarifyCfg.question + "”");
-    setSubtitle("等待澄清：“" + clarifyCfg.question + "”（可点击选项或直接语音回答）");
-    global.VoiceController?.playTTS?.({ spokenScript: clarifyCfg.question, kind: "clarify" });
 
     return new Promise(function (resolve) {
       state.clarifyResolver = resolve;
+      var isThisActive = function () { return state.clarifyResolver === resolve; };
+      setInteractiveLivePill("clarify", "speaking", "🔊 AI 正在询问澄清…（播完自动开麦）");
+      setSubtitle("等待澄清：“" + clarifyCfg.question + "”（播报后可直接语音回答或点击选项）");
+      speakInteractivePrompt(clarifyCfg.question, isThisActive, function () {
+        startInteractiveAutoListen("clarify", isThisActive);
+      });
     });
   }
 
   function resolveClarify(choiceText) {
+    var vc = global.VoiceController;
+    if (vc) {
+      if (vc.isSpeaking && vc.isSpeaking()) vc.stop();
+      if (vc.isRecording && vc.isRecording()) vc.cancelRecording();
+    }
     var bar = $("clarify-bar");
     if (bar) bar.classList.remove("is-open");
+    state.activeClarifyOptions = null;
     if (state.clarifyResolver) {
       var r = state.clarifyResolver;
       state.clarifyResolver = null;
@@ -1472,7 +1793,12 @@
   function hideClarifyBar() {
     var bar = $("clarify-bar");
     if (bar) bar.classList.remove("is-open");
+    state.activeClarifyOptions = null;
     if (state.clarifyResolver) {
+      var vc = global.VoiceController;
+      if (vc && vc.isRecording && vc.isRecording() && vc.isLiveConfirm && vc.isLiveConfirm()) {
+        vc.cancelRecording();
+      }
       var r = state.clarifyResolver;
       state.clarifyResolver = null;
       r(null);
@@ -1484,19 +1810,17 @@
    * ------------------------------------------------------------------------ */
   async function startExplore(customTranscriptObj, exploreModeHint, recording) {
     if (state.archived) return toast("归档只读，请先选择新场景");
+    // 若当前正处于 Copilot 推荐确认或主动语音澄清等待阶段，无论 state.busy 是否为 true，语音与文字输入直接实时响应！
+    if (state.copilotConfirmResolver || state.clarifyResolver) {
+      var liveReply = (customTranscriptObj && customTranscriptObj.text) || (!customTranscriptObj ? $("query-input")?.value?.trim() : "");
+      await tryConsumeInteractiveReply(liveReply, recording, !!customTranscriptObj);
+      return;
+    }
     if (useBackendSession(state.currentScene) && state.remote?.readyState !== 1)
       return toast("等待网关连接");
     if (state.busy) {
       toast("当前正在执行探索，请稍候或点击重置");
       return;
-    }
-    // 若用户正处于回答澄清问题阶段，语音/文本直接消解澄清！
-    if (state.clarifyResolver) {
-      var replyTxt = (customTranscriptObj && customTranscriptObj.text) || $("query-input")?.value?.trim();
-      if (replyTxt) {
-        resolveClarify(replyTxt);
-        return;
-      }
     }
 
     if (!state.sessionId || !state.senderImage) return toast("等待图像载入");
@@ -1760,6 +2084,11 @@
         if (decision === "takeover") {
           setSubtitle("已接管控制权：请在右侧舞台拖拽选区并点击「发送选区请求」，完成后可点「归还 AI 控制权」");
           return;
+        }
+        if (decision && typeof decision === "object" && decision.action === "redirect") {
+          if ($("query-input")) $("query-input").value = decision.newQuery;
+          state.questionText = decision.newQuery;
+          appendLog("amber", "Copilot", "已按语音新指令调整关注目标：“" + decision.newQuery + "”");
         }
       }
 
@@ -2990,32 +3319,36 @@
       });
     });
 
-    // 6) Copilot 决策按钮 & Manual 参数控件
+    // 6) Copilot 决策按钮 & AI Live 实时收听胶囊 & Manual 参数控件
     $("btn-copilot-confirm")?.addEventListener("click", function () {
-      $("copilot-bar")?.classList.remove("is-open");
-      activeStage.clearRecommendation();
-      if (state.copilotConfirmResolver) {
-        var r = state.copilotConfirmResolver; state.copilotConfirmResolver = null; r("confirm");
-      }
+      resolveCopilotChoice("confirm");
     });
     $("btn-copilot-skip")?.addEventListener("click", function () {
-      $("copilot-bar")?.classList.remove("is-open");
-      activeStage.clearRecommendation();
-      if (state.copilotConfirmResolver) {
-        var r = state.copilotConfirmResolver; state.copilotConfirmResolver = null; r("skip");
-      }
+      resolveCopilotChoice("skip");
     });
     $("btn-copilot-takeover")?.addEventListener("click", function () {
-      state.copilotTakeover = true;
-      $("copilot-bar")?.classList.remove("is-open");
-      activeStage.clearRecommendation();
-      activeStage.setSelectable(true);
-      $("manual-panel")?.classList.add("is-open");
-      if ($("btn-copilot-return")) $("btn-copilot-return").hidden = false;
+      activateCopilotTakeover(false);
+      resolveCopilotChoice("takeover");
+    });
+    $("copilot-live-pill")?.addEventListener("click", function () {
       if (state.copilotConfirmResolver) {
-        var r = state.copilotConfirmResolver; state.copilotConfirmResolver = null; r("takeover");
+        setInteractiveLivePill("copilot", "listening", "🎙️ AI Live 聆听中 · 请说「确认」「跳过」或「我来选」");
+        global.VoiceController?.startRecording?.({ autoLive: true });
       }
-      toast("已手动接管：在右侧舞台拖拽框选感兴趣区域");
+    });
+    $("clarify-live-pill")?.addEventListener("click", function () {
+      if (state.clarifyResolver) {
+        setInteractiveLivePill("clarify", "listening", "🎙️ AI Live 聆听中 · 请直接说出你要查看的目标");
+        global.VoiceController?.startRecording?.({ autoLive: true });
+      }
+    });
+    $("copilot-ailive-toggle")?.addEventListener("change", function (ev) {
+      if (ev.target.checked && state.copilotConfirmResolver) {
+        startInteractiveAutoListen("copilot", function () { return !!state.copilotConfirmResolver; });
+      } else if (!ev.target.checked && global.VoiceController?.isRecording?.() && global.VoiceController?.isLiveConfirm?.()) {
+        global.VoiceController.cancelRecording();
+        setInteractiveLivePill("copilot", "idle", "已暂停自动开麦 · 可点击按钮或点此手动说话");
+      }
     });
     $("btn-copilot-return")?.addEventListener("click", function () {
       state.copilotTakeover = false;
@@ -3149,13 +3482,29 @@
     var vc = global.VoiceController;
     if (vc) {
       vc.setHandlers({
+        onInterim: function (mergedText, isLiveMode) {
+          if (!mergedText) return;
+          if (state.copilotConfirmResolver) {
+            setInteractiveLivePill("copilot", "listening", "🎙️ 正在听：“" + mergedText + "”…");
+          } else if (state.clarifyResolver) {
+            setInteractiveLivePill("clarify", "listening", "🎙️ 正在听：“" + mergedText + "”…");
+          } else if (isLiveMode) {
+            setSubtitle("🎙️ AI Live：“" + mergedText + "”");
+          }
+        },
         onTranscript: function (tr, reason, recording) {
-          if (!tr || !tr.text) {
+          // 若当前处于 Copilot 推荐确认或语音澄清等待期，直接进入 AI Live 实时口令消解（不受「识别直发」开关阻塞）
+          if (state.copilotConfirmResolver || state.clarifyResolver) {
+            tryConsumeInteractiveReply(tr && tr.text ? tr.text : "", recording, true);
+            return;
+          }
+          var hasCloudAudio = !!(recording && recording.size > 0 && asrEnabled && useBackendSession(state.currentScene));
+          if ((!tr || !tr.text) && !hasCloudAudio) {
             toast("未捕获到清晰语音，可直接编辑输入框点击「发送提问」");
             return;
           }
           var autoSend = $("asr-autosend-toggle") ? $("asr-autosend-toggle").checked : true;
-          if (!autoSend && reason !== "wake_one_shot") {
+          if (!autoSend && reason !== "wake_one_shot" && tr && tr.text) {
             if ($("query-input")) {
               $("query-input").value = tr.text;
               $("query-input").focus();
@@ -3183,13 +3532,14 @@
 
       var micBtn = $("btn-mic");
       micBtn?.addEventListener("pointerdown", function (ev) {
+        var isInteractiveWait = !!(state.copilotConfirmResolver || state.clarifyResolver);
         var mode = $("voice-mode-select")?.value || "vad";
         if (mode === "ptt") {
           ev.preventDefault();
-          vc.startRecording();
+          vc.startRecording({ autoLive: isInteractiveWait });
         } else {
           if (vc.isRecording()) vc.finishRecording("vad_click");
-          else vc.startRecording();
+          else vc.startRecording({ autoLive: isInteractiveWait });
         }
       });
       micBtn?.addEventListener("pointerup", function () {
@@ -3266,7 +3616,7 @@
       }
       if (ev.code === "Space" && !/INPUT|TEXTAREA|SELECT|BUTTON/.test(doc.activeElement?.tagName || "")) {
         ev.preventDefault();
-        if (!ev.repeat) global.VoiceController?.startRecording?.();
+        if (!ev.repeat) global.VoiceController?.startRecording?.({ autoLive: !!(state.copilotConfirmResolver || state.clarifyResolver) });
       }
     });
     global.addEventListener("keyup", function (ev) {

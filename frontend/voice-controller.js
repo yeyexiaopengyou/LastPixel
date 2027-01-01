@@ -66,6 +66,7 @@
   var finalTranscript = "";
   var interimTranscript = "";
   var pointerHint = null;
+  var liveConfirmMode = false;
 
   var lastSpokenScript = "";
   var lastAudioBase64 = null;
@@ -74,11 +75,35 @@
 
   var handlers = {
     onTranscript: null,
+    onInterim: null,
     onStateChange: null,
     onUnavailable: null,
     onPointerHintChange: null,
     onWakeTriggered: null
   };
+
+  /** Web Audio 合成轻柔 0.14s 轮流对话提示音（AI Live 播报结束自动开麦时提示用户开口） */
+  function playListenCue() {
+    try {
+      var AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      var now = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(587.33, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.14);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.14);
+      setTimeout(function () { try { ctx.close(); } catch (_) {} }, 220);
+    } catch (_) {}
+  }
 
   /** Web Audio 合成清脆 0.2s "Ding!" 唤醒提示音（零外部音频文件依赖） */
   function playWakeDing() {
@@ -260,12 +285,12 @@
     playWakeDing();
     if (typeof handlers.onWakeTriggered === "function") handlers.onWakeTriggered(rawHeard);
 
-    // 若用户一句连说（如“小爱同学，右上角第三个表电压多少”），自动提取后半句直接进入提问！
+    // 若用户一句连说（如“小爱同学，右上角第三个表电压多少”或协同下“像素，确认”），自动提取后半句直接进入执行！
     var remainder = String(rawHeard || "").replace(WAKE_REGEX, "").replace(/^[，,。！？!\s]+/, "").trim();
-    if (remainder.length >= 4) {
-      updateLiveSubtitle("唤醒成功（Ding!）· 已捕获指令：“" + remainder + "”", true);
+    if (remainder.length >= 4 || /^(确认|确定|好的|好|可以|行|同意|跳过|不要|不用|算了|手动|我来|接管|是|对|否|ok|yes|no|skip)$/i.test(remainder)) {
+      updateLiveSubtitle("唤醒成功（Ding!）· 已捕获指令：“" + remainder + "”", !liveConfirmMode);
       setState("thinking", 0);
-      var tr = buildTranscript({ overrideText: remainder, wakeTriggered: true });
+      var tr = buildTranscript({ overrideText: remainder, wakeTriggered: true, liveConfirm: true });
       if (typeof handlers.onTranscript === "function") handlers.onTranscript(tr, "wake_one_shot", null);
       if (wakeEnabled) setTimeout(startWakeListener, 1200);
       return;
@@ -390,15 +415,18 @@
         if (vol > silenceGate * 1.2) speechDetected = true;
 
         var modeSel = $("voice-mode-select");
-        if (!modeSel || modeSel.value === "vad") {
+        if (liveConfirmMode || !modeSel || modeSel.value === "vad") {
           var t = performance.now();
+          var speechHoldMs = liveConfirmMode ? 720 : 1250;
+          var minRunMs = liveConfirmMode ? 520 : 1200;
+          var noSpeechMaxMs = liveConfirmMode ? 9500 : 3200;
           if (vol < silenceGate) {
             if (!silenceSince) silenceSince = t;
             else if (
-              (speechDetected && t - silenceSince > 1250 && t - startedAt > 1200) ||
-              (!speechDetected && t - silenceSince > 3200 && t - startedAt > 3200)
+              (speechDetected && t - silenceSince > speechHoldMs && t - startedAt > minRunMs) ||
+              (!speechDetected && t - silenceSince > noSpeechMaxMs && t - startedAt > noSpeechMaxMs)
             ) {
-              finishRecording("vad");
+              finishRecording(liveConfirmMode ? "copilot_live_vad" : "vad");
               return;
             }
           } else {
@@ -435,20 +463,28 @@
         var merged = (finalTranscript + interimTranscript).trim();
         if (merged) {
           speechDetected = true;
-          updateLiveSubtitle("实时转写：“" + merged + "”", false);
-          var inp = $("query-input");
-          if (inp) {
-            inp.value = merged;
-            inp.dataset.edited = "0";
+          if (typeof handlers.onInterim === "function") {
+            handlers.onInterim(merged, liveConfirmMode);
+          }
+          if (liveConfirmMode) {
+            updateLiveSubtitle("🎙️ AI Live 实时语音口令：“" + merged + "”", false);
+          } else {
+            updateLiveSubtitle("实时转写：“" + merged + "”", false);
+            var inp = $("query-input");
+            if (inp) {
+              inp.value = merged;
+              inp.dataset.edited = "0";
+            }
           }
           var modeSel = $("voice-mode-select");
-          if (!modeSel || modeSel.value === "vad") {
+          if (liveConfirmMode || !modeSel || modeSel.value === "vad") {
             clearVadAsrTimer();
+            var settleMs = liveConfirmMode ? (gotFinal ? 460 : 820) : (gotFinal ? 950 : 1400);
             vadAsrTimer = setTimeout(function () {
               if (recorder && recorder.state === "recording") {
-                finishRecording("vad_asr");
+                finishRecording(liveConfirmMode ? "copilot_live" : "vad_asr");
               }
-            }, gotFinal ? 950 : 1400);
+            }, settleMs);
           }
         }
       };
@@ -480,12 +516,19 @@
     opts = opts || {};
     stopWakeListener();
     if (isSpeaking) bargeIn({ silentToListening: true });
-    if (recorder && recorder.state === "recording") return true;
+    if (recorder && recorder.state === "recording") {
+      if (opts.autoLive) liveConfirmMode = true;
+      return true;
+    }
     wakeTriggeredFlag = !!opts.wakeTriggered;
+    liveConfirmMode = !!opts.autoLive;
 
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      notifyDegraded("当前环境不支持麦克风采集，已自动切换为文本输入模式");
-      $("query-input")?.focus();
+      liveConfirmMode = false;
+      if (!opts.autoLive) {
+        notifyDegraded("当前环境不支持麦克风采集，已自动切换为文本输入模式");
+        $("query-input")?.focus();
+      }
       return false;
     }
 
@@ -501,10 +544,17 @@
         });
       }
     } catch (_) {
-      notifyDegraded("未检测到麦克风或权限被拒：已无缝切换至文本输入模式");
-      setState("idle", 0);
-      $("query-input")?.focus();
+      liveConfirmMode = false;
+      if (!opts.autoLive) {
+        notifyDegraded("未检测到麦克风或权限被拒：已无缝切换至文本输入模式");
+        $("query-input")?.focus();
+      }
+      setState(opts.autoLive ? "waiting" : "idle", 0);
       return false;
+    }
+
+    if (liveConfirmMode && opts.playCue !== false) {
+      playListenCue();
     }
 
     audioChunks = [];
@@ -531,7 +581,12 @@
     setState("listening", 0.18);
     startAnalyser();
     startBrowserASR();
-    updateLiveSubtitle("正在聆听…（说话同时点击右侧主动舞台可附加空间指代坐标 pointer_hint）", false);
+    updateLiveSubtitle(
+      liveConfirmMode
+        ? "🎙️ AI Live 聆听中… 请直接说「确认」「跳过」「手动接管」或改口指路"
+        : "正在聆听…（说话同时点击右侧主动舞台可附加空间指代坐标 pointer_hint）",
+      false
+    );
     return true;
   }
 
@@ -544,8 +599,11 @@
     var inp = $("query-input");
     var rawText = (finalTranscript + interimTranscript).trim();
     var uiText = inp ? inp.value.trim() : "";
-    var userEdited = !!(opts.userEdited || (inp && inp.dataset.edited === "1"));
-    var chosen = opts.overrideText ? String(opts.overrideText).trim() : (userEdited ? (uiText || rawText) : rawText);
+    var isLive = !!opts.liveConfirm;
+    var userEdited = !isLive && !!(opts.userEdited || (inp && inp.dataset.edited === "1"));
+    var chosen = opts.overrideText
+      ? String(opts.overrideText).trim()
+      : (isLive ? rawText : (userEdited ? (uiText || rawText) : rawText));
     var hw = applyHotwords(chosen);
     var sid = opts.sessionId || global.LastPixelApp?.state?.sessionId || "sess_pending";
     var dur = startedAt > 0 ? Math.round(performance.now() - startedAt) : 0;
@@ -569,6 +627,8 @@
   }
 
   function finishRecording(reason) {
+    var wasLive = liveConfirmMode;
+    liveConfirmMode = false;
     stopBrowserASR();
     stopAnalyser();
     if (recorder && recorder.state !== "inactive") {
@@ -576,21 +636,23 @@
     }
     $("btn-mic")?.classList.remove("is-recording");
 
-    var tr = buildTranscript();
+    var tr = buildTranscript({ liveConfirm: wasLive });
+    var blob = getLastAudioBlob();
     wakeTriggeredFlag = false;
-    if (tr.text) {
-      setState("thinking", 0);
+    if (tr.text || (blob && blob.size > 0)) {
+      setState(wasLive && !tr.text && !(blob && blob.size > 0) ? "waiting" : "thinking", 0);
     } else {
-      setState("idle", 0);
+      setState(wasLive ? "waiting" : "idle", 0);
     }
     if (typeof handlers.onTranscript === "function") {
-      handlers.onTranscript(tr, reason || "manual", getLastAudioBlob());
+      handlers.onTranscript(tr, wasLive ? "copilot_live" : (reason || "manual"), blob);
     }
     if (wakeEnabled) setTimeout(startWakeListener, 700);
     return tr;
   }
 
   function cancelRecording() {
+    liveConfirmMode = false;
     stopBrowserASR();
     stopAnalyser();
     if (recorder && recorder.state !== "inactive") {
@@ -623,11 +685,12 @@
     }
   }
 
-  function speakWithBrowserTTS(text, nextStateAfter) {
+  function speakWithBrowserTTS(text, nextStateAfter, onEnd) {
     var afterState = nextStateAfter || "idle";
     if (!text || !("speechSynthesis" in global)) {
       isSpeaking = false;
       setState(afterState, 0);
+      if (typeof onEnd === "function") setTimeout(function () { onEnd(false); }, 0);
       return false;
     }
     stopSpeech();
@@ -637,6 +700,16 @@
     utter.rate = 1.04;
     const generation = speechGeneration;
     const requestedAt = performance.now();
+    var done = false;
+    function finishBrowserUtter(ok) {
+      if (done || generation !== speechGeneration) return;
+      done = true;
+      isSpeaking = false;
+      setState(afterState, 0);
+      if (typeof onEnd === "function") onEnd(ok);
+    }
+    var guardMs = Math.max(3600, Math.min(14000, text.length * 360));
+    ttsTimeoutTimer = setTimeout(function () { finishBrowserUtter(true); }, guardMs);
     utter.onstart = function () {
       if (generation !== speechGeneration) return;
       global.dispatchEvent(new CustomEvent("lp-browser-speech-start", {
@@ -644,20 +717,20 @@
       }));
       setState("speaking", 0.65);
     };
-    utter.onend = function () { if (generation !== speechGeneration) return; isSpeaking = false; setState(afterState, 0); };
-    utter.onerror = function () { if (generation !== speechGeneration) return; isSpeaking = false; setState(afterState, 0); };
+    utter.onend = function () { finishBrowserUtter(true); };
+    utter.onerror = function () { finishBrowserUtter(false); };
     try {
       global.speechSynthesis.speak(utter);
       return true;
     } catch (_) {
-      isSpeaking = false;
-      setState(afterState, 0);
+      finishBrowserUtter(false);
       return false;
     }
   }
 
   /**
    * 播放分层 TTS（progress 轻量提示 / clarify 主动澄清 / final 最终结论）
+   * 支持 opts.onEnd 回调：播报自然结束后无缝衔接到 AI Live 自动开麦聆听
    */
   function playTTS(opts) {
     opts = opts || {};
@@ -665,6 +738,7 @@
     var b64 = opts.audioBase64 || opts.audio_base64 || null;
     var kind = opts.kind || "final"; // 'progress' | 'clarify' | 'final'
     var afterState = kind === "clarify" ? "waiting" : (opts.afterState || "idle");
+    var onEnd = typeof opts.onEnd === "function" ? opts.onEnd : null;
 
     if (kind === "final" && script) {
       lastSpokenScript = script;
@@ -676,12 +750,17 @@
     var ttsMode = $("tts-mode-select")?.value || "full";
     if (ttsMode === "mute") {
       if (kind === "clarify") setState("waiting", 0);
+      if (onEnd) setTimeout(function () { onEnd(true); }, 60);
       return false;
     }
     if (ttsMode === "final_only" && kind === "progress") {
+      if (onEnd) setTimeout(function () { onEnd(false); }, 0);
       return false;
     }
-    if (!script && !b64) return false;
+    if (!script && !b64) {
+      if (onEnd) setTimeout(function () { onEnd(false); }, 0);
+      return false;
+    }
 
     stopSpeech();
     if (b64) {
@@ -694,25 +773,31 @@
         ttsTimeoutTimer = setTimeout(function () {
           if (!settled && generation === speechGeneration) {
             settled = true;
-            speakWithBrowserTTS(script, afterState);
+            speakWithBrowserTTS(script, afterState, onEnd);
           }
         }, 2500);
         audioEl.onplay = function () {
+          if (generation !== speechGeneration) return;
           settled = true;
           if (ttsTimeoutTimer) { clearTimeout(ttsTimeoutTimer); ttsTimeoutTimer = null; }
           setState("speaking", 0.72);
         };
-        audioEl.onended = function () { isSpeaking = false; setState(afterState, 0); };
+        audioEl.onended = function () {
+          if (generation !== speechGeneration) return;
+          isSpeaking = false;
+          setState(afterState, 0);
+          if (onEnd) onEnd(true);
+        };
         audioEl.onerror = function () {
-          if (!settled && generation === speechGeneration) { settled = true; speakWithBrowserTTS(script, afterState); }
+          if (!settled && generation === speechGeneration) { settled = true; speakWithBrowserTTS(script, afterState, onEnd); }
         };
         audioEl.play().catch(function () {
-          if (!settled && generation === speechGeneration) { settled = true; speakWithBrowserTTS(script, afterState); }
+          if (!settled && generation === speechGeneration) { settled = true; speakWithBrowserTTS(script, afterState, onEnd); }
         });
         return true;
       } catch (_) {}
     }
-    return speakWithBrowserTTS(script, afterState);
+    return speakWithBrowserTTS(script, afterState, onEnd);
   }
 
   /**
@@ -758,6 +843,9 @@
     isWakeEnabled: function () { return wakeEnabled; },
     triggerWakeWord: triggerWakeWord,
     playWakeDing: playWakeDing,
+    playListenCue: playListenCue,
+    hasActiveMic: function () { return !!stream; },
+    isLiveConfirm: function () { return liveConfirmMode; },
     startRecording: startRecording,
     finishRecording: finishRecording,
     cancelRecording: cancelRecording,
@@ -779,6 +867,7 @@
     setHandlers: function (h) {
       h = h || {};
       if (h.onTranscript) handlers.onTranscript = h.onTranscript;
+      if (h.onInterim) handlers.onInterim = h.onInterim;
       if (h.onStateChange) handlers.onStateChange = h.onStateChange;
       if (h.onUnavailable) handlers.onUnavailable = h.onUnavailable;
       if (h.onPointerHintChange) handlers.onPointerHintChange = h.onPointerHintChange;
