@@ -175,17 +175,18 @@ class ExternalModelGateway:
             engine = DashScopeASR(self.settings.speech)
             try:
                 async for result in engine.recognize(pcm_chunks(pcm), HOTWORDS):
-                    if result.final:
+                    if result.final and result.text and result.text.strip():
                         fixed = correct(result.text)
                         return dict(input_source="audio_asr", text=fixed, raw_asr_text=result.text, confidence=result.confidence,
                                     hotword_corrected=fixed != result.text, audio_bytes=len(raw_audio),
                                     asr_latency_ms=int((time.perf_counter()-t0)*1000))
             except Exception as exc:
                 logger.warning("speech_asr_dashscope_failed reason=%s", speech_failure_reason(exc))
-                raise ValueError("ASR unavailable") from None
+                if not (text_fallback and text_fallback.strip()):
+                    raise ValueError("ASR unavailable") from None
         audio_bytes = len(raw_audio)
 
-        if text_fallback and text_fallback.strip() and not raw_audio:
+        if text_fallback and text_fallback.strip():
             cleaned = text_fallback.strip()
             matched = match_domain_hotwords(cleaned)
             return {

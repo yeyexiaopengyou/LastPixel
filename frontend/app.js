@@ -2095,15 +2095,16 @@
       if (state.isReplayReadonly) {
         return toast("当前为历史归档回放只读视图，点「重置」或选一张场景卡即可开始实时对话");
       }
-      var rawFollow = (customTranscriptObj && customTranscriptObj.text)
-        || (exploreModeHint === "memory" ? state.currentScene.followup_memory_q : exploreModeHint === "adjacent" ? state.currentScene.followup_adj_q : $("query-input")?.value?.trim())
-        || state.currentScene.question;
-      var enrichedFollow = enrichConversationalQuery(rawFollow);
-      if ($("query-input")) {
+      var isVoiceTurn = !!customTranscriptObj;
+      var rawFollow = isVoiceTurn
+        ? (customTranscriptObj.text || "")
+        : ((exploreModeHint === "memory" ? state.currentScene.followup_memory_q : exploreModeHint === "adjacent" ? state.currentScene.followup_adj_q : $("query-input")?.value?.trim()) || state.currentScene.question);
+      var enrichedFollow = rawFollow ? enrichConversationalQuery(rawFollow) : "";
+      if (enrichedFollow && $("query-input")) {
         $("query-input").value = enrichedFollow;
         $("query-input").dataset.autoFilled = "0";
       }
-      if (customTranscriptObj) {
+      if (customTranscriptObj && enrichedFollow) {
         customTranscriptObj = Object.assign({}, customTranscriptObj, { text: enrichedFollow });
       }
       await loadSceneSession(state.currentScene, state.budgetBytes, { preserveQuery: true });
@@ -2137,13 +2138,24 @@
       }
 
       var qInput = $("query-input");
-      var rawQText = (customTranscriptObj && customTranscriptObj.text)
-        || (qInput && qInput.value.trim())
-        || state.currentScene.question;
-      var qText = enrichConversationalQuery(rawQText);
-      if (qInput && qText !== rawQText) qInput.value = qText;
-      state.questionText = qText;
-      state.dialogue.push({ role: "user", text: qText });
+      var isFromVoice = !!customTranscriptObj;
+      // 关键保护：语音提问回合绝不偷拿输入框里的旧默认文字！
+      var rawQText = isFromVoice
+        ? String(customTranscriptObj.text || "").trim()
+        : ((qInput && qInput.value.trim()) || state.currentScene.question);
+      var needCloudAsr = isFromVoice && !rawQText && !!(recording && recording.size > 0 && asrEnabled && useBackendSession(state.currentScene));
+      if (isFromVoice && !rawQText && !needCloudAsr) {
+        state.busy = false;
+        global.VoiceController?.setState?.("idle", 0);
+        toast("未听清语音内容，未发送输入框文字，请再说一次");
+        return;
+      }
+      var qText = rawQText ? enrichConversationalQuery(rawQText) : "";
+      if (qInput && qText) qInput.value = qText;
+      if (qText) {
+        state.questionText = qText;
+        state.dialogue.push({ role: "user", text: qText });
+      }
 
       // 1) 组装并校验标准 VoiceTranscript 契约
       var vt = (customTranscriptObj && customTranscriptObj.type === "VoiceTranscript")
@@ -2166,17 +2178,18 @@
       if (useBackendSession(state.currentScene)) {
         if (state.remote?.readyState !== 1) return toast("等待网关连接");
         $("btn-confirm-reveal").hidden = true;
-        setSendingVisual(true, "已发送提问 · 等待云端视觉大模型响应…", "“" + qText + "”");
-        setSubtitle("已发送提问：“" + qText + "” · 云端视觉大模型思考中…");
-        appendLog("mint", "VoiceInput", "已发送至云端网关：“" + qText + "”" + (vt.pointer_hint ? (" · 空间指代 [" + vt.pointer_hint.join(", ") + "]") : ""));
-        // 语音发问时立即给出一句简短拟人化回应，消除云端推理等待的“哑巴感”（后续结果或协同提示到达会自动接力）
-        if (customTranscriptObj && state.controlMode !== "manual" && qText) {
+        var displayQ = qText || "正在云端识别你的语音…";
+        setSendingVisual(true, qText ? "已发送提问 · 等待云端视觉大模型响应…" : "正在通过云端识别你的语音…", "“" + displayQ + "”");
+        setSubtitle(qText ? ("已发送提问：“" + qText + "” · 云端视觉大模型思考中…") : "正在上传语音并交由云端百炼识别…");
+        appendLog("mint", "VoiceInput", (qText ? ("已发送至云端网关：“" + qText + "”") : "已上传语音音频至云端百炼 ASR 识别") + (vt.pointer_hint ? (" · 空间指代 [" + vt.pointer_hint.join(", ") + "]") : ""));
+        if (isFromVoice && state.controlMode !== "manual" && qText) {
           var spCue = qText.match(/(左上角|右上角|左下角|右下角|最左边|最右边|左边|右边|上方中间|下方中间|中间|第[一二三四1-4][块个台]?)/);
           var quickAck = spCue ? ("收到，我先看下" + spCue[1] + "。") : "收到，正在扫描全局缩略图。";
           global.VoiceController?.playTTS?.({ spokenScript: quickAck, kind: "progress", afterState: "thinking" });
         }
         let audio = {};
-        if (recording?.size && asrEnabled) {
+        // 仅在浏览器未实时转写出文字（如 Chrome 无 Web Speech）时才上传 WAV 走百炼 ASR，避免已有文字还被二次音频转写报错打断！
+        if (needCloudAsr) {
           updateThinkingVisual("正在上传并转写语音音频…");
           try { audio = await recordedWav(recording); }
           catch { setSendingVisual(false); return toast("录音解码失败，请重录或手动发送文字"); }
@@ -3807,10 +3820,62 @@
     });
     $("pointer-hint-pill")?.addEventListener("click", clearPointerHint);
 
+    var listenHudTimer = null;
+    function updateListenHud(mode, text, ratio) {
+      var hud = $("wb-listen-hud");
+      var txt = $("wb-listen-hud-text");
+      var bar = $("wb-listen-hud-bar");
+      if (!hud || !txt) return;
+      if (listenHudTimer) { clearTimeout(listenHudTimer); listenHudTimer = null; }
+      if (mode === "hidden") {
+        hud.classList.remove("is-visible", "is-active", "is-sleeping");
+        return;
+      }
+      txt.textContent = text;
+      if (bar && typeof ratio === "number") {
+        bar.style.setProperty("--listen-pct", clamp(ratio, 0, 1).toFixed(3));
+      }
+      hud.classList.remove("is-active", "is-sleeping");
+      hud.classList.add("is-visible", mode === "sleep" ? "is-sleeping" : "is-active");
+      if (mode === "sleep") {
+        listenHudTimer = setTimeout(function () {
+          hud.classList.remove("is-visible", "is-sleeping");
+        }, 4600);
+      }
+    }
+    $("wb-listen-hud")?.addEventListener("click", function () {
+      updateListenHud("hidden", "", 0);
+      global.VoiceController?.startRecording?.({ autoLive: !!(state.copilotConfirmResolver || state.clarifyResolver) });
+    });
+
     // 8) 语音控制器绑定（待机唤醒 / 识别直发开关 / PTT / VAD / 快捷键 Space & Esc / Barge-in）
     var vc = global.VoiceController;
     if (vc) {
       vc.setHandlers({
+        onListenProgress: function (ratio, hasSpoken, isLiveMode, remSec, forceHide) {
+          if (forceHide) {
+            updateListenHud("hidden", "", 0);
+            return;
+          }
+          if (hasSpoken) {
+            updateListenHud("active", isLiveMode ? "🎙️ 已听到你的口令 · 说完稍停即自动执行" : "🎙️ 正在收听你的提问 · 说完自然停顿即自动发送", ratio);
+          } else {
+            var secTxt = remSec > 0 ? ("（" + remSec.toFixed(1) + "s 未说话自动退回待机）") : "";
+            updateListenHud("active", (isLiveMode ? "🎙️ AI Live 等待口令：请说「确认 / 跳过 / 我来选」" : "🎙️ 正在聆听，请直接开口说话") + secTxt, ratio);
+          }
+        },
+        onSilentTimeout: function (info) {
+          if (state.copilotConfirmResolver) {
+            setInteractiveLivePill("copilot", "idle", "⏸ 暂未检测到说话 · 点此继续语音确认，或点击右侧按钮");
+          } else if (state.clarifyResolver) {
+            setInteractiveLivePill("clarify", "idle", "⏸ 暂未检测到说话 · 点此继续语音回答，或点击右侧选项");
+          }
+          var sleepMsg = info && info.wakeEnabled
+            ? "💤 未检测到说话，已退回待机（随时喊「像素」或点此重新开口 · 未发送输入框旧文字）"
+            : "⏸ 未检测到说话，麦克风已自动休眠（点此或按麦克风重新说话 · 未发送输入框旧文字）";
+          updateListenHud("sleep", sleepMsg, 0);
+          setSubtitle(sleepMsg);
+        },
         onInterim: function (mergedText, isLiveMode) {
           if (!mergedText) return;
           if (state.copilotConfirmResolver) {
@@ -3822,6 +3887,7 @@
           }
         },
         onTranscript: function (tr, reason, recording) {
+          updateListenHud("hidden", "", 0);
           // 若当前处于 Copilot 推荐确认或语音澄清等待期，直接进入 AI Live 实时口令消解（不受「识别直发」开关阻塞）
           if (state.copilotConfirmResolver || state.clarifyResolver) {
             tryConsumeInteractiveReply(tr && tr.text ? tr.text : "", recording, true);

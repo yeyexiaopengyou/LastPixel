@@ -29,6 +29,7 @@
     [/示波气|试波器/g, "示波器"],
     [/四农表|寺能表/g, "四能表"],
     [/单向电能表|单箱电能表|单向电表/g, "单相电能表"],
+    [/设备名牌|名牌/g, "铭牌"],
     [/千瓦石/g, "千瓦时"],
     [/店能号/g, "电能号"],
     [/读树|独数|读素/g, "读数"],
@@ -77,6 +78,7 @@
   var speechDetected = false;
   var currentState = "idle";
   var isSpeaking = false;
+  var lastSpokeEndAt = 0;
 
   var recognition = null;
   var wakeRecognition = null;
@@ -101,11 +103,36 @@
   var handlers = {
     onTranscript: null,
     onInterim: null,
+    onListenProgress: null,
+    onSilentTimeout: null,
     onStateChange: null,
     onUnavailable: null,
     onPointerHintChange: null,
     onWakeTriggered: null
   };
+
+  /** Web Audio 合成轻柔双降音（未说话自动退出收音退回待机时的听觉反馈） */
+  function playSleepCue() {
+    try {
+      var AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return;
+      var ctx = new AC();
+      var now = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(620, now);
+      osc.frequency.exponentialRampToValueAtTime(415, now + 0.16);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(0.085, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.18);
+      setTimeout(function () { try { ctx.close(); } catch (_) {} }, 260);
+    } catch (_) {}
+  }
 
   /** Web Audio 合成轻柔 0.14s 轮流对话提示音（AI Live 播报结束自动开麦时提示用户开口） */
   function playListenCue() {
@@ -254,18 +281,19 @@
         }
         var clean = heard.trim();
         if (!clean) return;
+        // 屏蔽 TTS 刚播报完 750ms 内的电脑扬声器残余回声，防止把 AI 自己的话当成用户说话
+        if (!isSpeaking && performance.now() - lastSpokeEndAt < 750) return;
 
-        // 实时在字幕栏反馈听到的词，方便确认麦和识别是否正常
-        if (!isSpeaking) {
-          updateLiveSubtitle("待机监听中（喊「像素」或「Pixel」唤醒）· 听到：“" + clean + "”", false);
-        }
-
-        // TTS 播报期间：仅命中唤醒词或明确打断词才触发 Barge-in，防止电脑外放自触发
+        // TTS 播报期间：仅命中唤醒词或明确打断词才触发 Barge-in，绝不把外放声音写入字幕栏
         if (isSpeaking) {
           if (WAKE_REGEX.test(clean) || BARGE_REGEX.test(clean)) {
             triggerWakeWord(clean, true);
           }
           return;
+        }
+        // 待机监听期间实时在字幕栏反馈听到的词
+        if (!global.LastPixelApp?.state?.busy) {
+          updateLiveSubtitle("待机监听中（喊「像素」或「Pixel」唤醒）· 听到：“" + clean + "”", false);
         }
         if (WAKE_REGEX.test(clean)) {
           triggerWakeWord(clean, false);
@@ -456,18 +484,28 @@
           var holdNormal = (!liveConfirmMode && isIncompleteUtterance(curMerged)) ? 2150 : 1320;
           var speechHoldMs = liveConfirmMode ? 720 : holdNormal;
           var minRunMs = liveConfirmMode ? 520 : 1200;
-          var noSpeechMaxMs = liveConfirmMode ? 9500 : 4200;
+          var noSpeechMaxMs = liveConfirmMode ? 9500 : 5000;
           if (vol < silenceGate) {
             if (!silenceSince) silenceSince = t;
-            else if (
-              (speechDetected && t - silenceSince > speechHoldMs && t - startedAt > minRunMs) ||
-              (!speechDetected && t - silenceSince > noSpeechMaxMs && t - startedAt > noSpeechMaxMs)
+            var idleElapsed = t - silenceSince;
+            if (typeof handlers.onListenProgress === "function") {
+              var remRatio = speechDetected
+                ? clamp(1 - idleElapsed / speechHoldMs, 0, 1)
+                : clamp(1 - (t - startedAt) / noSpeechMaxMs, 0, 1);
+              handlers.onListenProgress(remRatio, speechDetected, liveConfirmMode, Math.max(0, (noSpeechMaxMs - (t - startedAt)) / 1000));
+            }
+            if (
+              (speechDetected && idleElapsed > speechHoldMs && t - startedAt > minRunMs) ||
+              (!speechDetected && idleElapsed > noSpeechMaxMs && t - startedAt > noSpeechMaxMs)
             ) {
-              finishRecording(liveConfirmMode ? "copilot_live_vad" : "vad");
+              finishRecording(speechDetected ? (liveConfirmMode ? "copilot_live_vad" : "vad") : "no_speech_timeout");
               return;
             }
           } else {
             silenceSince = 0;
+            if (typeof handlers.onListenProgress === "function") {
+              handlers.onListenProgress(1, true, liveConfirmMode, 0);
+            }
           }
         }
         rafId = requestAnimationFrame(tick);
@@ -619,6 +657,9 @@
 
     $("btn-mic")?.classList.add("is-recording");
     setState("listening", 0.18);
+    if (typeof handlers.onListenProgress === "function") {
+      handlers.onListenProgress(1, false, liveConfirmMode, liveConfirmMode ? 9.5 : 5.0);
+    }
     startAnalyser();
     startBrowserASR();
     updateLiveSubtitle(
@@ -668,6 +709,8 @@
 
   function finishRecording(reason) {
     var wasLive = liveConfirmMode;
+    var wasWake = wakeTriggeredFlag;
+    var hadRealSpeech = !!(speechDetected || (finalTranscript + interimTranscript).trim());
     liveConfirmMode = false;
     stopBrowserASR();
     stopAnalyser();
@@ -675,19 +718,33 @@
       try { recorder.stop(); } catch (_) {}
     }
     $("btn-mic")?.classList.remove("is-recording");
-
-    var tr = buildTranscript({ liveConfirm: wasLive });
-    var blob = getLastAudioBlob();
     wakeTriggeredFlag = false;
+
+    // 关键保护：如果用户唤醒或点开麦克风后一直没有说话（!hadRealSpeech），绝不乱发输入框里的旧文字，而是触发休眠动效提醒！
+    if (!hadRealSpeech || reason === "no_speech_timeout") {
+      playSleepCue();
+      setState(wasLive ? "waiting" : (wakeEnabled ? "waiting" : "idle"), 0);
+      if (wakeEnabled) {
+        startWakeLevelMonitor();
+        setTimeout(startWakeListener, 420);
+      }
+      if (typeof handlers.onSilentTimeout === "function") {
+        handlers.onSilentTimeout({ wasWake: wasWake, wasLive: wasLive, wakeEnabled: wakeEnabled });
+      }
+      return null;
+    }
+
+    var tr = buildTranscript({ liveConfirm: true });
+    var blob = getLastAudioBlob();
     if (tr.text || (blob && blob.size > 0)) {
-      setState(wasLive && !tr.text && !(blob && blob.size > 0) ? "waiting" : "thinking", 0);
+      setState("thinking", 0);
     } else {
       setState(wasLive ? "waiting" : "idle", 0);
     }
     if (typeof handlers.onTranscript === "function") {
       handlers.onTranscript(tr, wasLive ? "copilot_live" : (reason || "manual"), blob);
     }
-    if (wakeEnabled) setTimeout(startWakeListener, 700);
+    if (wakeEnabled) setTimeout(startWakeListener, 1600);
     return tr;
   }
 
@@ -699,6 +756,9 @@
       try { recorder.stop(); } catch (_) {}
     }
     $("btn-mic")?.classList.remove("is-recording");
+    if (typeof handlers.onListenProgress === "function") {
+      handlers.onListenProgress(0, false, false, 0, true);
+    }
     setState("idle", 0);
   }
 
@@ -710,6 +770,7 @@
   var speechGeneration = 0;
   function stopSpeech() {
     speechGeneration++;
+    if (isSpeaking) lastSpokeEndAt = performance.now();
     isSpeaking = false;
     if (ttsTimeoutTimer) { clearTimeout(ttsTimeoutTimer); ttsTimeoutTimer = null; }
     if (audioEl) {
@@ -745,6 +806,7 @@
       if (done || generation !== speechGeneration) return;
       done = true;
       isSpeaking = false;
+      lastSpokeEndAt = performance.now();
       setState(afterState, 0);
       if (typeof onEnd === "function") onEnd(ok);
     }
@@ -825,6 +887,7 @@
         audioEl.onended = function () {
           if (generation !== speechGeneration) return;
           isSpeaking = false;
+          lastSpokeEndAt = performance.now();
           setState(afterState, 0);
           if (onEnd) onEnd(true);
         };
@@ -908,6 +971,8 @@
       h = h || {};
       if (h.onTranscript) handlers.onTranscript = h.onTranscript;
       if (h.onInterim) handlers.onInterim = h.onInterim;
+      if (h.onListenProgress) handlers.onListenProgress = h.onListenProgress;
+      if (h.onSilentTimeout) handlers.onSilentTimeout = h.onSilentTimeout;
       if (h.onStateChange) handlers.onStateChange = h.onStateChange;
       if (h.onUnavailable) handlers.onUnavailable = h.onUnavailable;
       if (h.onPointerHintChange) handlers.onPointerHintChange = h.onPointerHintChange;

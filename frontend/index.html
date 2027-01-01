@@ -570,6 +570,95 @@
       max-width: var(--lp-maxw);
       margin: 0 auto;
       pointer-events: auto;
+      position: relative;
+    }
+    /* 实时聆听倒计时 & 静音自动休眠动效提醒胶囊 */
+    .wb-listen-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: fit-content;
+      max-width: min(94vw, 640px);
+      margin: 0 auto 7px;
+      padding: 6px 14px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      position: relative;
+      overflow: hidden;
+      opacity: 0;
+      transform: translate3d(0, 10px, 0) scale(0.96);
+      pointer-events: none;
+      transition: opacity 220ms ease, transform 260ms var(--wb-spring), border-color 200ms ease, background 200ms ease;
+    }
+    .wb-listen-hud.is-visible {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .wb-listen-hud.is-active {
+      color: #84f7c4;
+      background: rgba(10, 30, 23, 0.92);
+      border: 1px solid rgba(61, 220, 151, 0.65);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.52), 0 0 20px rgba(61, 220, 151, 0.22);
+    }
+    .wb-listen-hud.is-sleeping {
+      color: #ffd584;
+      background: rgba(34, 24, 10, 0.94);
+      border: 1px solid rgba(255, 176, 32, 0.72);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 22px rgba(255, 176, 32, 0.26);
+      animation: wb-sleep-remind 1.05s ease-in-out 3;
+    }
+    .wb-listen-hud__dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex: none;
+      background: var(--lp-mint);
+      box-shadow: 0 0 8px rgba(61, 220, 151, 0.95);
+    }
+    .wb-listen-hud.is-active .wb-listen-hud__dot {
+      animation: wb-live-pulse 0.85s ease-in-out infinite;
+    }
+    .wb-listen-hud.is-sleeping .wb-listen-hud__dot {
+      background: var(--lp-amber);
+      box-shadow: 0 0 8px rgba(255, 176, 32, 0.95);
+    }
+    .wb-listen-hud__bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 2.5px;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(var(--listen-pct, 1));
+      background: linear-gradient(90deg, #3ddc97, #7ef9c6);
+      transition: transform 90ms linear;
+    }
+    .wb-listen-hud.is-sleeping .wb-listen-hud__bar {
+      transform: scaleX(0);
+    }
+    .wb-mic-btn {
+      position: relative;
+    }
+    .wb-mic-btn.is-recording::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(61, 220, 151, 0.65);
+      pointer-events: none;
+      animation: wb-mic-radar 1.35s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    @keyframes wb-mic-radar {
+      0% { transform: scale(0.88); opacity: 0.95; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+    @keyframes wb-sleep-remind {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(0, -3px, 0) scale(1.025); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6), 0 0 28px rgba(255, 176, 32, 0.48); }
     }
     .wb-voice-bar {
       display: flex;
@@ -1943,6 +2032,11 @@ body {padding-bottom:180px}
   <!-- ================= 底部常驻：Signal Lab 语音 × 空间多模态交互舱 ================= -->
   <footer class="wb-dock-wrap" aria-label="语音与多模态交互控制台">
     <div class="wb-dock-inner">
+      <div id="wb-listen-hud" class="wb-listen-hud" role="status" aria-live="polite" title="点击可立即重新开启麦克风收音">
+        <span class="wb-listen-hud__dot" aria-hidden="true"></span>
+        <span id="wb-listen-hud-text">正在聆听你的声音…</span>
+        <span class="wb-listen-hud__bar" id="wb-listen-hud-bar" aria-hidden="true"></span>
+      </div>
       <div class="lp-voice wb-voice-bar" id="wb-voice-bar" data-state="idle">
         <button id="btn-mic" class="wb-mic-btn" type="button" aria-label="按住或点击语音提问" title="语音提问（快捷键：按住 Space 说话，Esc 随时打断）">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
