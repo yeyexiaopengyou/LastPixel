@@ -19,6 +19,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Mapping, Optional
 
 from ..memory.memory_engine import MemoryEngine, MemoryInputError
+from ..perception.bbox_utils import bbox_iou
 from ..perception.engine import PerceptionEngine
 from ..perception.input_validation import VisualInputError
 from .engine import DecisionEngine, DecisionOutcome, DecisionStatus
@@ -101,6 +102,9 @@ class _RunState:
     last_plan: Any = None
     last_accepted_bbox: Optional[tuple[float, ...]] = None
     last_accepted_max_bytes: int = 0
+    missed_boxes: list[tuple[float, ...]] = field(default_factory=list)
+    upgraded: bool = False
+    seen_regions: list[tuple[tuple[float, ...], int]] = field(default_factory=list)
 
 
 class SessionExplorer:
@@ -260,7 +264,49 @@ class SessionExplorer:
             if state.last_accepted_bbox is not None:
                 requested_bbox = tuple(outcome.region_request.get("bbox_norm") or ())
                 requested_max = int(outcome.region_request.get("max_bytes") or 0)
-                if requested_bbox == state.last_accepted_bbox and requested_max <= state.last_accepted_max_bytes:
+                previous = state.last_accepted_bbox
+                vlm = getattr(state.latest_result, "vlm", None)
+                missed = (vlm is not None and not vlm.answer and vlm.confidence < 0.5)
+                # One wider look after a low-confidence miss. Do not move an
+                # explicit pointer or a region the user has already confirmed.
+                if (missed and not state.missed_boxes and state.session["control_mode"] == "autonomous"
+                        and not state.raw_transcript.get("pointer_hint")
+                        and bbox_iou(previous, requested_bbox) >= 0.75):
+                    x, y, r, b = previous
+                    dx, dy = r - x, b - y
+                    wider = (max(0., x-dx), max(0., y-dy), min(1., r+dx), min(1., b+dy))
+                    if wider != previous:
+                        state.missed_boxes.append(previous)
+                        reason = "上一切片未定位到目标，扩大范围核对相邻显示区"
+                        plan = replace(outcome.internal_plan, bbox_norm=wider, reason=reason)
+                        outcome = replace(outcome, internal_plan=plan, region_request=dict(
+                            outcome.region_request, bbox_norm=list(wider), reason=reason))
+                        requested_bbox = wider
+                # Retry a repeated, unresolved reading once at higher fidelity.
+                # The gateway remains the only authority for the actual charge.
+                if (not state.upgraded and state.session["control_mode"] == "autonomous"
+                        and vlm and vlm.answer and vlm.confidence >= .85
+                        and bbox_iou(previous, requested_bbox) >= .75
+                        and requested_max <= state.last_accepted_max_bytes):
+                    target = min(state.remaining_bytes, 2 * state.last_accepted_max_bytes)
+                    if target >= state.last_accepted_max_bytes * 1.5:
+                        # The perception result uses frame coordinates already.
+                        # Keep some context around a small reading, within the prior patch.
+                        if vlm.bbox_norm and not state.raw_transcript.get("pointer_hint"):
+                            x, y, r, b = vlm.bbox_norm
+                            dx, dy = max(.02, (r-x)*.35), max(.02, (b-y)*.5)
+                            requested_bbox = (max(previous[0], x-dx), max(previous[1], y-dy),
+                                              min(previous[2], r+dx), min(previous[3], b+dy))
+                        reason = "同一区域识别冲突，在剩余预算内提高切片清晰度"
+                        plan = replace(outcome.internal_plan, bbox_norm=requested_bbox,
+                                       max_bytes=target, quality_hint=82, reason=reason)
+                        outcome = replace(outcome, internal_plan=plan, region_request=dict(
+                            outcome.region_request, bbox_norm=list(requested_bbox), max_bytes=target, quality_hint=82, reason=reason))
+                        state.upgraded = True
+                        requested_max = target
+                if (any(bbox_iou(old, requested_bbox) >= 0.75 for old in state.missed_boxes)
+                        or any(bbox_iou(box, requested_bbox) >= .90 and requested_max <= cap
+                               for box, cap in state.seen_regions)):
                     return DecisionOutcome(
                         DecisionStatus.NO_NEW_EVIDENCE, outcome.intent, None,
                         "该区域已获取过且未提高清晰度，没有新的视觉证据，停止继续请求。",
@@ -286,6 +332,7 @@ class SessionExplorer:
             if safe_packet["accepted"]:
                 state.last_accepted_bbox = tuple(safe_packet["bbox_norm"])
                 state.last_accepted_max_bytes = int(request.get("max_bytes") or 0)
+                state.seen_regions.append((state.last_accepted_bbox, state.last_accepted_max_bytes))
                 try:
                     self.memory.remember_region(packet, request)
                 except (MemoryInputError, TypeError, ValueError):

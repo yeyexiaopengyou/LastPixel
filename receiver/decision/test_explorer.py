@@ -182,6 +182,56 @@ class ExplorerTests(unittest.TestCase):
         self.assertTrue(reveal["abstained"])
         self.assertIsNone(reveal["evidence_bbox_norm"])
 
+    def test_label_reaches_locator_and_low_confidence_miss_widens_once(self):
+        prompts = []
+
+        class Locator:
+            def locate(self, session_id, target_text, attribute, spatial_description, thumbnail):
+                prompts.append((target_text, attribute))
+                return (.25, .2, .5, .5)
+
+        miss = Observation(target="电源", text="VOLTAGE 11.9", confidence=.2,
+                           bbox_norm=(.1, .2, .8, .7))
+        explorer, _, _ = self.build_explorer([miss], [observation("VOLTAGE")], locator=Locator())
+        requester, calls = accepted_gateway("s", [(3000, 7240), (4500, 5740)])
+        question = "直流稳压电源标着 CURRENT 的电流显示区是多少安？"
+        result = explorer.run(session_init(), transcript(text=question), requester)
+        self.assertEqual(prompts[0][0], question)
+        self.assertIn(prompts[0][1], ("current", "电流"))
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[1]["bbox_norm"], [0., 0., .75, .8])
+        self.assertEqual(result.status, DecisionStatus.NO_NEW_EVIDENCE)
+        self.assertTrue(result.final_reveal["abstained"])
+
+    def test_conflicting_reading_upgrades_once_without_guessing(self):
+        explorer, _, _ = self.build_explorer([observation("12V")], [observation("18V")])
+        requester, calls = accepted_gateway("s", [(3000, 7240), (6500, 3740)])
+        result = explorer.run(session_init(), transcript(), requester)
+        self.assertEqual(result.status, DecisionStatus.NO_NEW_EVIDENCE)
+        self.assertEqual(len(calls), 2)
+        self.assertGreater(calls[1]["max_bytes"], calls[0]["max_bytes"])
+        self.assertLessEqual(calls[1]["max_bytes"], 7240)
+        self.assertTrue(result.final_reveal["abstained"])
+
+    def test_jittered_locator_rechecks_small_display_then_stops(self):
+        jitter = FixedLocator(sequence=[(.1,.1,.9,.9), (.11,.1,.9,.9), (.1,.11,.9,.9)])
+        explorer, _, _ = self.build_explorer([observation("12V", bbox=(.2,.2,.35,.35))],
+                                             [observation("18V")], locator=jitter)
+        requester, calls = accepted_gateway("s", [(3000, 7240), (6500, 3740)])
+        result = explorer.run(session_init(), transcript(), requester)
+        self.assertEqual(result.status, DecisionStatus.NO_NEW_EVIDENCE)
+        self.assertEqual(len(calls), 2)
+        x, y, right, bottom = calls[1]["bbox_norm"]
+        self.assertTrue(.1 <= x < .26 < .38 < right < .6)
+        self.assertTrue(.1 <= y < .26 < .38 < bottom < .6)
+
+    def test_low_budget_does_not_upgrade_a_conflict(self):
+        explorer, _, _ = self.build_explorer([observation("12V")], [observation("18V")])
+        requester, calls = accepted_gateway("s", [(9000, 1240)])
+        result = explorer.run(session_init(used=7200, remaining=3040), transcript(), requester)
+        self.assertEqual(len(calls), 1)
+        self.assertTrue(result.final_reveal["abstained"])
+
     def test_repeated_region_without_more_clarity_stops_as_abstained(self):
         explorer, _, _ = self.build_explorer([observation(confidence=0.5)], [observation(confidence=0.5)])
         requester, calls = accepted_gateway("s", [(3000, 7240), (4000, 6240)])

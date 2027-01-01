@@ -128,7 +128,9 @@ class ThumbnailVLMLocator:
             visual = validate_thumbnail(thumbnail)
         except (TypeError, ValueError):
             return None
-        question = f"在整张画面中定位“{target_text.strip()}”"
+        question = (f"根据原问题定位目标：{target_text.strip()}。"
+                    "优先匹配用户明确指定的面板文字，框住对应的标签、读数和单位。"
+                    "不要用相邻显示区代替，位置不确定时请降低定位置信度。")
         if attribute:
             question += f"（关注{attribute}）"
         if spatial_description:

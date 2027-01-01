@@ -111,6 +111,30 @@ class PerceptionTests(unittest.TestCase):
             PerceptionEngine(vlm_client=vlm, ocr_client=ocr).perceive(PerceptionRequest("q", visual))
         self.assertEqual((vlm.calls, ocr.calls), (0, 0))
 
+    def test_decimal_zero_requires_label_unit_and_spatial_agreement(self):
+        from dataclasses import replace
+        from receiver.perception.evidence_fusion import fuse_observations
+        req = replace(make_request(), question="CURRENT 电流显示多少安？")
+        vlm = Observation(answer="0.00A", bbox_norm=(.308,.495,.476,.755),
+                          confidence=.98, evidence_text="CURRENT: A 0.00")
+        ocr = Observation(answer="000", bbox_norm=(.371524,.494065,.470523,.762611),
+                          confidence=.7454, evidence_text="000")
+        result = fuse_observations(req, vlm, ocr)
+        self.assertEqual(result.status, "answered")
+        self.assertEqual(result.answer_candidate, "0.00A")
+        self.assertEqual(result.ocr.answer, "000")
+        for question, v, o in [
+            ("电流表型号", vlm, ocr), ("电压是多少", vlm, ocr),
+            (req.question, replace(vlm, answer="1.23A", evidence_text="CURRENT: A 1.23"),
+             replace(ocr, answer="123", evidence_text="123")),
+            (req.question, replace(vlm, evidence_text="CURRENT: mA 0.00"), ocr),
+            (req.question, replace(vlm, confidence=.9), ocr),
+            (req.question, vlm, replace(ocr, bbox_norm=(.01,.01,.2,.2))),
+            (req.question, vlm, replace(ocr, answer="001", evidence_text="001")),
+        ]:
+            with self.subTest(question=question, answer=v.answer, digits=o.answer):
+                self.assertNotEqual(fuse_observations(replace(req, question=question), v, o).status, "answered")
+
     def test_conflicting_readings_request_refinement(self):
         vlm = Observation(target="meter", answer="12.36V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.95)
         ocr = Observation(answer="12.86V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.98)
@@ -143,6 +167,18 @@ class PerceptionTests(unittest.TestCase):
         self.assertEqual(result.status, "answered")
         self.assertEqual(result.answer_candidate, "12.36 V，DC 模式")
         self.assertAlmostEqual(result.confidence, 0.979, places=3)
+
+    def test_explicit_fields_only_and_mode_when_requested(self):
+        from dataclasses import replace
+        box = (.1, .2, .8, .9)
+        vlm = Observation(answer="004.5 mV，AC", bbox_norm=box, confidence=.98)
+        ocr = Observation(answer="004.5", bbox_norm=box, confidence=.94)
+        engine = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr))
+        for question, expected in (("读数和单位？", "004.5 mV"),
+                                   ("读数、单位及工作模式？", "004.5 mV，AC 模式")):
+            result = engine.perceive(replace(make_request(), question=question))
+            self.assertEqual(result.answer_candidate, expected)
+            self.assertEqual(result.vlm.answer, vlm.answer)
 
     def test_mode_suffix_is_normalized(self):
         vlm = Observation(answer="12.36V，DC", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.98)

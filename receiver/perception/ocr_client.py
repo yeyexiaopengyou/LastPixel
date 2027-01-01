@@ -8,7 +8,7 @@ local OCR package is unavailable or the target uses segmented displays.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
 from .schemas import Observation, VisualInput
@@ -248,6 +248,33 @@ class RapidOCRClient:
         if not isinstance(image, VisualInput):
             raise TypeError("image must be a validated VisualInput")
         bgr, width, height = _load_image(image)
+        return self._read(bgr, width, height, question, target_hint)
+
+    def read_region(self, image: VisualInput, bbox, question: str) -> Observation:
+        """Re-read only the already received pixels. Coordinates remain crop-relative."""
+        from PIL import Image
+        import numpy as np
+        from .bbox_utils import validate_bbox_norm, map_bbox_to_frame
+        from math import ceil
+
+        x, y, r, b = validate_bbox_norm(bbox)
+        pixels, w, h = _load_image(image)
+        dx, dy = (r-x)*.12, (b-y)*.18
+        left, top = max(0, int((x-dx)*w)), max(0, int((y-dy)*h))
+        right, bottom = min(w, ceil((r+dx)*w)), min(h, ceil((b+dy)*h))
+        region = pixels[top:bottom, left:right].copy()
+        height, width = region.shape[:2]
+        scale = min(4, 1024 // max(width, height), max(1, 96 // height))
+        if scale > 1:
+            width, height = width*scale, height*scale
+            region = np.asarray(Image.fromarray(region).resize((width, height), Image.Resampling.LANCZOS)).copy()
+        obs = self._read(region, width, height, question, None)
+        if obs.bbox_norm is None:
+            return obs
+        frame = (left/w, top/h, right/w, bottom/h)
+        return replace(obs, bbox_norm=map_bbox_to_frame(obs.bbox_norm, frame), alternatives=())
+
+    def _read(self, bgr, width, height, question, target_hint):
         raw_lines = self._get_runner()(bgr)
         lines: list[_Line] = []
         for box, text, score in raw_lines:

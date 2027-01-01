@@ -5,7 +5,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 from .evidence_fusion import fuse_observations
 from .fallback import deterministic_fallback
-from .ocr_client import OCRClient
+from .indicator import confirm_indicator
+from .ocr_client import OCRClient, RapidOCRClient
+from .bbox_utils import bbox_iou, contains_bbox
 from .schemas import Observation, PerceptionRequest, PerceptionResult, VisualInput
 from .vlm_client import VLMClient
 
@@ -76,7 +78,32 @@ class PerceptionEngine:
             ocr_result, ocr_failed = _run_ocr()
         if vlm_result is None and ocr_result is None:
             return deterministic_fallback(request, reason="VLM 与 OCR 均不可用，无法从视觉数据确认答案")
-        return fuse_observations(request, vlm_result, ocr_result, vlm_failed=vlm_failed, ocr_failed=ocr_failed)
+        result = fuse_observations(request, vlm_result, ocr_result, vlm_failed=vlm_failed, ocr_failed=ocr_failed)
+        if result.status != "answered" and "指示灯" in request.question:
+            try:
+                confirmed = confirm_indicator(request, vlm_result, ocr_result)
+            except (ImportError, ValueError, OSError):
+                confirmed = None
+            if confirmed:
+                return confirmed
+        # A full-panel OCR ranking can select a neighbouring label. Never
+        # override a conflict within the requested display or retry cloud OCR.
+        if (result.status != "answered" and isinstance(self._ocr, RapidOCRClient)
+                and vlm_result and vlm_result.answer and vlm_result.confidence >= .85
+                and vlm_result.bbox_norm and ocr_result):
+            vb, ob = vlm_result.bbox_norm, ocr_result.bbox_norm
+            if not ob or bbox_iou(vb, ob) == 0:
+                try:
+                    local = self._ocr.read_region(request.visual, vb, request.question)
+                    if (local.answer and local.bbox_norm and local.confidence >= .7
+                            and (contains_bbox(vb, local.bbox_norm) or bbox_iou(vb, local.bbox_norm) >= .35)):
+                        focused = fuse_observations(request, vlm_result, local)
+                        if focused.status == "answered":
+                            return focused
+                except Exception:
+                    # Optional local OCR may fail on very small crops.
+                    return result
+        return result
 
     @staticmethod
     def to_final_reveal(

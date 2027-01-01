@@ -80,6 +80,9 @@ def _first_term(text: str, terms: Tuple[str, ...]) -> Optional[str]:
 
 def parse_target_attribute(text: str) -> tuple[str, Optional[str]]:
     attribute = _first_term(text, _ATTRIBUTE_TERMS)
+    # AC/DC can describe the instrument rather than the requested reading.
+    if attribute in ("直流", "交流") and not any(x in text for x in ("模式", "还是")):
+        attribute = _first_term(text, ("电流", "电压", "功率", "频率", "current", "voltage")) or attribute
     target = _first_term(text, _TARGET_TERMS)
     if target is None:
         # Keep a deterministic, bounded phrase as a useful description for a future VLM.

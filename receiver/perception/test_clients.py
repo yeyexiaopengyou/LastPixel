@@ -302,6 +302,37 @@ class OCRSelectionTests(unittest.TestCase):
         self.assertIn("DC", observation.text)
         self.assertIn("DC", observation.alternatives)
 
+    def test_local_reread_requires_spatially_distinct_original_line(self):
+        if not can_make_image():
+            self.skipTest("Pillow/numpy not installed")
+
+        class Meter:
+            def analyze(self, image, **kwargs):
+                return Observation(answer="12.36V", bbox_norm=(.1,.1,.5,.5), confidence=.99)
+
+        for nearby in (True, False):
+            sizes = []
+
+            def detect(array):
+                h, w = array.shape[:2]
+                sizes.append((w,h))
+                if len(sizes) == 1:
+                    lo, hi = (.1,.5) if nearby else (.6,.9)
+                    return [([lo*w,lo*h,hi*w,hi*h],"18V",.99)]
+                return [([.15*w,.15*h,.85*w,.85*h],"12.36V",.99)]
+
+            engine = PerceptionEngine(vlm_client=Meter(), ocr_client=RapidOCRClient(runner=detect))
+            req = PerceptionRequest(question="电压是多少", visual=VisualInput(make_png(),"region_crop"))
+            result = engine.perceive(req)
+            if nearby:
+                self.assertEqual(len(sizes), 1)
+                self.assertEqual(result.status, "needs_refinement")
+            else:
+                self.assertEqual(len(sizes), 2)
+                self.assertEqual(result.status, "answered")
+                self.assertEqual(result.answer_candidate, "12.36V")
+                self.assertLess(result.bbox_norm[2], .51)
+
     def test_empty_ocr_does_not_claim_an_answer(self):
         if not can_make_image():
             self.skipTest("Pillow/numpy not installed")

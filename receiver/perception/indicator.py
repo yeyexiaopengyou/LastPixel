@@ -1,0 +1,58 @@
+"""Check a VLM's positive single-indicator claim against received pixels."""
+import io
+import re
+
+from .bbox_utils import map_bbox_to_frame
+from .schemas import PerceptionResult
+
+
+def confirm_indicator(request, vlm, ocr):
+    if not (vlm and vlm.answer and vlm.bbox_norm and vlm.confidence >= max(.9, request.min_confidence)
+            and "指示灯" in request.question and "颜色" in request.question
+            and "指示灯" in (vlm.target or "") and not vlm.alternatives):
+        return None
+    claim = re.fullmatch(r"(?:亮(?:起|着)?[，, ]+([红绿蓝])色|([红绿蓝])色[，, ]+亮(?:起|着)?)", vlm.answer.strip())
+    if not claim or (ocr and re.search(r"熄灭|未亮|不亮|关闭|\boff\b", ocr.answer or "", re.I)):
+        return None
+    import cv2
+    import numpy as np
+    from PIL import Image
+
+    color = claim[1] or claim[2]
+    x, y, r, b = vlm.bbox_norm
+    if (r-x)*(b-y) > .1:
+        return None
+    with Image.open(io.BytesIO(request.visual.image_bytes)) as image:
+        w, h = image.size
+        dx, dy = (r-x)*.4, (b-y)*.4
+        left, top = max(0, int((x-dx)*w)), max(0, int((y-dy)*h))
+        crop = image.crop((left, top, min(w, int((r+dx)*w)), min(h, int((b+dy)*h))))
+        rgb = np.asarray(crop.convert("RGB"), dtype=np.int16)
+    if min(rgb.shape[:2]) < 7:
+        return None
+    peak = rgb.max(axis=2)
+    mid = np.partition(rgb, 1, axis=2)[:, :, 1]
+    mask = ((peak >= 170) & (peak-mid >= 75)).astype(np.uint8)
+    _, _, stats, centers = cv2.connectedComponentsWithStats(mask)
+    # Do not pick one of multiple plausible lamps, or a flat printed label.
+    candidates = [i for i in range(1, len(stats)) if stats[i,4] >= 9]
+    if len(candidates) != 1:
+        return None
+    i = candidates[0]
+    u, v, width, height, area = map(int, stats[i])
+    cx, cy = centers[i]
+    if not (.55 <= width/height <= 1.8 and .45 <= area/(width*height) <= .94
+            and x <= (left+cx)/w <= r and y <= (top+cy)/h <= b):
+        return None
+    pixels = rgb[v:v+height, u:u+width]
+    channel = "红绿蓝".index(color)
+    dominant = pixels[:,:,channel]
+    other = np.delete(pixels, channel, axis=2).max(axis=2)
+    ring = peak[max(0,v-height//2):v+height+height//2, max(0,u-width//2):u+width+width//2]
+    if (np.count_nonzero(dominant-other >= 75) < .9*area or np.percentile(dominant, 90) < 220
+            or np.median(ring) > 135 or np.percentile(dominant, 90)-np.median(ring) < 100):
+        return None
+    local = ((left+u)/w, (top+v)/h, (left+u+width)/w, (top+v+height)/h)
+    bbox = map_bbox_to_frame(local, request.visual.frame_bbox_norm)
+    return PerceptionResult("answered", vlm.target, bbox, vlm.answer, vlm.confidence,
+                            f"局部像素复核：单一{color}色高亮区域", vlm, ocr)

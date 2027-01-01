@@ -60,7 +60,7 @@ class SpatialPlanner:
         if pointer_hint is not None:
             return pointer_bbox(pointer_hint), False, "根据用户画布点击位置请求局部区域", resolution
         if self.locator is not None:
-            candidate = self.locator.locate(session_id, target_text, attribute, spatial_description, thumbnail)
+            candidate = self.locator.locate(session_id, source_text or target_text, attribute, spatial_description, thumbnail)
             if candidate is not None:
                 return validate_bbox(candidate), False, "根据注入的缩略图定位器规划目标区域", resolution
         if spatial_description:

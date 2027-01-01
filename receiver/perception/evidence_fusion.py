@@ -59,6 +59,34 @@ def _same_value(a: str, b: str) -> bool:
     return False
 
 
+def _zero_display_agrees(request: PerceptionRequest, vlm: Observation, ocr: Observation) -> bool:
+    """A missing point cannot change the magnitude of an all-zero reading.
+
+    Use only a labelled, spatially corroborated measurement. Never apply this
+    exception to codes, signed values, OCR alternatives or a nonzero digit.
+    """
+    if not (vlm.answer and ocr.answer and vlm.bbox_norm and ocr.bbox_norm
+            and vlm.confidence >= 0.95 and ocr.confidence >= 0.7
+            and bbox_iou(vlm.bbox_norm, ocr.bbox_norm) >= 0.5):
+        return False
+    text = request.question.casefold()
+    if re.search(r"编号|型号|序列|编码|代码|档位|serial|model|code", text):
+        return False
+    match = re.fullmatch(r"(0+\.0+)\s*([mkµμu]?[AV])", vlm.answer.strip())
+    if not match or ocr.answer.strip() != match[1].replace(".", ""):
+        return False
+    if (ocr.evidence_text or "").strip() != ocr.answer.strip():
+        return False
+    unit = match[2]
+    attribute = r"电流|\bcurrent\b" if unit.endswith("A") else r"电压|\bvoltage\b"
+    other = r"电压|\bvoltage\b" if unit.endswith("A") else r"电流|\bcurrent\b"
+    evidence = vlm.evidence_text or ""
+    return bool(re.search(attribute, text) and not re.search(other, text)
+                and re.search(attribute, evidence, re.I) and not re.search(other, evidence, re.I)
+                and re.findall(r"[+-]?\d+(?:\.\d+)?", evidence) == [match[1]]
+                and re.search(r"(?<![A-Za-zµμ])" + re.escape(unit) + r"(?![A-Za-z])", evidence))
+
+
 def _compose_mode_answer(chosen: str | None, *texts: str | None) -> str | None:
     """Append a visible DC/AC mode to an electrical reading (multi-field answer)."""
     if not chosen:
@@ -130,6 +158,8 @@ def fuse_observations(
     elif vb or ob:
         spatial = 0.5
 
+    if vlm and ocr and _zero_display_agrees(request, vlm, ocr):
+        oa = va  # Keep the original OCR observation intact for auditing.
     if va and oa and not _same_value(va, oa):
         # OCR reads several lines in one crop; if the VLM value matches any OCR
         # candidate (not just the OCR client's top pick), the two agree on the
@@ -169,6 +199,14 @@ def fuse_observations(
         vlm.text if vlm else None, ocr.text if ocr else None,
         vlm.evidence_text if vlm else None, ocr.evidence_text if ocr else None,
     )
+    # When the caller explicitly names value and unit as the requested fields,
+    # do not assert a mode inferred from other text on the panel.
+    if (chosen and re.search(r"(?:读数|数值|测量值|reading|value).{0,10}(?:单位|units?\b)", request.question, re.I)
+            and not re.search(r"模式|状态|直流|交流|\b(?:AC|DC|mode|state)\b", request.question, re.I)):
+        value = re.sub(r"\s*[,，]\s*(?:AC|DC)\s*(?:模式)?\s*$", "", chosen, flags=re.I)
+        reading = _pure_reading(value)
+        if reading and reading[1]:
+            chosen = value
     target = request.target_hint or (vlm.target if vlm else None) or (ocr.target if ocr else None)
     bbox = vb or ob
     if vb and ob and bbox_iou(vb, ob) >= 0.35:
