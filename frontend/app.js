@@ -614,7 +614,11 @@
 
   async function postJSON(url, body) {
     const response = await fetch(url, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    if (!response.ok) throw Error("Gateway " + response.status);
+    if (!response.ok) {
+      const err = new Error("Gateway " + response.status);
+      err.status = response.status;
+      throw err;
+    }
     return response.json();
   }
 
@@ -724,23 +728,28 @@
 
   async function detectLiveBackendCapabilities(manualRetry) {
     if (!location.pathname.startsWith("/app/")) return false;
-    var maxAttempts = 3;
-    var timeoutMs = 15000;
+    var maxAttempts = manualRetry ? 5 : 4;
+    var timeoutMs = 12000;
     state.wsWaking = true;
     state.wsConnecting = true;
     for (var attempt = 1; attempt <= maxAttempts; attempt++) {
       state.wsWakeAttempt = attempt;
       updateWsBadge();
       if (attempt === 1) {
-        setSubtitle(manualRetry ? "正在重新连接云端网关…" : "正在唤醒云端网关（冷启动首次约需 10–30 秒）…");
+        setSubtitle(manualRetry ? "正在重新连接云端网关…" : "正在唤醒云端网关（冷启动或更新部署约需 10–25 秒）…");
       } else {
-        setSubtitle("云端网关仍在冷启动，正在第 " + attempt + "/" + maxAttempts + " 次重连…");
-        toast("云端网关唤醒较慢，正在第 " + attempt + "/" + maxAttempts + " 次重连…");
+        setSubtitle("云端服务正在唤醒或切换新版本，正在第 " + attempt + "/" + maxAttempts + " 次重连…");
+        if (manualRetry || attempt === 2) {
+          toast("云端网关正在启动中，正在第 " + attempt + "/" + maxAttempts + " 次重连…");
+        }
       }
       var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
       var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, timeoutMs) : null;
       try {
-        var res = await fetch("/api/health", ctrl ? { signal: ctrl.signal } : {});
+        var res = await fetch("/api/health", {
+          cache: "no-store",
+          signal: ctrl ? ctrl.signal : undefined
+        });
         if (timer) clearTimeout(timer);
         if (res.ok) {
           var health = await res.json();
@@ -750,23 +759,23 @@
             if (health.gateway.tts_configured) ttsEnabled = true;
           }
           state.wsWaking = false;
+          state.wsConnecting = false;
           state.wsWakeAttempt = 0;
-          if (manualRetry) toast("云端网关已连接，正在载入实时会话…");
           return true;
         }
       } catch (_) {
         if (timer) clearTimeout(timer);
       }
       if (attempt < maxAttempts) {
-        await wait(1500);
+        await wait(2200 + attempt * 900);
       }
     }
     state.wsWaking = false;
     state.wsConnecting = false;
     state.wsWakeAttempt = 0;
     updateWsBadge();
-    setSubtitle("云端网关暂未响应，已切换本地离线仿真（点击右上角状态徽章可重连）");
-    toast("云端网关暂未响应，已切换离线仿真；可点右上角状态徽章重试连接");
+    setSubtitle("云端网关仍在部署或冷启动中，暂切本地离线仿真（稍等几秒点右上角徽章即可重连）");
+    toast("云端服务仍在启动中，请稍等几秒再点右上角「点此重连」");
     return false;
   }
 
@@ -828,6 +837,18 @@
   }
 
   let prewarmStarted = false;
+  function invalidateUploadedSceneCache(targetScene) {
+    if (targetScene) {
+      targetScene._uploadedSceneId = null;
+      targetScene._uploadPromise = null;
+    }
+    PRESET_SCENES.forEach(function (sc) {
+      sc._uploadedSceneId = null;
+      sc._uploadPromise = null;
+    });
+    prewarmStarted = false;
+  }
+
   function prewarmPresetScenes() {
     if (prewarmStarted || !agentEnabled || !location.pathname.startsWith("/app/")) return;
     prewarmStarted = true;
@@ -844,14 +865,25 @@
     })();
   }
 
+  var autoReconnectTimer = null;
   async function startUpload(scene, img, version) {
+    if (autoReconnectTimer) { clearTimeout(autoReconnectTimer); autoReconnectTimer = null; }
     state.wsConnecting = true;
     updateWsBadge();
     setStageSwitching(true, "正在加载「" + (scene.name || "场景") + "」并连接网关…");
     let sceneId = await ensureUploadedSceneId(scene, img);
-    const init = await postJSON("/api/sessions", {scene_id:sceneId,
-      control_mode:state.controlMode, experiment, budget_bytes:Math.min(10240,state.budgetBytes)});
-    if (version !== state.runToken) return;
+    let init;
+    try {
+      init = await postJSON("/api/sessions", {scene_id:sceneId,
+        control_mode:state.controlMode, experiment, budget_bytes:Math.min(10240,state.budgetBytes)});
+    } catch (err) {
+      // 云端重新部署或休眠重启后，内存图库已清空，旧 _uploadedSceneId 会返回 404 —— 自动清缓存重传图片即可无缝恢复！
+      invalidateUploadedSceneCache(scene);
+      sceneId = await ensureUploadedSceneId(scene, img);
+      init = await postJSON("/api/sessions", {scene_id:sceneId,
+        control_mode:state.controlMode, experiment, budget_bytes:Math.min(10240,state.budgetBytes)});
+    }
+    if (version !== state.runToken) { state.wsConnecting = false; return; }
     state.sessionId = init.session_id;
     state.lastSessionInit = init;
     syncBudgetControls(init.budget_bytes);
@@ -924,11 +956,32 @@
         return;
       }
     }
+    ws.onerror = () => {
+      if (current()) {
+        state.wsConnecting = false;
+        updateWsBadge();
+      }
+    };
     ws.onclose = () => {
       if (current()) {
+        var wasOnline = state.wsOnline;
+        state.wsConnecting = false;
         state.wsOnline = false;
         updateWsBadge();
         endTurn();
+        // 若此前在线、因云端更新部署短暂断开且当前空闲，3 秒后自动后台重连一次
+        if (wasOnline && !state.busy && !state.isReplayReadonly && location.pathname.startsWith("/app/")) {
+          if (autoReconnectTimer) clearTimeout(autoReconnectTimer);
+          autoReconnectTimer = setTimeout(async function () {
+            autoReconnectTimer = null;
+            if (state.wsOnline || state.wsConnecting || state.wsWaking || state.busy) return;
+            invalidateUploadedSceneCache(state.currentScene);
+            var ok = await detectLiveBackendCapabilities(false);
+            if (ok && !state.wsOnline && !state.busy) {
+              await loadSceneSession(state.currentScene, state.budgetBytes, { preserveQuery: true });
+            }
+          }, 3200);
+        }
       }
     };
     function askAgent(fields) {
@@ -1109,6 +1162,7 @@
     state.remote?.close();
     state.remote = null;
     state.wsOnline = false;
+    state.wsConnecting = false;
     updateWsBadge();
     state.remotePatches = new Map();
   }
@@ -2776,7 +2830,7 @@
     } else if (state.wsWaking) {
       badge.className = "lp-badge lp-badge--cyan";
       txt.textContent = state.wsWakeAttempt > 1
-        ? ("云端重连中 (" + state.wsWakeAttempt + "/3)…")
+        ? ("云端重连中 (" + state.wsWakeAttempt + "/5)…")
         : "正在唤醒云端网关…";
       badge.title = "正在等待 Render 云端后端唤醒（首次冷启动约 10–30 秒）";
     } else if (state.wsConnecting) {
@@ -2794,10 +2848,17 @@
     var badge = $("ws-status-badge");
     if (!badge || !location.pathname.startsWith("/app/")) return;
     badge.addEventListener("click", async function () {
-      if (state.wsOnline || state.wsConnecting || state.wsWaking) return;
+      if (state.wsOnline || state.wsWaking) return;
+      if (autoReconnectTimer) { clearTimeout(autoReconnectTimer); autoReconnectTimer = null; }
+      state.wsConnecting = false;
+      invalidateUploadedSceneCache(state.currentScene);
       var ok = await detectLiveBackendCapabilities(true);
       if (ok) {
-        loadSceneSession(state.currentScene, state.budgetBytes);
+        await loadSceneSession(state.currentScene, state.budgetBytes, { preserveQuery: true });
+        var ready = state.remote ? await waitForSocketOpen(state.remote, 5000) : false;
+        if (ready) {
+          toast("✓ 云端网关已重新连接，实时会话已恢复！");
+        }
       }
     });
   }
