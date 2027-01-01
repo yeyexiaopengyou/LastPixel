@@ -3036,18 +3036,112 @@
     $("btn-manual-send")?.addEventListener("click", sendManualRegionRequest);
     $("btn-manual-final")?.addEventListener("click", submitManualFinalAnswer);
 
-    // 7) 跨模态空间指代（pointer_hint）：非手动拖拽模式下点击右侧舞台即捕获归一化坐标
+    // 已获取高清切片放大审阅（0 额外字节 · 单击已变清切片或点「放大切片」放大，再点或 Esc 缩回原位）
+    var loupeState = { open: false, idx: 0, list: [] };
+    function getZoomableSlices() {
+      var list = [];
+      for (var i = 0; i < state.trace.length; i++) {
+        var pkt = state.trace[i] && state.trace[i].packet;
+        if (pkt && pkt.accepted && pkt.crop && pkt.crop.data_base64) {
+          list.push(pkt);
+        }
+      }
+      return list;
+    }
+    function renderLoupeIndex(idx) {
+      var list = loupeState.list;
+      if (!list.length) return;
+      loupeState.idx = clamp(idx, 0, list.length - 1);
+      var pkt = list[loupeState.idx];
+      var fmtName = (pkt.crop && pkt.crop.format) || "jpeg";
+      var src = "data:image/" + fmtName + ";base64," + stripDataUrl(pkt.crop.data_base64);
+      var imgEl = $("wb-loupe-img");
+      if (imgEl) imgEl.src = src;
+      var bytes = (pkt.crop.encoded_bytes || 0) + (pkt.crop.meta_bytes || 0);
+      if ($("wb-loupe-badge")) $("wb-loupe-badge").textContent = "切片 #" + String(pkt.round_index || (loupeState.idx + 1)).padStart(2, "0") + " · " + fmtBytes(bytes);
+      if ($("wb-loupe-meta")) $("wb-loupe-meta").textContent = "第 " + (loupeState.idx + 1) + " / " + list.length + " 片 · 0 额外字节（仅放大已回传像素）";
+      if ($("wb-loupe-bbox") && Array.isArray(pkt.bbox_norm)) {
+        $("wb-loupe-bbox").textContent = "归一化区域 [" + pkt.bbox_norm.map(function (v) { return Number(v).toFixed(3); }).join(", ") + "]";
+      }
+      if ($("btn-loupe-prev")) $("btn-loupe-prev").hidden = list.length <= 1;
+      if ($("btn-loupe-next")) $("btn-loupe-next").hidden = list.length <= 1;
+    }
+    function openSliceLoupe(targetIdx) {
+      var list = getZoomableSlices();
+      if (!list.length) {
+        toast("当前还没有已回传的高清切片，请先框选并发送选区请求");
+        return;
+      }
+      loupeState.list = list;
+      loupeState.open = true;
+      renderLoupeIndex(typeof targetIdx === "number" ? targetIdx : list.length - 1);
+      var ov = $("wb-slice-loupe");
+      if (ov) {
+        ov.hidden = false;
+        requestAnimationFrame(function () { ov.classList.add("is-open"); });
+      }
+    }
+    function closeSliceLoupe() {
+      var ov = $("wb-slice-loupe");
+      if (!ov || !loupeState.open) return;
+      loupeState.open = false;
+      ov.classList.remove("is-open");
+      setTimeout(function () { if (!loupeState.open) ov.hidden = true; }, 220);
+    }
+    $("btn-manual-zoom")?.addEventListener("click", function () { openSliceLoupe(); });
+    $("btn-loupe-close")?.addEventListener("click", closeSliceLoupe);
+    $("wb-loupe-stage")?.addEventListener("click", closeSliceLoupe);
+    $("wb-slice-loupe")?.addEventListener("click", function (ev) {
+      if (ev.target === $("wb-slice-loupe")) closeSliceLoupe();
+    });
+    $("btn-loupe-prev")?.addEventListener("click", function () {
+      renderLoupeIndex((loupeState.idx - 1 + loupeState.list.length) % loupeState.list.length);
+    });
+    $("btn-loupe-next")?.addEventListener("click", function () {
+      renderLoupeIndex((loupeState.idx + 1) % loupeState.list.length);
+    });
+
+    // 7) 跨模态空间指代（pointer_hint）+ Manual/双击点击已变清切片直接放大审阅
+    var stageDownPt = null;
+    activeStage.root.addEventListener("pointerdown", function (ev) {
+      stageDownPt = { x: ev.clientX, y: ev.clientY };
+    });
+    function hitTestZoomableSlice(nx, ny) {
+      var list = getZoomableSlices();
+      for (var i = list.length - 1; i >= 0; i--) {
+        var b = list[i].bbox_norm;
+        if (Array.isArray(b) && nx >= b[0] && nx <= b[2] && ny >= b[1] && ny <= b[3]) {
+          return i;
+        }
+      }
+      return -1;
+    }
     activeStage.root.addEventListener("click", function (ev) {
-      if (state.archived || !state.sessionId || state.controlMode === "manual" || state.copilotTakeover) return;
       var rect = activeStage.root.getBoundingClientRect();
       if (rect.width < 10 || rect.height < 10) return;
-      var pt = [
-        clamp((ev.clientX - rect.left) / rect.width, 0, 1),
-        clamp((ev.clientY - rect.top) / rect.height, 0, 1)
-      ];
+      var moved = stageDownPt ? Math.hypot(ev.clientX - stageDownPt.x, ev.clientY - stageDownPt.y) : 0;
+      if (moved > 6) return; // 拖拽框选不触发点击
+      var nx = clamp((ev.clientX - rect.left) / rect.width, 0, 1);
+      var ny = clamp((ev.clientY - rect.top) / rect.height, 0, 1);
+
+      if (state.controlMode === "manual" || state.copilotTakeover) {
+        var hit = hitTestZoomableSlice(nx, ny);
+        if (hit >= 0) openSliceLoupe(hit);
+        return;
+      }
+      if (state.archived || !state.sessionId) return;
+      var pt = [nx, ny];
       global.VoiceController?.setPointerHint?.(pt);
       setPointerHintUI(pt);
       appendLog("violet", "PointerHint", "已附加画布空间指代坐标 [" + pt[0].toFixed(3) + ", " + pt[1].toFixed(3) + "]");
+    });
+    activeStage.root.addEventListener("dblclick", function (ev) {
+      var rect = activeStage.root.getBoundingClientRect();
+      if (rect.width < 10 || rect.height < 10) return;
+      var nx = clamp((ev.clientX - rect.left) / rect.width, 0, 1);
+      var ny = clamp((ev.clientY - rect.top) / rect.height, 0, 1);
+      var hit = hitTestZoomableSlice(nx, ny);
+      if (hit >= 0) openSliceLoupe(hit);
     });
     $("pointer-hint-pill")?.addEventListener("click", clearPointerHint);
 
@@ -3126,7 +3220,20 @@
 
     global.addEventListener("keydown", function (ev) {
       if (tourState.open) {
-        if (ev.key === "Escape") { ev.preventDefault(); closeTour(false); return; }
+        if (loupeState.open) {
+        if (ev.key === "Escape") { ev.preventDefault(); closeSliceLoupe(); return; }
+        if (ev.key === "ArrowLeft" && loupeState.list.length > 1) {
+          ev.preventDefault();
+          renderLoupeIndex((loupeState.idx - 1 + loupeState.list.length) % loupeState.list.length);
+          return;
+        }
+        if (ev.key === "ArrowRight" && loupeState.list.length > 1) {
+          ev.preventDefault();
+          renderLoupeIndex((loupeState.idx + 1) % loupeState.list.length);
+          return;
+        }
+      }
+      if (ev.key === "Escape") { ev.preventDefault(); closeTour(false); return; }
         if (ev.key === "ArrowRight" || ev.key === "Enter") {
           ev.preventDefault();
           if (tourState.idx < TOUR_STEPS.length - 1) { tourState.idx++; renderTourStep(); }
@@ -3137,6 +3244,19 @@
           ev.preventDefault();
           tourState.idx--;
           renderTourStep();
+          return;
+        }
+      }
+      if (loupeState.open) {
+        if (ev.key === "Escape") { ev.preventDefault(); closeSliceLoupe(); return; }
+        if (ev.key === "ArrowLeft" && loupeState.list.length > 1) {
+          ev.preventDefault();
+          renderLoupeIndex((loupeState.idx - 1 + loupeState.list.length) % loupeState.list.length);
+          return;
+        }
+        if (ev.key === "ArrowRight" && loupeState.list.length > 1) {
+          ev.preventDefault();
+          renderLoupeIndex((loupeState.idx + 1) % loupeState.list.length);
           return;
         }
       }

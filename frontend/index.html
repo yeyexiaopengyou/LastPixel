@@ -1380,6 +1380,85 @@
       flex-wrap: wrap;
     }
 
+    /* ============ 已获取高清切片放大审阅浮层（0 额外字节 · 弹簧放大/缩回原位） ============ */
+    .wb-loupe-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 115;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(5, 8, 13, 0.80);
+      opacity: 0;
+      transition: opacity 220ms ease;
+      cursor: zoom-out;
+    }
+    .wb-loupe-overlay[hidden] {
+      display: none;
+    }
+    .wb-loupe-overlay.is-open {
+      opacity: 1;
+    }
+    .wb-loupe-card {
+      position: relative;
+      width: min(90vw, 780px);
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px 18px 14px;
+      border-radius: var(--lp-radius-l);
+      background: linear-gradient(180deg, rgba(20, 28, 39, 0.97), rgba(11, 16, 23, 0.99));
+      border: 1px solid rgba(255, 176, 32, 0.45);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78), 0 0 32px rgba(255, 176, 32, 0.14);
+      transform: scale(0.84) translateY(14px);
+      transition: transform 320ms var(--wb-spring);
+      cursor: default;
+    }
+    .wb-loupe-overlay.is-open .wb-loupe-card {
+      transform: scale(1) translateY(0);
+    }
+    .wb-loupe-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .wb-loupe-stage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 220px;
+      max-height: 62vh;
+      border-radius: 10px;
+      background: #070b10;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      overflow: hidden;
+      padding: 12px;
+      cursor: zoom-out;
+    }
+    .wb-loupe-stage img {
+      max-width: 100%;
+      max-height: 58vh;
+      width: auto;
+      height: auto;
+      min-width: min(560px, 80vw);
+      object-fit: contain;
+      image-rendering: auto;
+      border-radius: 6px;
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.55);
+    }
+    .wb-loupe-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--lp-text-2);
+    }
+
     @media (max-width: 1120px) {
       .wb-workspace { grid-template-columns: minmax(0, 1fr); }
       .wb-inspector { position: static; }
@@ -1598,6 +1677,7 @@ body {padding-bottom:180px}
                 <option value="binary">binary · 二值图</option>
               </select>
               <button id="btn-manual-send" disabled class="lp-btn lp-btn--primary lp-btn--sm" type="button">发送选区请求</button>
+              <button id="btn-manual-zoom" class="lp-btn lp-btn--sm" type="button" title="放大查看已回传的高清切片（0 额外字节，再点缩回原位）">🔍 放大切片</button>
               <button id="btn-manual-final" class="lp-btn lp-btn--mint lp-btn--sm" type="button">提交结论并揭晓</button>
             </div>
           </div>
@@ -1811,6 +1891,30 @@ body {padding-bottom:180px}
           <button id="btn-camera-capture" class="lp-btn lp-btn--primary lp-btn--sm" type="button">抓拍载入舞台</button>
           <button id="btn-camera-close" class="lp-btn lp-btn--sm" type="button">关闭</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 已获取高清切片放大审阅浮层（0 额外流量 · 点击或 Esc 缩回原位） -->
+  <div id="wb-slice-loupe" class="wb-loupe-overlay" hidden role="dialog" aria-modal="true" aria-label="已获取局部切片放大审阅">
+    <div class="wb-loupe-card" id="wb-loupe-card">
+      <div class="wb-loupe-head">
+        <div class="lp-row lp-row--wrap">
+          <span class="lp-badge lp-badge--amber" id="wb-loupe-badge">#01 · 局部高清切片</span>
+          <span class="lp-mono lp-dim" id="wb-loupe-meta" style="font-size:11.5px">0 额外字节 · 仅放大已付费回传像素</span>
+        </div>
+        <div class="lp-row">
+          <button id="btn-loupe-prev" class="lp-btn lp-btn--ghost lp-btn--sm" type="button" hidden>← 上一片</button>
+          <button id="btn-loupe-next" class="lp-btn lp-btn--ghost lp-btn--sm" type="button" hidden>下一片 →</button>
+          <button id="btn-loupe-close" class="lp-btn lp-btn--sm" type="button">缩回原位 (Esc)</button>
+        </div>
+      </div>
+      <div class="wb-loupe-stage" id="wb-loupe-stage" title="点击缩回原位">
+        <img id="wb-loupe-img" alt="已回传高清局部切片放大视图" />
+      </div>
+      <div class="wb-loupe-foot">
+        <span id="wb-loupe-bbox" class="lp-mono"></span>
+        <span>点击图片、空白处或按 Esc 即可平滑缩回原位</span>
       </div>
     </div>
   </div>
