@@ -1148,6 +1148,8 @@
   }
 
   function invalidateImage() {
+    clearTimeout(state.budgetDebounceTimer);
+    state.budgetDebounceTimer = null;
     state.busy = false;
     setSendingVisual(false);
     clearSelection();
@@ -1889,7 +1891,12 @@
 
     // 1) 复述 / 再说一遍（0 字节秒答）
     if (/^(再说一遍|再念一遍|重复一遍|重播|重播一下|重新播报|没听清|刚才说的啥|刚才结果是多少|刚才读数是多少)$/.test(clean)) {
-      if (global.VoiceController?.replayLast?.()) {
+      // A pending upload answer belongs to this gateway session. Browser
+      // speech history may instead contain a prompt from another turn.
+      if (!agentEnabled && state.remote && !state.archived && state.controlMode === "autonomous") {
+        if ($("query-input")) $("query-input").value = "再说一遍";
+        await startExplore(null, "repeat");
+      } else if (global.VoiceController?.replayLast?.()) {
         toast("🔊 正在为你重播上一条结论（0 B）");
         appendLog("mint", "VoiceAction", "0 字节语音复述上一轮答案");
       } else if (state.lastTurnContext && state.lastTurnContext.spokenScript) {
@@ -1929,14 +1936,14 @@
         speakReply("当前正在探索中，等这一轮跑完或说重置后就能修改预算。");
         return true;
       }
-      if (state.archived && !state.isReplayReadonly) state.archived = false;
+      if (state.archived) { speakReply("已揭晓，请先重置再调整预算。"); return true; }
       await loadSceneSession(state.currentScene, targetKb * 1024);
       speakReply("好的，视觉通信预算已调整为 " + targetKb + " 千字节。");
       return true;
     }
     if (/预算/.test(clean) && /(增加|加一点|上调|提高|调大|加预算)/.test(clean)) {
       if (state.busy) { speakReply("当前正在探索中，请稍候再调预算。"); return true; }
-      if (state.archived && !state.isReplayReadonly) state.archived = false;
+      if (state.archived) { speakReply("已揭晓，请先重置再调整预算。"); return true; }
       var stepUp = (raw.match(/(\d{1,2})/) ? Number(raw.match(/(\d{1,2})/)[1]) : 2);
       var maxKbUp = state.currentScene && state.currentScene.unverified ? 10 : 50;
       var nextKbUp = clamp(Math.round((state.budgetBytes || 10240) / 1024) + stepUp, 1, maxKbUp);
@@ -1946,7 +1953,7 @@
     }
     if (/预算/.test(clean) && /(减少|减一点|下调|降低|调小|省一点)/.test(clean)) {
       if (state.busy) { speakReply("当前正在探索中，请稍候再调预算。"); return true; }
-      if (state.archived && !state.isReplayReadonly) state.archived = false;
+      if (state.archived) { speakReply("已揭晓，请先重置再调整预算。"); return true; }
       var stepDn = (raw.match(/(\d{1,2})/) ? Number(raw.match(/(\d{1,2})/)[1]) : 2);
       var nextKbDn = clamp(Math.round((state.budgetBytes || 10240) / 1024) - stepDn, 1, 50);
       await loadSceneSession(state.currentScene, nextKbDn * 1024);
@@ -2127,6 +2134,7 @@
    * 主探索流程：语音/文本提问 → 意图识别 → 多轮主动视觉请求 / 记忆复用 → 终局播报
    * ------------------------------------------------------------------------ */
   async function startExplore(customTranscriptObj, exploreModeHint, recording) {
+    if (state.budgetDebounceTimer) return toast("正在应用预算，请稍候");
     // 1) 若当前正处于 Copilot 推荐确认或主动语音澄清等待阶段，无论 state.busy 是否为 true，语音与文字输入直接实时响应！
     if (state.copilotConfirmResolver || state.clarifyResolver) {
       var liveReply = (customTranscriptObj && customTranscriptObj.text) || (!customTranscriptObj ? $("query-input")?.value?.trim() : "");
@@ -2204,7 +2212,8 @@
         toast("未听清语音内容，未发送输入框文字，请再说一次");
         return;
       }
-      var qText = rawQText ? enrichConversationalQuery(rawQText) : "";
+      var qText = exploreModeHint === "repeat" ? "再说一遍" :
+        (rawQText ? enrichConversationalQuery(rawQText) : "");
       if (qInput && qText) qInput.value = qText;
       if (qText) {
         state.questionText = qText;
@@ -3533,7 +3542,7 @@
 
     // 4) 预算滑块与 5 档预设联动（0ms 实时预览底部预算水条 + 280ms 防抖避免连发请求）
     var slider = $("budget-slider");
-    var budgetDebounceTimer = null;
+
     function previewBudgetImmediately(bytes) {
       syncBudgetControls(bytes);
       var usedPreview = Math.min(state.usedBytes || state.thumbBytes || 0, bytes);
@@ -3549,9 +3558,6 @@
       if ($("remaining-bytes")) $("remaining-bytes").textContent = fmt(remPreview);
     }
     function applyBudgetKb(kb, immediate) {
-      if (state.archived && !state.isReplayReadonly && !state.busy) {
-        state.archived = false;
-      }
       var bytes = requestedBudgetBytes(state, kb);
       if (bytes === null) {
         // Range inputs move before the input event, including keyboard changes.
@@ -3559,15 +3565,15 @@
         return toast(state.archived ? "归档只读，请先选择新场景" : "探索期间不能更改预算，请先重置会话");
       }
       previewBudgetImmediately(bytes);
-      if (budgetDebounceTimer) {
-        clearTimeout(budgetDebounceTimer);
-        budgetDebounceTimer = null;
+      if (state.budgetDebounceTimer) {
+        clearTimeout(state.budgetDebounceTimer);
+        state.budgetDebounceTimer = null;
       }
       if (immediate) {
         loadSceneSession(state.currentScene, bytes);
       } else {
-        budgetDebounceTimer = setTimeout(function () {
-          budgetDebounceTimer = null;
+        state.budgetDebounceTimer = setTimeout(function () {
+          state.budgetDebounceTimer = null;
           loadSceneSession(state.currentScene, bytes);
         }, 280);
       }
@@ -3712,6 +3718,7 @@
           tryExecuteVoiceSystemCommand("再说一遍", true);
           return;
         }
+        if (state.archived) return toast("已揭晓，原会话只读。发送新问题可开启下一轮。");
         var q = kind === "memory" ? state.currentScene.followup_memory_q
           : state.currentScene.followup_adj_q;
         if ($("query-input") && q) $("query-input").value = q;

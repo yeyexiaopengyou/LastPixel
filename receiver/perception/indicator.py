@@ -12,13 +12,17 @@ def confirm_indicator(request, vlm, ocr):
             and "指示灯" in (vlm.target or "") and not vlm.alternatives):
         return None
     claim = re.fullmatch(r"(?:亮(?:起|着)?[，, ]+([红绿蓝])色|([红绿蓝])色[，, ]+亮(?:起|着)?)", vlm.answer.strip())
-    if not claim or (ocr and re.search(r"熄灭|未亮|不亮|关闭|\boff\b", ocr.answer or "", re.I)):
+    if not claim:
+        return None
+    color = claim[1] or claim[2]
+    label = (ocr.answer or ocr.evidence_text or "") if ocr else ""
+    if (re.search(r"熄灭|未亮|不亮|关闭|\boff\b", label, re.I)
+            or set(re.findall(r"[红绿蓝黄橙紫白]", label)) - {color}):
         return None
     import cv2
     import numpy as np
     from PIL import Image
 
-    color = claim[1] or claim[2]
     x, y, r, b = vlm.bbox_norm
     if (r-x)*(b-y) > .1:
         return None
@@ -33,7 +37,7 @@ def confirm_indicator(request, vlm, ocr):
     peak = rgb.max(axis=2)
     mid = np.partition(rgb, 1, axis=2)[:, :, 1]
     mask = ((peak >= 170) & (peak-mid >= 75)).astype(np.uint8)
-    _, _, stats, centers = cv2.connectedComponentsWithStats(mask)
+    _, labels, stats, centers = cv2.connectedComponentsWithStats(mask)
     # Do not pick one of multiple plausible lamps, or a flat printed label.
     candidates = [i for i in range(1, len(stats)) if stats[i,4] >= 9]
     if len(candidates) != 1:
@@ -48,6 +52,16 @@ def confirm_indicator(request, vlm, ocr):
     channel = "红绿蓝".index(color)
     dominant = pixels[:,:,channel]
     other = np.delete(pixels, channel, axis=2).max(axis=2)
+    # Contrast with the background alone cannot distinguish a printed dot
+    # from a lamp. Compare the core and inner rim of the same component,
+    # excluding antialiased outer edges and unrelated bright pixels.
+    yy, xx = np.nonzero(labels[v:v+height, u:u+width] == i)
+    radius = np.hypot((xx+u-cx)/width, (yy+v-cy)/height)
+    levels = dominant[yy, xx]
+    core = levels[radius <= .23]
+    rim = levels[(radius >= .33) & (radius <= .46)]
+    if core.size < 3 or rim.size < 5 or np.median(core) - np.median(rim) < 20:
+        return None
     ring = peak[max(0,v-height//2):v+height+height//2, max(0,u-width//2):u+width+width//2]
     if (np.count_nonzero(dominant-other >= 75) < .9*area or np.percentile(dominant, 90) < 220
             or np.median(ring) > 135 or np.percentile(dominant, 90)-np.median(ring) < 100):
