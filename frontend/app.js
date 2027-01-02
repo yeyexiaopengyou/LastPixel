@@ -3683,6 +3683,24 @@
       ev.preventDefault();
       switchPage("page-demo");
     });
+    // 顶栏 iOS 风格「⋯」开发/审计浮层菜单
+    (function wireTopbarMore() {
+      var btn = $("btn-topbar-more");
+      var pop = $("wb-topbar-popover");
+      if (!btn || !pop) return;
+      btn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var nextOpen = pop.hidden;
+        pop.hidden = !nextOpen;
+        btn.setAttribute("aria-expanded", String(nextOpen));
+      });
+      doc.addEventListener("click", function (ev) {
+        if (!pop.hidden && !pop.contains(ev.target) && ev.target !== btn) {
+          pop.hidden = true;
+          btn.setAttribute("aria-expanded", "false");
+        }
+      });
+    })();
 
     // 3) 三模式切换
     $$("#mode-seg .lp-segment__item").forEach(function (btn) {

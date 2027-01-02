@@ -1580,6 +1580,97 @@
     .wb-nav-badge[hidden] {
       display: none;
     }
+
+    /* ============ Apple HIG 顶栏精简与克制毛玻璃规范 ============ */
+    .lp-topbar {
+      background: rgba(10, 14, 20, 0.72) !important;
+      backdrop-filter: saturate(180%) blur(20px);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    }
+    .wb-topbar-meta {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      position: relative;
+    }
+    .wb-topbar-link {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--lp-text-2);
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+    .wb-topbar-link:hover {
+      background: rgba(255, 255, 255, 0.095);
+      color: var(--lp-text);
+      border-color: rgba(255, 255, 255, 0.18);
+      text-decoration: none;
+    }
+    .wb-topbar-more-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 50%;
+      justify-content: center;
+      font-size: 15px;
+      letter-spacing: 1px;
+    }
+    .wb-topbar-popover {
+      position: absolute;
+      top: calc(100% + 10px);
+      right: 0;
+      z-index: 80;
+      min-width: 228px;
+      padding: 10px;
+      border-radius: 14px;
+      background: rgba(18, 24, 34, 0.92);
+      backdrop-filter: saturate(180%) blur(24px);
+      -webkit-backdrop-filter: saturate(180%) blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transform-origin: top right;
+      animation: wb-fade-in 160ms ease both;
+    }
+    .wb-topbar-popover[hidden] {
+      display: none;
+    }
+    .wb-topbar-popover__row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--lp-text-3);
+      padding: 2px 4px;
+    }
+    .wb-topbar-popover .lp-btn {
+      width: 100%;
+      justify-content: center;
+    }
+    /* 克制柔化彩边，向 Apple Pro Dark 统一色系收敛 */
+    .wb-mode-bar--copilot {
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.045), rgba(22, 29, 40, 0.92)) !important;
+      border-color: rgba(255, 176, 32, 0.34) !important;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35) !important;
+    }
+    .wb-mode-bar--manual,
+    .wb-mode-bar--clarify {
+      background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(20, 27, 37, 0.92)) !important;
+      border-color: rgba(255, 255, 255, 0.14) !important;
+    }
     .wb-gallery-controls {
       display: inline-flex;
       align-items: center;
@@ -1717,19 +1808,25 @@ body {padding-bottom:180px}
       </nav>
 
       <div class="wb-topbar-meta">
-        <a href="./landing.html" class="lp-btn lp-btn--sm" title="查看 LastPixel 产品说明书与交互原理导览" style="height:28px;padding:0 10px;font-size:12px;text-decoration:none">
+        <a href="./landing.html" class="wb-topbar-link" title="查看 LastPixel 产品说明书与交互原理导览">
           产品说明
         </a>
-        <button id="btn-open-tour" class="lp-btn lp-btn--sm" type="button" title="打开 30 秒聚光灯交互导览" style="height:28px;padding:0 10px;font-size:12px;border-color:rgba(255,176,32,0.42);color:var(--lp-amber)">
-          ✦ 30秒引导
+        <button id="btn-open-tour" class="wb-topbar-link" type="button" title="打开 30 秒聚光灯交互导览">
+          引导
         </button>
-        <span class="lp-badge lp-badge--mint" id="contract-audit-badge" title="实时监听五号位 LastPixel.contracts.validate 逐字段契约审计">
-          <i class="lp-dot"></i>契约 V0.1 · 0 ERR
-        </span>
-        <button id="btn-gateway-demo" type="button" class="lp-btn lp-btn--primary lp-btn--sm" hidden>10KB 联调 · 模拟识别</button>
         <span class="lp-badge" id="ws-status-badge" title="后端 WebSocket 网关连接状态（离线时自动启用真实图像字节级编码仿真）">
           <i class="lp-dot" id="ws-dot"></i><span id="ws-text">离线真图仿真</span>
         </span>
+        <button id="btn-topbar-more" class="wb-topbar-link wb-topbar-more-btn" type="button" aria-haspopup="true" aria-expanded="false" title="开发联调与契约审计状态">⋯</button>
+        <div id="wb-topbar-popover" class="wb-topbar-popover" hidden role="menu" aria-label="开发与审计工具">
+          <div class="wb-topbar-popover__row">
+            <span>契约实时审计</span>
+            <span class="lp-badge lp-badge--mint" id="contract-audit-badge" title="实时监听五号位 LastPixel.contracts.validate 逐字段契约审计">
+              <i class="lp-dot"></i>契约 V0.1 · 0 ERR
+            </span>
+          </div>
+          <button id="btn-gateway-demo" type="button" class="lp-btn lp-btn--sm" hidden>10KB 联调 · 模拟识别</button>
+        </div>
       </div>
     </div>
   </header>
