@@ -82,6 +82,37 @@ def _try_import(module_name: str) -> Any | None:
         return None
 
 
+_TTS_ACRONYMS = frozenset({
+    "AC", "DC", "IC", "LED", "LCD", "OLED", "USB", "RS", "CH", "SW", "HV", "LV",
+    "AUX", "PCB", "CPU", "MCU", "GPU", "PWM", "RMS", "CV", "CC", "OCP", "OVP",
+    "OTP", "UVP", "VA", "KVA", "RPM", "KB", "MB", "GB", "HZ", "KHZ", "MHZ",
+    "ID", "IO", "IP", "UI", "AI", "OK", "NO", "NC", "COM", "GND", "VCC", "VDD",
+})
+_TTS_SHORT_WORDS = frozenset({
+    "ON", "OFF", "OUT", "LOW", "MAX", "MIN", "BUS", "FAN", "RUN", "SET", "KEY", "BOX", "LAB", "TOP", "END", "BAR",
+})
+
+
+def humanize_english_for_tts(text: str) -> str:
+    """Convert ALL-CAPS English nameplate words into Title Case so Chinese TTS pronounces
+    whole words ('Breaker and Relay Panel, Rack-B') instead of spelling B-R-E-A-K-E-R,
+    while keeping genuine technical acronyms (DC, AC, LED, SW, CH, RMS...) uppercase."""
+    if not text:
+        return text
+    out = re.sub(r"(?<=[A-Za-z])\s*&\s*(?=[A-Za-z])", " and ", text)
+    out = re.sub(r"(?<=[A-Za-z0-9])\s*[·•∙⋅]\s*(?=[A-Za-z0-9])", ", ", out)
+
+    def _word_case(match: re.Match[str]) -> str:
+        w = match.group(0)
+        if w in _TTS_ACRONYMS:
+            return w
+        if len(w) >= 4 or w in _TTS_SHORT_WORDS:
+            return w[0] + w[1:].lower()
+        return w
+
+    return re.sub(r"(?<![A-Za-z0-9])[A-Z]{2,}(?![A-Za-z0-9])", _word_case, out)
+
+
 def fallback_normalize_spoken_text(text: str) -> str:
     """Spoken text normalization fallback (`12.36V` -> `12.36 伏`, `STM32F103` spaced)."""
     out = re.sub(r"(\d+(?:\.\d+)?)\s*[Vv]\b", lambda m: f"{m.group(1)} 伏", text)
@@ -285,8 +316,9 @@ class ExternalModelGateway:
             from receiver.speech.dashscope_adapter import DashScopeTTS
             from receiver.speech.wording import spoken as reading
             audio = bytearray()
+            tts_input = humanize_english_for_tts(reading(text))
             try:
-                async for chunk in DashScopeTTS(self.settings.speech, "mp3").synthesize(reading(text)):
+                async for chunk in DashScopeTTS(self.settings.speech, "mp3").synthesize(tts_input):
                     audio.extend(chunk)
             except Exception as exc:
                 logger.warning(
@@ -314,7 +346,7 @@ class ExternalModelGateway:
 
                 async def _collect() -> None:
                     nonlocal edge_ttfa_ms
-                    async for chunk in edge_tts.Communicate(spoken, voice=edge_voice).stream():
+                    async for chunk in edge_tts.Communicate(humanize_english_for_tts(spoken), voice=edge_voice).stream():
                         if not isinstance(chunk, dict) or chunk.get("type") != "audio":
                             continue
                         data = chunk.get("data")

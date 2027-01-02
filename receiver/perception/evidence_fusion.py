@@ -41,7 +41,9 @@ def _first_reading(value: str) -> tuple[str, str] | None:
 
 def _same_value(a: str, b: str) -> bool:
     def normalize(s: str) -> str:
-        return s.casefold().replace(" ", "").replace("volt", "v").replace("伏特", "v").replace("伏", "v")
+        cleaned = s.casefold().replace(" ", "").replace("volt", "v").replace("伏特", "v").replace("伏", "v")
+        # Unify middle-dot / bullet separators on industrial nameplates (e.g. "·" vs "•").
+        return re.sub(r"[·•∙⋅・]", "·", cleaned)
     if normalize(a) == normalize(b):
         return True
     # OCR may read the display digits without the nearby "V" unit while the VLM
@@ -55,6 +57,21 @@ def _same_value(a: str, b: str) -> bool:
     if left is not None or right is not None:
         fa, fb = _first_reading(a), _first_reading(b)
         if fa and fb and fa[0] == fb[0] and (fa[1] == fb[1] or not fa[1] or not fb[1]):
+            return True
+    return False
+
+
+def _nameplate_text_corroborated(va: str, ocr: Observation | None) -> bool:
+    """True when VLM's non-numeric nameplate label is verbatim corroborated by a full line in OCR text."""
+    if not va or ocr is None or _pure_reading(va) is not None or _first_reading(va) is not None:
+        return False
+    norm_v = re.sub(r"[\s·•∙⋅・\-_:：,，]+", " ", va.casefold()).strip()
+    if len(norm_v) < 4:
+        return False
+    ocr_corpus = "\n".join(filter(None, [ocr.answer, ocr.text, ocr.evidence_text, *(ocr.alternatives or ())]))
+    for raw_line in ocr_corpus.splitlines():
+        norm_line = re.sub(r"[\s·•∙⋅・\-_:：,，]+", " ", raw_line.casefold()).strip()
+        if norm_line and (norm_v == norm_line or (len(norm_v) >= 6 and norm_v in norm_line)):
             return True
     return False
 
@@ -177,6 +194,9 @@ def fuse_observations(
                     va = oa
                     matched = True
                     break
+        if not matched and _nameplate_text_corroborated(va, ocr):
+            oa = va
+            matched = True
         if not matched:
             conflict_confidence = round(0.45 * (vlm.confidence if vlm else 0) + 0.40 * (ocr.confidence if ocr else 0) + 0.15 * spatial, 4)
             return PerceptionResult("needs_refinement", request.target_hint or (vlm.target if vlm else None),

@@ -81,6 +81,7 @@
   var lastSpokeEndAt = 0;
 
   var recognition = null;
+  var preemptRecognition = null;
   var wakeRecognition = null;
   var wakeEnabled = false;
   var wakeTriggeredFlag = false;
@@ -602,7 +603,72 @@
     }
   }
 
+  var TTS_ACRONYMS = {
+    AC:1, DC:1, IC:1, LED:1, LCD:1, OLED:1, USB:1, RS:1, CH:1, SW:1, HV:1, LV:1,
+    AUX:1, PCB:1, CPU:1, MCU:1, PWM:1, RMS:1, CV:1, CC:1, OCP:1, OVP:1, VA:1, RPM:1,
+    KB:1, MB:1, HZ:1, ID:1, IO:1, IP:1, UI:1, AI:1, GND:1, VCC:1
+  };
+  var TTS_SHORT_WORDS = {
+    ON:1, OFF:1, OUT:1, LOW:1, MAX:1, MIN:1, BUS:1, FAN:1, RUN:1, SET:1, KEY:1, BOX:1, LAB:1
+  };
+  function humanizeEnglishForSpeech(text) {
+    var s = String(text || "");
+    if (!s) return s;
+    s = s.replace(/([A-Za-z])\s*&\s*([A-Za-z])/g, "$1 and $2")
+         .replace(/([A-Za-z0-9])\s*[·•∙⋅]\s*([A-Za-z0-9])/g, "$1, $2");
+    return s.replace(/\b[A-Z]{2,}\b/g, function (w) {
+      if (TTS_ACRONYMS[w]) return w;
+      if (w.length >= 4 || TTS_SHORT_WORDS[w]) return w.charAt(0) + w.slice(1).toLowerCase();
+      return w;
+    });
+  }
+
+  /**
+   * 协同播报期“免等待抢话口令监听”：AI 还在说“我准备放大…”时，老用户随时说“确认/跳过/我来选”立刻 0ms 切断播报并执行！
+   */
+  function startPreemptListener(onCommandFn) {
+    stopPreemptListener();
+    if (recorder && recorder.state === "recording") return false;
+    var SR = global.SpeechRecognition || global.webkitSpeechRecognition;
+    if (!SR || typeof onCommandFn !== "function") return false;
+    try {
+      preemptRecognition = new SR();
+      preemptRecognition.lang = "zh-CN";
+      preemptRecognition.interimResults = true;
+      preemptRecognition.continuous = true;
+      preemptRecognition.onresult = function (ev) {
+        var heard = "";
+        for (var i = ev.resultIndex; i < ev.results.length; i++) {
+          heard += ev.results[i][0].transcript || "";
+        }
+        var hw = applyHotwords(heard.trim());
+        if (!hw.text) return;
+        if (onCommandFn(hw.text) === true) {
+          stopPreemptListener();
+          stopSpeech();
+        }
+      };
+      preemptRecognition.onerror = function () {};
+      preemptRecognition.onend = function () {
+        preemptRecognition = null;
+      };
+      preemptRecognition.start();
+      return true;
+    } catch (_) {
+      preemptRecognition = null;
+      return false;
+    }
+  }
+
+  function stopPreemptListener() {
+    if (preemptRecognition) {
+      try { preemptRecognition.onend = null; preemptRecognition.stop(); } catch (_) {}
+      preemptRecognition = null;
+    }
+  }
+
   function stopBrowserASR() {
+    stopPreemptListener();
     clearVadAsrTimer();
     if (recognition) {
       try { recognition.stop(); } catch (_) {}
@@ -613,6 +679,7 @@
   async function startRecording(opts) {
     opts = opts || {};
     stopWakeListener();
+    stopPreemptListener();
     if (isSpeaking) bargeIn({ silentToListening: true });
     if (recorder && recorder.state === "recording") {
       if (opts.autoLive) liveConfirmMode = true;
@@ -816,7 +883,7 @@
     }
     stopSpeech();
     isSpeaking = true;
-    var utter = new SpeechSynthesisUtterance(text);
+    var utter = new SpeechSynthesisUtterance(humanizeEnglishForSpeech(text));
     utter.lang = "zh-CN";
     utter.rate = 1.04;
     const generation = speechGeneration;
@@ -967,6 +1034,8 @@
     triggerWakeWord: triggerWakeWord,
     playWakeDing: playWakeDing,
     playListenCue: playListenCue,
+    startPreemptListener: startPreemptListener,
+    stopPreemptListener: stopPreemptListener,
     hasActiveMic: function () { return !!stream; },
     isLiveConfirm: function () { return liveConfirmMode; },
     startRecording: startRecording,

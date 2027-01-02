@@ -587,7 +587,9 @@
         ? (st.slices.length + " 片高清局部 · 已用 " + fmtBytes(state.usedBytes) + " / " + fmtBytes(state.budgetBytes))
         : "等待会话初始化";
     }
-
+    if ($("btn-stage-zoom")) {
+      $("btn-stage-zoom").hidden = st.slices.length === 0;
+    }
   }
 
   /* --------------------------------------------------------------------------
@@ -1198,6 +1200,7 @@
     $("answer-banner-host").innerHTML = "";
     $("reveal-host").innerHTML = "";
     if ($("btn-stage-truth")) $("btn-stage-truth").hidden = true;
+    if ($("btn-stage-zoom")) $("btn-stage-zoom").hidden = true;
 
     $$("#contract-pills [data-contract]").forEach(function (el) { el.className = "lp-badge"; });
 
@@ -1698,6 +1701,7 @@
     cancelPendingInteractiveSpeech();
     var vc = global.VoiceController;
     if (vc) {
+      vc.stopPreemptListener?.();
       if (vc.isSpeaking && vc.isSpeaking()) vc.stop();
       if (vc.isRecording && vc.isRecording()) vc.cancelRecording();
     }
@@ -2065,11 +2069,25 @@
     return new Promise(function (resolve) {
       state.copilotConfirmResolver = resolve;
       var isThisActive = function () { return state.copilotConfirmResolver === resolve; };
-      setInteractiveLivePill("copilot", "speaking", "🔊 AI 正在询问…（播完自动开麦，也可随时打断）");
-      setSubtitle("Copilot 协同：准备放大「" + naturalTarget + "」（预计 " + fmt(estBytes) + " B）· 播完直接说「确认 / 跳过 / 我来选」");
+      setInteractiveLivePill("copilot", "speaking", "🔊 AI 询问中 · 无需等播完，随时可直说「确认 / 跳过 / 我来选」");
+      setSubtitle("Copilot 协同：准备放大「" + naturalTarget + "」（预计 " + fmt(estBytes) + " B）· 随时可直接开口说「确认 / 跳过 / 我来选」");
+
+      // 老用户免等待抢话：弹窗第 0ms 即同步开启轻量抢话口令监听，AI 还在说话时就能瞬间听懂“确认/跳过/我来选”！
+      if (isAiLiveEnabled()) {
+        global.VoiceController?.startPreemptListener?.(function (heardText) {
+          if (!isThisActive()) return true;
+          var parsed = parseCopilotVoiceCommand(heardText);
+          if (parsed.action === "confirm" || parsed.action === "skip" || parsed.action === "takeover" || parsed.action === "redirect") {
+            tryConsumeInteractiveReply(heardText, null, true);
+            return true;
+          }
+          return false;
+        });
+      }
 
       var promptScript = "我准备放大" + naturalTarget + "，大约消耗" + formatBytesForSpeech(estBytes) + "，要看这里吗？";
       speakInteractivePrompt(promptScript, isThisActive, function () {
+        global.VoiceController?.stopPreemptListener?.();
         startInteractiveAutoListen("copilot", isThisActive);
       });
     });
@@ -2079,6 +2097,7 @@
     var bar = $("copilot-bar");
     if (bar) bar.classList.remove("is-open");
     if (activeStage) activeStage.clearRecommendation();
+    global.VoiceController?.stopPreemptListener?.();
     if (state.copilotConfirmResolver) {
       var vc = global.VoiceController;
       if (vc && vc.isRecording && vc.isRecording() && vc.isLiveConfirm && vc.isLiveConfirm()) {
@@ -3936,6 +3955,7 @@
     state._openSliceLoupe = openSliceLoupe;
     state._closeSliceLoupe = closeSliceLoupe;
     $("btn-manual-zoom")?.addEventListener("click", function () { openSliceLoupe(); });
+    $("btn-stage-zoom")?.addEventListener("click", function () { openSliceLoupe(); });
     $("btn-loupe-close")?.addEventListener("click", closeSliceLoupe);
     $("wb-loupe-stage")?.addEventListener("click", closeSliceLoupe);
     $("wb-slice-loupe")?.addEventListener("click", function (ev) {
@@ -3971,9 +3991,13 @@
       var nx = clamp((ev.clientX - rect.left) / rect.width, 0, 1);
       var ny = clamp((ev.clientY - rect.top) / rect.height, 0, 1);
 
+      var hit = hitTestZoomableSlice(nx, ny);
+      // 全模式（Autonomous / Copilot / Manual）通用：只要不是正在按麦说话指路，单击已变清的高清切片直接弹出 0 字节放大镜！
+      if (hit >= 0 && !global.VoiceController?.isRecording?.()) {
+        openSliceLoupe(hit);
+        return;
+      }
       if (state.controlMode === "manual" || state.copilotTakeover) {
-        var hit = hitTestZoomableSlice(nx, ny);
-        if (hit >= 0) openSliceLoupe(hit);
         return;
       }
       if (state.archived || !state.sessionId) return;

@@ -98,7 +98,7 @@ def _attribute(hint: str) -> str | None:
         return "state"
     if any(token in lowered for token in ("型号", "名称", "品牌", "厂家", "model")):
         return "model"
-    if any(token in lowered for token in ("文字", "标识", "标签", "text")):
+    if any(token in lowered for token in ("文字", "标识", "标签", "铭牌", "面板", "标题", "内容", "写了什么", "写着", "text", "nameplate", "label", "panel")):
         return "text"
     if any(token in hint for token in _NUMERIC_QUESTION_HINTS):
         return "numeric"
@@ -326,6 +326,8 @@ class OpenAICompatibleOCRClient(OpenAICompatibleVLMClient):
             raise ValueError("question must be a non-empty string")
         content = self._chat(self._messages(image, question, target_hint))
         try:
-            return parse_observation(content)
+            # Keep target=None like PaddleOCRClient so free-form Chinese target synonyms
+            # from an LLM-backed OCR endpoint never falsely conflict with VLM's target label.
+            return replace(parse_observation(content), target=None)
         except VLMClientError as exc:
             raise OCRClientError(f"VLM-OCR 返回结果非法: {exc}") from exc
