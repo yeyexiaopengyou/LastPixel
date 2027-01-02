@@ -1974,7 +1974,12 @@ body {padding-bottom:180px}
             <div class="lp-kicker">SESSION ARCHIVE &amp; REPLAY</div>
             <h2 class="lp-h2" style="font-size:22px">单局探索轨迹与语音协同归档卡</h2>
           </div>
-          <span class="lp-badge lp-badge--mint" id="archive-count-badge">0 局归档</span>
+          <div class="lp-row lp-row--wrap">
+            <span class="lp-badge lp-badge--mint" id="archive-count-badge">0 局归档</span>
+            <button id="btn-archive-import" class="lp-btn lp-btn--sm" type="button" title="导入之前导出的回放 JSON（单局或合集）">导入回放 JSON</button>
+            <button id="btn-archive-export-all" class="lp-btn lp-btn--sm" type="button" title="导出当前全部归档为一个 JSON">导出全部</button>
+            <input id="archive-file-input" type="file" accept=".json,application/json" hidden />
+          </div>
         </div>
         <div id="replay-cards-container" class="wb-replay-grid"></div>
         <div id="explorer-empty" class="pv-empty">暂无归档记录 —— 在 Live Demo 完成任意一局探索后将自动归档至此处，支持一键回放与导出 JSON。</div>

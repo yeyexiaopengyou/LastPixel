@@ -214,7 +214,84 @@
     }
   }
 
+  var STORE_KEY = "lp_replay_archive_v1";
+  var STORE_MAX = 8;
+
+  function readStore() {
+    try {
+      var arr = JSON.parse(global.localStorage.getItem(STORE_KEY) || "[]");
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+
+  function slim(item) {
+    return {
+      replay_id: item.replay_id, timestamp: item.timestamp, title: item.title,
+      scene_type: item.scene_type, control_mode: item.control_mode,
+      budget_bytes: item.budget_bytes, actual_bytes: item.actual_bytes,
+      question_text: item.question_text, session_init: item.session_init,
+      steps: item.steps, transcripts: item.transcripts, dialogue: item.dialogue,
+      final_reveal: item.final_reveal, simulated: item.simulated
+    };
+  }
+
+  /** 保存到浏览器本地（刷新后仍可回看），最多保留最近 8 局，容量不足时自动丢弃最旧的。 */
+  function persist(item) {
+    if (!item || item.simulated) return false;
+    var list = readStore().filter(function (x) { return x.replay_id !== item.replay_id; });
+    list.push(slim(item));
+    list = list.slice(-STORE_MAX);
+    while (list.length) {
+      try {
+        global.localStorage.setItem(STORE_KEY, JSON.stringify(list));
+        return true;
+      } catch (_) {
+        list.shift();
+      }
+    }
+    return false;
+  }
+
+  function restore(containerEl, opts) {
+    var saved = readStore();
+    saved.forEach(function (raw) {
+      var item = normalize(raw);
+      item._normalized = true;
+      renderReplayCard(containerEl, item, opts);
+    });
+    return saved.length;
+  }
+
+  function exportAll(items) {
+    var list = (items && items.length ? items : readStore()).map(function (x) { return slim(x._normalized ? x : normalize(x)); });
+    if (!list.length) return false;
+    var blob = new Blob([JSON.stringify({ schema_version: "V0.1", exported_at: new Date().toISOString(), replays: list }, null, 2)], { type: "application/json" });
+    var a = doc.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "lastpixel_replays_" + list.length + ".json";
+    doc.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 600);
+    return true;
+  }
+
+  /** 解析导入的 JSON（单局或 {replays:[...]} 合集），返回归一化后的列表；不合法则抛错。 */
+  function parseImported(text) {
+    var data = JSON.parse(text);
+    var rows = Array.isArray(data) ? data : (Array.isArray(data.replays) ? data.replays : [data]);
+    var out = rows.filter(function (r) {
+      return r && typeof r === "object" && (r.final_reveal || r.steps);
+    }).map(function (r) { return normalize(r); });
+    if (!out.length) throw new Error("no replay");
+    return out;
+  }
+
   global.ReplayCard = {
+    persist: persist,
+    restore: restore,
+    exportAll: exportAll,
+    parseImported: parseImported,
     renderReplayCard: renderReplayCard,
     render: renderReplayCard,
     replay: replay,

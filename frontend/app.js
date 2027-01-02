@@ -1533,6 +1533,9 @@
     global.ReplayCard.renderReplayCard(box, record, {
       onReplay: function (item) { replayArchivedSession(item); }
     });
+    if (global.ReplayCard.persist && !global.ReplayCard.persist(global.ReplayCard.normalize(record))) {
+      appendLog("amber", "Archive", "浏览器本地存储已满，本局未自动保存，请点卡片「导出 JSON」备份");
+    }
   }
 
   /* --------------------------------------------------------------------------
@@ -4416,6 +4419,32 @@
         }).catch(function () { toast("扩展示例未加载"); });
     }
     preloadSampleReplays();
+    (function initArchiveStore() {
+      var box = $("replay-cards-container");
+      var RC = global.ReplayCard;
+      if (!box || !RC) return;
+      var onReplay = function (item) { replayArchivedSession(item); };
+      if (RC.restore) RC.restore(box, { onReplay: onReplay });
+      var fileIn = $("archive-file-input");
+      $("btn-archive-import")?.addEventListener("click", function () { fileIn?.click(); });
+      fileIn?.addEventListener("change", function () {
+        var f = fileIn.files && fileIn.files[0];
+        fileIn.value = "";
+        if (!f) return;
+        f.text().then(function (txt) {
+          var items = RC.parseImported(txt);
+          items.forEach(function (it) {
+            it._normalized = true;
+            RC.renderReplayCard(box, it, { onReplay: onReplay });
+            RC.persist(it);
+          });
+          toast("已导入 " + items.length + " 局回放，点卡片「重放」即可回看");
+        }).catch(function () { toast("导入失败：请选择从本系统导出的回放 JSON"); });
+      });
+      $("btn-archive-export-all")?.addEventListener("click", function () {
+        if (!RC.exportAll()) toast("暂无可导出的归档（完成一局探索后会自动保存）");
+      });
+    })();
     if (slider) slider.style.setProperty("--pct", ((10 - 1) / 49 * 100).toFixed(1) + "%");
     detectLiveBackendCapabilities().then(function () {
       loadSceneSession(PRESET_SCENES[0], 10240);
