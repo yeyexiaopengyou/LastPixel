@@ -1378,6 +1378,9 @@
       var confBadge = !abst && fr.confidence != null
         ? '<span class="lp-badge lp-badge--amber">置信度 ' + Number(fr.confidence).toFixed(2) + '</span>'
         : "";
+      var archiveJumpHtml = !state.isReplayReadonly
+        ? '<button type="button" class="lp-btn lp-btn--sm" id="btn-banner-archive" title="查看自动保存的本局探索归档，支持逐步重放或导出 JSON 备份" style="border-color:rgba(61,220,151,0.42);color:var(--lp-mint);white-space:nowrap">📼 已自动归档 · 去回看 / 导出 →</button>'
+        : "";
       bannerHost.innerHTML =
         '<div class="wb-answer-banner' + (abst ? ' is-abstained' : '') + '">' +
           '<div class="lp-stack lp-stack--sm" style="flex:1;min-width:240px">' +
@@ -1390,7 +1393,14 @@
             '</div>' +
             '<div style="font-size:15px;font-weight:700">' + esc(fr.answer_text) + '</div>' +
           '</div>' +
+          archiveJumpHtml +
         '</div>';
+      $("btn-banner-archive")?.addEventListener("click", function () {
+        switchPage("page-explorer");
+        setTimeout(function () {
+          $("replay-cards-container")?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }, 80);
+      });
     }
 
     if (fr.evidence_bbox_norm && !fr.abstained) {

@@ -160,6 +160,11 @@
     if (emptyEl) emptyEl.hidden = true;
     var countBadge = $("archive-count-badge");
     if (countBadge) countBadge.textContent = containerEl.children.length + " 局归档";
+    var navBadge = $("nav-archive-badge");
+    if (navBadge) {
+      navBadge.textContent = String(containerEl.children.length);
+      navBadge.hidden = containerEl.children.length === 0;
+    }
     return card;
   }
 

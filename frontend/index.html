@@ -1559,6 +1559,27 @@
     .wb-gallery-grid.is-expanded .wb-gallery-item {
       flex: initial;
     }
+    .wb-nav-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 17px;
+      height: 17px;
+      margin-left: 6px;
+      padding: 0 5px;
+      border-radius: 999px;
+      background: rgba(61, 220, 151, 0.2);
+      border: 1px solid rgba(61, 220, 151, 0.55);
+      color: var(--lp-mint);
+      font-family: var(--lp-font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+      vertical-align: middle;
+    }
+    .wb-nav-badge[hidden] {
+      display: none;
+    }
     .wb-gallery-controls {
       display: inline-flex;
       align-items: center;
@@ -1691,7 +1712,7 @@ body {padding-bottom:180px}
 
       <nav class="lp-segment wb-nav-tabs" role="tablist" aria-label="主工作台视图切换">
         <button class="lp-segment__item is-active tab-btn" data-target="page-demo" role="tab" aria-selected="true" type="button">Live Demo · 实时对比</button>
-        <button class="lp-segment__item tab-btn" data-target="page-explorer" role="tab" aria-selected="false" type="button">Explorer · 探索与回放</button>
+        <button class="lp-segment__item tab-btn" data-target="page-explorer" role="tab" aria-selected="false" type="button">Explorer · 探索与回放<span id="nav-archive-badge" class="wb-nav-badge" hidden>0</span></button>
         <button class="lp-segment__item tab-btn" data-target="page-benchmark" role="tab" aria-selected="false" type="button">Benchmark · 实验评测</button>
       </nav>
 
@@ -1973,6 +1994,7 @@ body {padding-bottom:180px}
           <div>
             <div class="lp-kicker">SESSION ARCHIVE &amp; REPLAY</div>
             <h2 class="lp-h2" style="font-size:22px">单局探索轨迹与语音协同归档卡</h2>
+            <p class="lp-dim" style="font-size:12px;margin:4px 0 0">本机最近 8 局探索已自动保存（刷新页面不丢失），支持随时一键重放、导出 JSON 备份或导入历史文件复现</p>
           </div>
           <div class="lp-row lp-row--wrap">
             <span class="lp-badge lp-badge--mint" id="archive-count-badge">0 局归档</span>
