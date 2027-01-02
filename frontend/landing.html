@@ -1,0 +1,2141 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="LastPixel 产品说明书与交互导览 —— 当整张图只允许传输 10KB（10,240 Bytes），用自然语音与主动视觉看清真正关键的那一小块。">
+  <title>LastPixel｜产品说明书 · 如果整个世界只能传输 10KB</title>
+  <link rel="stylesheet" href="./styles.css">
+  <style>
+    /* =========================================================================
+     * LastPixel · Product Guide & Interactive Landing (iOS HIG Unified Edition)
+     * 遵循 Apple Human Interface Guidelines：
+     *   - Translucent Materials (saturate 180% + backdrop blur 24px + 0.5px 镜面内高光)
+     *   - Concentric Squircle Geometry (外层 26px / 内嵌 16px 同心圆角)
+     *   - Physics Spring Motion (cubic-bezier(0.32, 0.72, 0, 1))
+     *   - 44px 最小触控热区、Tabular Nums 等宽数字对齐、SF/苹方清晰字阶
+     * ======================================================================= */
+    :root {
+      --ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
+      --ios-bounce: cubic-bezier(0.34, 1.45, 0.64, 1);
+      --ios-glass: rgba(19, 27, 37, 0.68);
+      --ios-glass-elevated: rgba(26, 36, 49, 0.76);
+      --ios-glass-pill: rgba(255, 255, 255, 0.06);
+      --ios-border: rgba(255, 255, 255, 0.10);
+      --ios-border-strong: rgba(255, 255, 255, 0.18);
+      --ios-specular: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      --ios-radius-card: 26px;
+      --ios-radius-inner: 16px;
+      --ios-radius-ctrl: 12px;
+    }
+
+    body.landing-ios {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", var(--lp-font-sans);
+      background: var(--lp-bg);
+      color: var(--lp-text);
+      overflow-x: hidden;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 顶部 iOS 悬浮毛玻璃导航栏 */
+    .ios-nav-wrap {
+      position: sticky;
+      top: 12px;
+      z-index: 90;
+      padding-inline: var(--lp-gutter);
+      margin-top: 12px;
+    }
+    .ios-nav {
+      position: relative;
+      overflow: hidden;
+      max-width: 1220px;
+      margin: 0 auto;
+      min-height: 56px;
+      padding: 8px 10px 8px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      border-radius: var(--lp-radius-pill);
+      background: rgba(14, 20, 28, 0.72);
+      backdrop-filter: saturate(180%) blur(26px);
+      -webkit-backdrop-filter: saturate(180%) blur(26px);
+      border: 1px solid var(--ios-border);
+      box-shadow: var(--ios-specular), 0 16px 40px rgba(0, 0, 0, 0.42);
+    }
+    .ios-nav__links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .ios-nav__link {
+      padding: 7px 14px;
+      border-radius: var(--lp-radius-pill);
+      color: var(--lp-text-2);
+      font-size: 13.5px;
+      font-weight: 500;
+      text-decoration: none;
+      transition: color 200ms var(--ios-spring), background 200ms var(--ios-spring);
+    }
+    .ios-nav__link:hover,
+    .ios-nav__link.is-active {
+      color: var(--lp-text);
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .ios-nav__cta {
+      min-height: 40px;
+      padding: 0 18px;
+      border-radius: var(--lp-radius-pill);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--lp-text-inverse);
+      background: linear-gradient(180deg, #ffc145 0%, var(--lp-amber) 100%);
+      text-decoration: none;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 20px rgba(255, 176, 32, 0.28);
+      transition: transform 220ms var(--ios-spring), filter 200ms ease, box-shadow 220ms var(--ios-spring);
+    }
+    .ios-nav__cta:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.05);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 10px 26px rgba(255, 176, 32, 0.36);
+    }
+    .ios-nav__cta:active {
+      transform: scale(0.97);
+    }
+
+    /* 版心与通用章节排版 */
+    .ios-container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding-inline: var(--lp-gutter);
+    }
+    .ios-section {
+      padding-block: clamp(56px, 8vw, 96px);
+      position: relative;
+    }
+    .ios-section-head {
+      max-width: 720px;
+      margin: 0 auto clamp(34px, 5vw, 52px);
+      text-align: center;
+    }
+    .ios-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 13px;
+      border-radius: var(--lp-radius-pill);
+      background: var(--ios-glass-pill);
+      border: 1px solid var(--ios-border);
+      box-shadow: var(--ios-specular);
+      color: var(--lp-amber);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+    }
+    .ios-eyebrow i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 10px currentColor;
+    }
+    .ios-h2 {
+      margin: 14px 0 12px;
+      font-size: clamp(28px, 3.6vw, 44px);
+      font-weight: 750;
+      line-height: 1.16;
+      letter-spacing: -0.032em;
+    }
+    .ios-sub {
+      margin: 0;
+      color: var(--lp-text-2);
+      font-size: clamp(15px, 1.3vw, 17.5px);
+      line-height: 1.68;
+    }
+
+    /* 通用 iOS 毛玻璃卡片 + 指针镜面追光 */
+    .ios-card {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--ios-radius-card);
+      background: var(--ios-glass);
+      backdrop-filter: saturate(165%) blur(22px);
+      -webkit-backdrop-filter: saturate(165%) blur(22px);
+      border: 1px solid var(--ios-border);
+      box-shadow: var(--ios-specular), 0 20px 50px rgba(0, 0, 0, 0.36);
+      transition: transform 360ms var(--ios-spring), border-color 260ms ease, box-shadow 360ms var(--ios-spring);
+    }
+    .ios-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      opacity: 0;
+      background: radial-gradient(
+        360px circle at var(--mx, 50%) var(--my, 0%),
+        rgba(255, 255, 255, 0.085),
+        transparent 70%
+      );
+      transition: opacity 280ms ease;
+    }
+    .ios-card:hover::before {
+      opacity: 1;
+    }
+    .ios-card:hover {
+      border-color: var(--ios-border-strong);
+    }
+
+    /* =========================================================================
+     * 1. 首屏 Hero + 可交互 10KB 主动视觉探照台
+     * ======================================================================= */
+    .hero-wrap {
+      padding-top: clamp(32px, 5vh, 64px);
+      padding-bottom: clamp(44px, 7vh, 84px);
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      align-items: center;
+      gap: clamp(28px, 4.5vw, 64px);
+    }
+    .hero-title {
+      margin: 18px 0 18px;
+      font-size: clamp(36px, 4.9vw, 68px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.045em;
+    }
+    .hero-title .grad-amber {
+      display: block;
+      background: linear-gradient(135deg, #ffd479 0%, var(--lp-amber) 52%, #ff8a3d 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-lead {
+      margin: 0;
+      color: var(--lp-text-2);
+      font-size: clamp(15.5px, 1.28vw, 18px);
+      line-height: 1.72;
+    }
+    .hero-actions {
+      margin-top: 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+    .ios-btn-primary,
+    .ios-btn-secondary {
+      min-height: 48px;
+      padding: 0 24px;
+      border-radius: var(--lp-radius-pill);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 650;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 240ms var(--ios-spring), box-shadow 240ms var(--ios-spring), background 200ms ease;
+    }
+    .ios-btn-primary {
+      color: var(--lp-text-inverse);
+      background: linear-gradient(180deg, #ffc44d 0%, var(--lp-amber) 100%);
+      border: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 12px 30px rgba(255, 176, 32, 0.30);
+    }
+    .ios-btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 16px 36px rgba(255, 176, 32, 0.4);
+    }
+    .ios-btn-secondary {
+      color: var(--lp-text);
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid var(--ios-border-strong);
+      box-shadow: var(--ios-specular);
+    }
+    .ios-btn-secondary:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 255, 255, 0.11);
+    }
+    .ios-btn-primary:active,
+    .ios-btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    .hero-metrics {
+      margin-top: 30px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .hero-metric {
+      padding: 12px 14px;
+      border-radius: var(--ios-radius-inner);
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--ios-border);
+      box-shadow: var(--ios-specular);
+    }
+    .hero-metric strong {
+      display: block;
+      font-family: var(--lp-font-mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--lp-text);
+    }
+    .hero-metric span {
+      display: block;
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--lp-text-3);
+    }
+
+    /* 右侧交互探照台 */
+    .stage-card {
+      padding: 14px;
+      background: rgba(15, 22, 30, 0.82);
+    }
+    .stage-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    /* iOS 原生滑块分段控件 */
+    .ios-seg {
+      position: relative;
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 1fr;
+      padding: 3px;
+      border-radius: var(--lp-radius-pill);
+      background: rgba(0, 0, 0, 0.42);
+      border: 1px solid var(--ios-border);
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+    .ios-seg__pill {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: calc((100% - 6px) / var(--seg-count, 2));
+      border-radius: var(--lp-radius-pill);
+      background: rgba(255, 255, 255, 0.14);
+      border: 0.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+      transform: translateX(calc(var(--seg-idx, 0) * 100%));
+      transition: transform 340ms var(--ios-spring);
+      pointer-events: none;
+    }
+    .ios-seg button {
+      position: relative;
+      z-index: 1;
+      min-height: 32px;
+      padding: 0 14px;
+      border: 0;
+      background: transparent;
+      color: var(--lp-text-2);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 200ms ease;
+    }
+    .ios-seg button[aria-selected="true"] {
+      color: var(--lp-text);
+    }
+
+    /* 灵动岛式实时预算胶囊 */
+    .stage-island {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: var(--lp-radius-pill);
+      background: rgba(0, 0, 0, 0.52);
+      border: 1px solid var(--ios-border);
+      font-family: var(--lp-font-mono);
+      font-size: 12px;
+      color: var(--lp-mint);
+    }
+    .stage-island.is-warn {
+      color: var(--lp-red);
+      border-color: rgba(255, 93, 93, 0.32);
+    }
+    .stage-island__dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+    }
+
+    .stage-viewport {
+      position: relative;
+      border-radius: var(--ios-radius-inner);
+      overflow: hidden;
+      border: 1px solid var(--ios-border);
+      background: #090e13;
+    }
+    .stage-viewport svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      user-select: none;
+    }
+    /* SVG 取景框平滑弹簧过渡 */
+    #clip-rect,
+    #focus-frame {
+      transition:
+        x 460ms var(--ios-spring),
+        y 460ms var(--ios-spring),
+        width 460ms var(--ios-spring),
+        height 460ms var(--ios-spring),
+        transform 460ms var(--ios-spring),
+        opacity 260ms ease;
+    }
+    .svg-hotspot {
+      cursor: pointer;
+      fill: transparent;
+      stroke: rgba(255, 255, 255, 0.16);
+      stroke-width: 1.2;
+      stroke-dasharray: 4 4;
+      rx: 8px;
+      transition: stroke 200ms ease, fill 200ms ease;
+    }
+    .svg-hotspot:hover {
+      stroke: var(--lp-amber);
+      fill: rgba(255, 176, 32, 0.06);
+    }
+
+    /* 舞台下方语音提问热点切换条 */
+    .stage-targets {
+      margin-top: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stage-target-btn {
+      min-height: 44px;
+      padding: 8px 11px;
+      border-radius: var(--ios-radius-ctrl);
+      border: 1px solid var(--ios-border);
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--lp-text-2);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 550;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      transition: all 220ms var(--ios-spring);
+    }
+    .stage-target-btn:hover {
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--lp-text);
+    }
+    .stage-target-btn.is-active {
+      background: var(--lp-amber-soft);
+      border-color: rgba(255, 176, 32, 0.45);
+      color: var(--lp-text);
+      box-shadow: 0 0 0 1px rgba(255, 176, 32, 0.16);
+    }
+    .stage-target-btn:active {
+      transform: scale(0.97);
+    }
+    .stage-target-btn small {
+      font-family: var(--lp-font-mono);
+      font-size: 11px;
+      color: var(--lp-amber);
+    }
+
+    /* 舞台底部实时语音播报胶囊 */
+    .stage-caption {
+      margin-top: 10px;
+      padding: 12px 15px;
+      border-radius: var(--ios-radius-inner);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--ios-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .stage-voice-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+    .mini-wave {
+      display: inline-flex;
+      align-items: center;
+      gap: 2.5px;
+      height: 18px;
+      flex: 0 0 auto;
+    }
+    .mini-wave i {
+      width: 2.5px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--lp-mint);
+      animation: wave-bounce 1.1s ease-in-out infinite;
+    }
+    .mini-wave i:nth-child(2) { animation-delay: 0.15s; height: 14px; }
+    .mini-wave i:nth-child(3) { animation-delay: 0.30s; height: 18px; }
+    .mini-wave i:nth-child(4) { animation-delay: 0.45s; height: 11px; }
+    .mini-wave.is-muted i {
+      animation: none;
+      height: 5px;
+      background: var(--lp-red);
+    }
+    @keyframes wave-bounce {
+      0%, 100% { transform: scaleY(0.55); opacity: 0.65; }
+      50% { transform: scaleY(1.1); opacity: 1; }
+    }
+    .stage-q {
+      font-size: 12px;
+      color: var(--lp-text-3);
+    }
+    .stage-a {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--lp-text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stage-val {
+      font-family: var(--lp-font-mono);
+      font-size: 19px;
+      font-weight: 750;
+      color: var(--lp-amber);
+      white-space: nowrap;
+    }
+    .stage-val.is-abstain {
+      font-size: 13.5px;
+      color: var(--lp-red);
+    }
+
+    /* =========================================================================
+     * 2. Bento Grid 核心原理（为什么 10KB 能看清？）
+     * ======================================================================= */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .bento-card {
+      padding: clamp(22px, 2.6vw, 30px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .bento-span-7 { grid-column: span 7; }
+    .bento-span-5 { grid-column: span 5; }
+    .bento-span-6 { grid-column: span 6; }
+
+    .bento-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      border: 1px solid var(--ios-border);
+      box-shadow: var(--ios-specular);
+    }
+    .bento-icon--amber { background: var(--lp-amber-soft); color: var(--lp-amber); }
+    .bento-icon--mint  { background: var(--lp-mint-soft);  color: var(--lp-mint); }
+    .bento-icon--cyan  { background: var(--lp-cyan-soft);  color: var(--lp-cyan); }
+    .bento-icon--violet{ background: var(--lp-violet-soft);color: var(--lp-violet); }
+
+    .bento-card h3 {
+      margin: 12px 0 8px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .bento-card p {
+      margin: 0;
+      color: var(--lp-text-2);
+      font-size: 14.5px;
+      line-height: 1.66;
+    }
+
+    /* 预算分配可视化条 */
+    .budget-compare {
+      display: grid;
+      gap: 12px;
+      padding: 15px;
+      border-radius: var(--ios-radius-inner);
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid var(--ios-border);
+    }
+    .bc-row {
+      display: grid;
+      gap: 6px;
+    }
+    .bc-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--lp-text-2);
+    }
+    .bc-head strong {
+      font-family: var(--lp-font-mono);
+    }
+    .bc-track {
+      height: 10px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+    }
+    .bc-seg-bad { width: 93%; background: linear-gradient(90deg, #525d6b, #7c8896); border-radius: 99px; }
+    .bc-seg-thumb { width: 12%; background: var(--lp-cyan); border-radius: 99px 3px 3px 99px; }
+    .bc-seg-roi { width: 18%; background: linear-gradient(90deg, var(--lp-amber), var(--lp-mint)); border-radius: 3px 99px 99px 3px; }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .ios-tag {
+      padding: 5px 11px;
+      border-radius: var(--lp-radius-pill);
+      font-size: 12px;
+      font-weight: 550;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--ios-border);
+      color: var(--lp-text-2);
+    }
+    .ios-tag--mint { color: var(--lp-mint); background: var(--lp-mint-soft); border-color: rgba(61, 220, 151, 0.25); }
+    .ios-tag--amber { color: var(--lp-amber); background: var(--lp-amber-soft); border-color: rgba(255, 176, 32, 0.25); }
+    .ios-tag--red { color: var(--lp-red); background: var(--lp-red-soft); border-color: rgba(255, 93, 93, 0.25); }
+
+    /* =========================================================================
+     * 3. 四步上手说明书（左侧步骤列表 + 右侧动态 iOS 交互预览卡）
+     * ======================================================================= */
+    .steps-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: 22px;
+      align-items: stretch;
+    }
+    .steps-list {
+      display: grid;
+      gap: 12px;
+    }
+    .step-item {
+      width: 100%;
+      padding: 18px 20px;
+      border-radius: 20px;
+      background: rgba(19, 27, 37, 0.5);
+      border: 1px solid var(--ios-border);
+      color: inherit;
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: grid;
+      grid-template-columns: 38px minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+      transition: all 280ms var(--ios-spring);
+    }
+    .step-item:hover {
+      background: rgba(26, 36, 49, 0.72);
+    }
+    .step-item.is-active {
+      background: var(--ios-glass-elevated);
+      border-color: rgba(255, 176, 32, 0.45);
+      box-shadow: var(--ios-specular), 0 14px 34px rgba(0, 0, 0, 0.32);
+      transform: translateX(4px);
+    }
+    .step-num {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--lp-font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--lp-text-2);
+      transition: all 240ms var(--ios-spring);
+    }
+    .step-item.is-active .step-num {
+      background: var(--lp-amber);
+      color: var(--lp-text-inverse);
+      box-shadow: 0 4px 14px rgba(255, 176, 32, 0.35);
+    }
+    .step-item h4 {
+      margin: 0 0 5px;
+      font-size: 16.5px;
+      font-weight: 700;
+    }
+    .step-item p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--lp-text-2);
+      line-height: 1.6;
+    }
+
+    /* 右侧步骤动态演示窗 */
+    .step-preview {
+      padding: clamp(22px, 3vw, 32px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .step-preview__badge {
+      font-family: var(--lp-font-mono);
+      font-size: 12px;
+      color: var(--lp-amber);
+      letter-spacing: 0.08em;
+    }
+    .step-preview__title {
+      margin: 6px 0 8px;
+      font-size: 22px;
+      font-weight: 750;
+    }
+    .step-preview__desc {
+      margin: 0;
+      color: var(--lp-text-2);
+      font-size: 14.5px;
+      line-height: 1.66;
+    }
+    .step-mock {
+      padding: 18px;
+      border-radius: var(--ios-radius-inner);
+      background: rgba(7, 11, 16, 0.72);
+      border: 1px solid var(--ios-border);
+      min-height: 196px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 12px;
+      transition: opacity 220ms ease, transform 280ms var(--ios-spring);
+    }
+    .step-mock.is-switching {
+      opacity: 0;
+      transform: translateY(8px) scale(0.99);
+    }
+    .mock-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid var(--ios-border);
+      font-size: 12.5px;
+    }
+    .mock-triptych {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .mock-tri-box {
+      padding: 12px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--ios-border);
+      text-align: center;
+      font-size: 12px;
+    }
+    .mock-tri-box strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 12.5px;
+      color: var(--lp-text);
+    }
+    .step-tips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--ios-border);
+      font-size: 12.5px;
+      color: var(--lp-text-2);
+    }
+
+    /* =========================================================================
+     * 4. 三种控制模式交互对比（iOS Segmented Control 3-way）
+     * ======================================================================= */
+    .modes-shell {
+      padding: clamp(24px, 3.2vw, 38px);
+    }
+    .modes-toolbar {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 28px;
+    }
+    .modes-seg {
+      --seg-count: 3;
+      width: min(560px, 100%);
+    }
+    .modes-seg button {
+      min-height: 40px;
+      font-size: 13.5px;
+    }
+    .mode-panel {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      gap: 26px;
+      align-items: center;
+      transition: opacity 220ms ease, transform 280ms var(--ios-spring);
+    }
+    .mode-panel.is-switching {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    .mode-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--lp-font-mono);
+      font-size: 12px;
+      font-weight: 650;
+      padding: 4px 11px;
+      border-radius: var(--lp-radius-pill);
+    }
+    .mode-title {
+      margin: 12px 0 10px;
+      font-size: clamp(22px, 2.4vw, 30px);
+      font-weight: 750;
+      letter-spacing: -0.025em;
+    }
+    .mode-desc {
+      margin: 0 0 18px;
+      color: var(--lp-text-2);
+      font-size: 15px;
+      line-height: 1.68;
+    }
+    .mode-specs {
+      display: grid;
+      gap: 10px;
+    }
+    .mode-spec-row {
+      padding: 12px 15px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid var(--ios-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13.5px;
+    }
+    .mode-spec-row span { color: var(--lp-text-3); }
+    .mode-spec-row strong { color: var(--lp-text); text-align: right; }
+
+    .mode-flow-card {
+      padding: 20px;
+      border-radius: var(--ios-radius-inner);
+      background: rgba(7, 11, 16, 0.68);
+      border: 1px solid var(--ios-border);
+      display: grid;
+      gap: 10px;
+    }
+    .flow-node {
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--ios-border);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .flow-node code {
+      font-family: var(--lp-font-mono);
+      font-size: 11.5px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.07);
+      color: var(--lp-amber);
+    }
+
+    /* =========================================================================
+     * 5. 三大工作台速览 & 五大通信契约流水线
+     * ======================================================================= */
+    .pages-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .page-card {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .page-card h3 {
+      margin: 10px 0 8px;
+      font-size: 19px;
+      font-weight: 720;
+    }
+    .page-card p {
+      margin: 0;
+      color: var(--lp-text-2);
+      font-size: 14px;
+      line-height: 1.65;
+    }
+    .page-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--lp-amber);
+      font-size: 13.5px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .page-link:hover { text-decoration: underline; }
+
+    .contracts-bar {
+      margin-top: 20px;
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .contracts-flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--lp-font-mono);
+      font-size: 12px;
+    }
+    .contract-chip {
+      padding: 5px 11px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--ios-border);
+      color: var(--lp-text);
+    }
+    .contracts-arrow {
+      color: var(--lp-text-3);
+    }
+
+    /* =========================================================================
+     * 6. iOS Inset Grouped 手风琴 FAQ & 底部行动区
+     * ======================================================================= */
+    .faq-group {
+      max-width: 860px;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    .faq-item + .faq-item {
+      border-top: 1px solid var(--ios-border);
+    }
+    .faq-btn {
+      width: 100%;
+      min-height: 58px;
+      padding: 18px 24px;
+      background: transparent;
+      border: 0;
+      color: var(--lp-text);
+      font-family: inherit;
+      font-size: 15.5px;
+      font-weight: 620;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      transition: background 180ms ease;
+    }
+    .faq-btn:hover {
+      background: rgba(255, 255, 255, 0.035);
+    }
+    .faq-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.07);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      color: var(--lp-text-2);
+      flex: 0 0 auto;
+      transition: transform 280ms var(--ios-spring), background 200ms ease, color 200ms ease;
+    }
+    .faq-item.is-open .faq-icon {
+      transform: rotate(45deg);
+      background: var(--lp-amber-soft);
+      color: var(--lp-amber);
+    }
+    .faq-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 320ms var(--ios-spring);
+    }
+    .faq-item.is-open .faq-body {
+      grid-template-rows: 1fr;
+    }
+    .faq-body__inner {
+      overflow: hidden;
+    }
+    .faq-body__content {
+      padding: 0 24px 20px;
+      color: var(--lp-text-2);
+      font-size: 14.5px;
+      line-height: 1.7;
+    }
+
+    .cta-banner {
+      padding: clamp(34px, 5vw, 54px);
+      text-align: center;
+      background:
+        radial-gradient(520px 240px at 50% 0%, rgba(255, 176, 32, 0.16), transparent 72%),
+        var(--ios-glass);
+    }
+    .cta-banner h2 {
+      margin: 12px 0 12px;
+      font-size: clamp(26px, 3.2vw, 38px);
+      font-weight: 780;
+      letter-spacing: -0.03em;
+    }
+    .cta-banner p {
+      max-width: 580px;
+      margin: 0 auto 26px;
+      color: var(--lp-text-2);
+      font-size: 15.5px;
+    }
+
+    .ios-footer {
+      border-top: 1px solid var(--lp-line);
+      padding-block: 22px 34px;
+      color: var(--lp-text-3);
+      font-size: 12.5px;
+    }
+    .ios-footer__inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* 顶栏底部阅读进度细光丝 & 全屏多层景深视差光球 */
+    .ios-nav__progress {
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      bottom: 0;
+      height: 2px;
+      pointer-events: none;
+      overflow: hidden;
+      border-radius: 99px;
+    }
+    .ios-nav__progress i {
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform-origin: left center;
+      transform: scaleX(var(--scroll-p, 0));
+      background: linear-gradient(90deg, var(--lp-amber), var(--lp-mint), var(--lp-cyan));
+      opacity: 0.85;
+    }
+    .parallax-ambient {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    .parallax-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(88px);
+      will-change: transform;
+      opacity: 0.52;
+    }
+    .parallax-orb--1 {
+      width: 520px;
+      height: 520px;
+      top: 8%;
+      left: -8%;
+      background: radial-gradient(circle, rgba(255, 176, 32, 0.22), transparent 68%);
+    }
+    .parallax-orb--2 {
+      width: 480px;
+      height: 480px;
+      top: 42%;
+      right: -10%;
+      background: radial-gradient(circle, rgba(61, 220, 151, 0.19), transparent 68%);
+    }
+    .parallax-orb--3 {
+      width: 560px;
+      height: 560px;
+      top: 78%;
+      left: 24%;
+      background: radial-gradient(circle, rgba(79, 195, 255, 0.16), transparent 70%);
+    }
+
+    /* 视差层独立使用 transform，与入场滑行的 translate/scale 互不干扰 */
+    [data-parallax] {
+      transform: translate3d(0, var(--py, 0px), 0);
+      will-change: transform;
+    }
+
+    /* 超长距离惯性滑行滚动进入动效（iOS 长尾阻尼减速） */
+    .reveal-on-scroll {
+      --rx: 0px;
+      --ry: 96px;
+      opacity: 0;
+      filter: blur(8px);
+      translate: var(--rx) var(--ry);
+      scale: 0.935;
+      transition:
+        opacity 860ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+        filter 860ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+        translate 1080ms cubic-bezier(0.19, 1, 0.22, 1) var(--reveal-delay, 0ms),
+        scale 1080ms cubic-bezier(0.19, 1, 0.22, 1) var(--reveal-delay, 0ms);
+      will-change: translate, scale, opacity, filter;
+    }
+    .reveal-on-scroll.reveal-left  { --rx: -56px; --ry: 84px; }
+    .reveal-on-scroll.reveal-right { --rx: 56px;  --ry: 84px; }
+    .reveal-on-scroll.is-visible {
+      opacity: 1;
+      filter: blur(0px);
+      translate: 0px 0px;
+      scale: 1;
+    }
+
+    @media (max-width: 960px) {
+      .ios-nav__links { display: none; }
+      .hero-grid,
+      .steps-layout,
+      .mode-panel,
+      .pages-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .bento-span-7,
+      .bento-span-5,
+      .bento-span-6 {
+        grid-column: span 12;
+      }
+      .stage-targets {
+        grid-template-columns: 1fr;
+      }
+      .reveal-on-scroll.reveal-left,
+      .reveal-on-scroll.reveal-right {
+        --rx: 0px;
+        --ry: 78px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+      .reveal-on-scroll {
+        opacity: 1;
+        filter: none;
+        translate: none;
+        scale: 1;
+      }
+      [data-parallax] {
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="landing-ios">
+
+  <!-- 多层景深滚动视差环境光球 -->
+  <div class="parallax-ambient" aria-hidden="true">
+    <span class="parallax-orb parallax-orb--1" data-orb-speed="-0.22"></span>
+    <span class="parallax-orb parallax-orb--2" data-orb-speed="0.18"></span>
+    <span class="parallax-orb parallax-orb--3" data-orb-speed="-0.26"></span>
+  </div>
+
+  <!-- ================= 顶部 iOS 悬浮毛玻璃导航栏 ================= -->
+  <div class="ios-nav-wrap">
+    <header class="ios-nav" id="ios-nav">
+      <div class="ios-nav__progress" aria-hidden="true"><i></i></div>
+      <a class="lp-brand" href="./landing.html" aria-label="LastPixel 产品说明书首页">
+        <span class="lp-brand__mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <span class="lp-brand__name">LastPixel</span>
+      </a>
+
+      <nav class="ios-nav__links" aria-label="说明书章节导航">
+        <a class="ios-nav__link" href="#principles">核心原理</a>
+        <a class="ios-nav__link" href="#guide">四步上手</a>
+        <a class="ios-nav__link" href="#modes">三种模式</a>
+        <a class="ios-nav__link" href="#workbenches">三大工作台</a>
+        <a class="ios-nav__link" href="#faq">常见问题</a>
+      </nav>
+
+      <a class="ios-nav__cta" href="./index.html">
+        <span>进入主工作台</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </header>
+  </div>
+
+  <main>
+    <!-- ================= 1. 首屏 Hero + 可交互 10KB 主动视觉探照台 ================= -->
+    <section class="ios-container hero-wrap">
+      <div class="hero-grid">
+        <div class="hero-copy" data-parallax="-26">
+          <span class="ios-eyebrow"><i></i>neXus AI · Track 04 语音与多模态 · 产品说明书</span>
+          <h1 class="hero-title">
+            如果整个世界
+            <span class="grad-amber">只能传输 10KB</span>
+          </h1>
+          <p class="hero-lead">
+            传统整图压缩把有限带宽平均撒给整张画面，结果所有仪表与铭牌尽数模糊。<br>
+            <strong>LastPixel</strong> 让你直接开口提问——AI 先用 <code>1.2KB</code> 看清全局轮廓，再把剩余预算精准聚焦在答案所在的那一小块，并用自然语音汇报道出可核验的读数。
+          </p>
+
+          <div class="hero-actions">
+            <a class="ios-btn-primary" href="./index.html">
+              <span>开始实时体验</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a class="ios-btn-secondary" href="#guide">
+              <span>阅读 3 分钟使用指南</span>
+              <span aria-hidden="true">↓</span>
+            </a>
+          </div>
+
+          <div class="hero-metrics" aria-label="核心验证指标">
+            <div class="hero-metric">
+              <strong>10,240 B</strong>
+              <span>精确到 1 字节硬账本</span>
+            </div>
+            <div class="hero-metric">
+              <strong>3,040 B</strong>
+              <span>实验室单轮锁定读数</span>
+            </div>
+            <div class="hero-metric">
+              <strong>0 Bytes</strong>
+              <span>跨轮记忆缓存追问开销</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 右侧可玩交互舞台：点选热点或切换传统压缩立即体验 -->
+        <div class="ios-card stage-card" data-parallax="38" aria-label="可交互 10KB 主动视觉演示台">
+          <div class="stage-top">
+            <div class="ios-seg" id="hero-view-seg" role="tablist" aria-label="对比视图切换" style="--seg-count:2; --seg-idx:0;">
+              <span class="ios-seg__pill" aria-hidden="true"></span>
+              <button type="button" role="tab" aria-selected="true" data-view="lastpixel">LastPixel 主动视觉</button>
+              <button type="button" role="tab" aria-selected="false" data-view="traditional">传统 10KB 整图压缩</button>
+            </div>
+            <div class="stage-island" id="stage-island">
+              <span class="stage-island__dot"></span>
+              <span id="stage-bytes-text">已用 3,040 / 10,240 B</span>
+            </div>
+          </div>
+
+          <div class="stage-viewport">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 450" role="img" aria-labelledby="art-title">
+              <title id="art-title">工业控制柜可交互对比示意图：点击不同区域查看局部高清切片</title>
+              <defs>
+                <linearGradient id="ambient" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#222d37"/><stop offset="1" stop-color="#080b0f"/></linearGradient>
+                <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#5d6b74"/><stop offset="1" stop-color="#26333f"/></linearGradient>
+                <linearGradient id="lcd" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#dbe2cb"/><stop offset="1" stop-color="#9ca88f"/></linearGradient>
+                <radialGradient id="falloff"><stop offset=".44" stop-color="#0a0d11" stop-opacity="0"/><stop offset="1" stop-color="#0a0d11" stop-opacity=".76"/></radialGradient>
+                <filter id="blur"><feGaussianBlur stdDeviation="5.6"/></filter>
+                <clipPath id="window">
+                  <rect id="clip-rect" x="478" y="158" width="186" height="96" rx="8"/>
+                </clipPath>
+
+                <g id="cabinet">
+                  <rect width="760" height="450" fill="url(#ambient)"/>
+                  <path d="M-25 94H790M-25 392H790" stroke="#52626c" opacity=".28" stroke-width="5"/>
+                  <rect x="64" y="44" width="632" height="362" rx="22" fill="#0b141b" stroke="#566775" stroke-width="3"/>
+                  <rect x="80" y="58" width="600" height="334" rx="13" fill="url(#metal)"/>
+                  <path d="M96 102H664M96 364H664" stroke="#b8c6ce" opacity=".42"/>
+                  <rect x="108" y="118" width="544" height="222" rx="10" fill="#32404d" stroke="#212c37" stroke-width="2"/>
+                  <path d="M132 302H632M164 303v37m82-37v37m112-37v37m150-37v37m76-37v37" fill="none" stroke="#1b2631" stroke-width="8"/>
+
+                  <!-- 热点 1：左侧工业设备铭牌 -->
+                  <rect x="132" y="142" width="146" height="108" rx="7" fill="#c7d2d6" stroke="#5a6872" stroke-width="1.5"/>
+                  <rect x="142" y="152" width="126" height="18" rx="3" fill="#18242e"/>
+                  <text x="149" y="165" fill="#ffb020" font-family="Consolas, monospace" font-size="10.5" font-weight="700">LASTPIXEL · PSU</text>
+                  <text x="144" y="188" fill="#18232c" font-family="Consolas, monospace" font-size="12" font-weight="700">SN: LP-4800X</text>
+                  <text x="144" y="206" fill="#273540" font-family="Consolas, monospace" font-size="10.5" font-weight="600">OUT: 24.0V / 5.0A</text>
+                  <text x="144" y="223" fill="#273540" font-family="Consolas, monospace" font-size="10">GRADE: IP65 IND.</text>
+                  <path d="M144 234h120" stroke="#5a6872" stroke-width="1.2"/>
+
+                  <!-- 热点 2：中央继电器与温控状态屏 -->
+                  <rect x="294" y="142" width="158" height="128" rx="9" fill="#15232d" stroke="#586a78" stroke-width="1.5"/>
+                  <text x="310" y="164" fill="#9fb2c1" font-family="monospace" font-size="9.5" letter-spacing="1.4">RELAY &amp; THERMAL</text>
+                  <rect x="308" y="174" width="130" height="40" rx="5" fill="#0a141a" stroke="#2c4150"/>
+                  <text x="318" y="199" fill="#3ddc97" font-family="Consolas, monospace" font-size="17" font-weight="700">38.4°C · OK</text>
+                  <circle cx="324" cy="238" r="10" fill="#3ddc97"/>
+                  <circle cx="373" cy="238" r="10" fill="#ffb020"/>
+                  <circle cx="422" cy="238" r="10" fill="#465663"/>
+                  <text x="314" y="258" fill="#8ea1b0" font-family="monospace" font-size="8.5">RUN    LOAD   FAULT</text>
+
+                  <!-- 热点 3：右侧数字万用表 -->
+                  <rect x="468" y="128" width="198" height="196" rx="12" fill="#16222c" stroke="#82909a" stroke-width="2"/>
+                  <text x="486" y="153" fill="#bac8cf" font-family="monospace" font-size="9" letter-spacing="2.4">DIGITAL MULTIMETER</text>
+                  <rect x="486" y="165" width="164" height="78" rx="5" fill="#091416"/>
+                  <rect x="494" y="172" width="148" height="64" rx="3" fill="url(#lcd)"/>
+                  <text x="504" y="216" fill="#203129" font-family="Consolas, monospace" font-size="35" font-weight="700">12.36</text>
+                  <text x="617" y="216" fill="#203129" font-family="monospace" font-size="18" font-weight="700">V</text>
+                  <text x="504" y="230" fill="#3a4f44" font-family="monospace" font-size="8.5" font-weight="700">DC · CV MODE · AUTO</text>
+                  <circle cx="568" cy="283" r="24" fill="#293c49" stroke="#718291" stroke-width="2"/>
+                  <path d="M568 265v13" stroke="#ffb020" stroke-width="3" stroke-linecap="round"/>
+
+                  <g fill="#172530" stroke="#a7b3bb">
+                    <circle cx="100" cy="78" r="4"/><circle cx="660" cy="78" r="4"/>
+                    <circle cx="100" cy="374" r="4"/><circle cx="660" cy="374" r="4"/>
+                  </g>
+                </g>
+              </defs>
+
+              <!-- 底层全局模糊视图 -->
+              <rect width="760" height="450" fill="url(#ambient)"/>
+              <use href="#cabinet" filter="url(#blur)" opacity=".78"/>
+              <rect width="760" height="450" fill="url(#falloff)"/>
+
+              <!-- 局部高清锐化窗口（LastPixel 模式下激活） -->
+              <g id="sharp-layer">
+                <use href="#cabinet" clip-path="url(#window)"/>
+                <rect id="focus-frame" x="478" y="158" width="186" height="96" rx="8" fill="none" stroke="var(--lp-amber)" stroke-width="2.4"/>
+              </g>
+
+              <!-- 三个可直接点击的透明感应热区 -->
+              <rect class="svg-hotspot" data-spot="meter" x="476" y="156" width="190" height="100" aria-label="点击查看右侧万用表"/>
+              <rect class="svg-hotspot" data-spot="plate" x="126" y="136" width="158" height="120" aria-label="点击查看左侧设备铭牌"/>
+              <rect class="svg-hotspot" data-spot="relay" x="288" y="136" width="170" height="140" aria-label="点击查看中央温控模块"/>
+            </svg>
+          </div>
+
+          <!-- 3 个可点选语音提问目标 -->
+          <div class="stage-targets" role="group" aria-label="点击切换提问目标">
+            <button type="button" class="stage-target-btn is-active" data-spot="meter">
+              <span>⚡ 右侧万用表电压</span>
+              <small>+1,818 B</small>
+            </button>
+            <button type="button" class="stage-target-btn" data-spot="plate">
+              <span>🏷️ 左侧铭牌序列号</span>
+              <small>+1,638 B</small>
+            </button>
+            <button type="button" class="stage-target-btn" data-spot="relay">
+              <span>🌡️ 中央模块温度</span>
+              <small>+1,468 B</small>
+            </button>
+          </div>
+
+          <div class="stage-caption" aria-live="polite">
+            <div class="stage-voice-left">
+              <span class="mini-wave" id="stage-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+              <div style="min-width:0">
+                <div class="stage-q" id="stage-q">语音提问：「右侧数字万用表的电压是多少？」</div>
+                <div class="stage-a" id="stage-a">TTS 播报：“十二点三六伏，直流恒压模式”</div>
+              </div>
+            </div>
+            <strong class="stage-val" id="stage-val">12.36 V</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 2. 核心原理 Bento Grid ================= -->
+    <section class="ios-section ios-container" id="principles">
+      <div class="ios-section-head reveal-on-scroll" data-parallax="-18">
+        <span class="ios-eyebrow"><i></i>核心设计原理 · What Deserves to Be Seen?</span>
+        <h2 class="ios-h2">不把带宽浪费在背景上，<br>只为你的问题传输像素</h2>
+        <p class="ios-sub">
+          在工业巡检、应急通信、水下或卫星回传等极限弱网环境中，一张 8MB 的 4K 现场图如果被硬压成 10KB，关键细节将彻底损毁。LastPixel 把“传什么”的决定权交给人与 AI 的语音闭环。
+        </p>
+      </div>
+
+      <div class="bento-grid">
+        <!-- Bento 1 -->
+        <article class="ios-card bento-card bento-span-7 reveal-on-scroll reveal-left" data-parallax="-18" style="--reveal-delay:0ms">
+          <div>
+            <span class="bento-icon bento-icon--amber">🎯</span>
+            <h3>打破整图平均主义：先看轮廓，再补刀锋</h3>
+            <p>
+              就像人眼先用余光扫视全貌、再用中央凹（Fovea）凝视细节：发送端先花约 <strong>1.2KB</strong> 传一张极低清全局缩略图，AI 听懂你的问题后定位目标区域，只把那 <strong>3%~8%</strong> 的关键面积做定字节高清裁剪回传。
+            </p>
+          </div>
+          <div class="budget-compare">
+            <div class="bc-row">
+              <div class="bc-head">
+                <span>传统 10KB 整图压缩（平均摊给 100% 画面 → 数字全糊）</span>
+                <strong>9,520 B / 10,240 B</strong>
+              </div>
+              <div class="bc-track"><span class="bc-seg-bad"></span></div>
+            </div>
+            <div class="bc-row">
+              <div class="bc-head">
+                <span>LastPixel 主动视觉（1.2KB 缩略图 + 1.8KB 关键表盘 → 清晰可读）</span>
+                <strong style="color:var(--lp-mint)">3,040 B / 10,240 B（省 70%）</strong>
+              </div>
+              <div class="bc-track"><span class="bc-seg-thumb"></span><span class="bc-seg-roi"></span></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Bento 2 -->
+        <article class="ios-card bento-card bento-span-5 reveal-on-scroll reveal-right" data-parallax="30" style="--reveal-delay:110ms">
+          <div>
+            <span class="bento-icon bento-icon--mint">🛡️</span>
+            <h3>物理隔离保险库 &amp; 1-Byte 硬账本</h3>
+            <p>
+              原图锁在发送端 <code>sender/</code> 保险库中，接收端与前端在终局揭晓前<strong>绝不接触原图路径</strong>。通信网关按「图像字节 + 元数据字节」精确到 <strong>1 Byte</strong> 记账：单次低于 <code>256 B</code> 或超出 <code>10,240 B</code> 立即硬拒绝且零扣费。
+            </p>
+          </div>
+          <div class="pill-row">
+            <span class="ios-tag ios-tag--mint">10KB = 10,240 B 硬红线</span>
+            <span class="ios-tag">物理路径零泄露</span>
+            <span class="ios-tag ios-tag--amber">终局才揭晓原图</span>
+          </div>
+        </article>
+
+        <!-- Bento 3 -->
+        <article class="ios-card bento-card bento-span-6 reveal-on-scroll reveal-left" data-parallax="-14" style="--reveal-delay:80ms">
+          <div>
+            <span class="bento-icon bento-icon--cyan">🔍</span>
+            <h3>VLM + OCR 双重核验与「诚实拒答」</h3>
+            <p>
+              多模态大模型容易对模糊小字“脑补幻觉”。LastPixel 叠加 <strong>3×3 编号空间网格</strong>辅助精准定位，并用视觉模型与字符级 OCR 对局部高清切片做交叉比对——一旦置信度不足、读数冲突或遇到 <code>88.88</code> 自检假屏，系统果断<strong>诚实拒答（Abstain）</strong>并说明原因。
+            </p>
+          </div>
+          <div class="pill-row">
+            <span class="ios-tag">3×3 网格空间校准</span>
+            <span class="ios-tag ios-tag--red">证据不足诚实拒答</span>
+          </div>
+        </article>
+
+        <!-- Bento 4 -->
+        <article class="ios-card bento-card bento-span-6 reveal-on-scroll reveal-right" data-parallax="26" style="--reveal-delay:190ms">
+          <div>
+            <span class="bento-icon bento-icon--violet">🧠</span>
+            <h3>0B 跨轮视觉记忆 &amp; 全双工语音打断</h3>
+            <p>
+              已获取的高清切片会自动驻留本局视觉记忆缓存——当你追问“它的单位是什么？”或“刚才是恒压还是恒流模式？”时，AI 直接复用已有切片作答，<strong>新增视觉流量 0 Bytes</strong>。播报如 `12.36V` 自动口语化为“十二点三六伏”，且随时支持开口 <strong>Barge-in 打断</strong>。
+            </p>
+          </div>
+          <div class="pill-row">
+            <span class="ios-tag ios-tag--mint">同目标追问 0 B 增量</span>
+            <span class="ios-tag">工控热词与数值口语化</span>
+            <span class="ios-tag">Barge-in 随时打断</span>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ================= 3. 四步上手说明书（交互式步骤导览） ================= -->
+    <section class="ios-section ios-container" id="guide">
+      <div class="ios-section-head reveal-on-scroll" data-parallax="-18">
+        <span class="ios-eyebrow"><i></i>快速上手指南 · Step-by-Step Manual</span>
+        <h2 class="ios-h2">四步玩转 LastPixel 主工作台</h2>
+        <p class="ios-sub">
+          点击左侧任意步骤，查看对应的操作要点与界面反馈说明。无需腾出双手，语音或点击都能流畅协同。
+        </p>
+      </div>
+
+      <div class="steps-layout">
+        <div class="steps-list reveal-on-scroll reveal-left" data-parallax="-14" role="tablist" aria-label="四步操作流程">
+          <button type="button" class="step-item is-active" role="tab" aria-selected="true" data-step="0">
+            <span class="step-num">01</span>
+            <div>
+              <h4>选定场景或上传实拍图，锁定通信预算</h4>
+              <p>可切换内置场景、上传手机实拍设备/铭牌高清照片或调起摄像头；默认锁定 10KB（10,240B）公平预算。</p>
+            </div>
+          </button>
+
+          <button type="button" class="step-item" role="tab" aria-selected="false" data-step="1">
+            <span class="step-num">02</span>
+            <div>
+              <h4>开口语音提问，或轻点画布附加「空间指代」</h4>
+              <p>支持点击麦克风、免手 VAD 停顿自动发送、或喊唤醒词“像素”；说话时点一下右图还能附上指代坐标。</p>
+            </div>
+          </button>
+
+          <button type="button" class="step-item" role="tab" aria-selected="false" data-step="2">
+            <span class="step-num">03</span>
+            <div>
+              <h4>观看局部渐进锐化，参与澄清确认与语音打断</h4>
+              <p>遇到多块并排仪表自动触发主动语音澄清；雷达框扫过之处逐块变高清，预算进度条精确到 1 字节实时扣减。</p>
+            </div>
+          </button>
+
+          <button type="button" class="step-item" role="tab" aria-selected="false" data-step="3">
+            <span class="step-num">04</span>
+            <div>
+              <h4>终局三图并排揭晓，一键归档回放或继续追问</h4>
+              <p>播报读数后可 0B 追问同目标细节；点击揭晓后首次下发原图做三图铁证对比，并自动生成 Explorer 回放卡。</p>
+            </div>
+          </button>
+        </div>
+
+        <!-- 右侧动态联动说明书卡片 -->
+        <div class="ios-card step-preview reveal-on-scroll reveal-right" data-parallax="34" style="--reveal-delay:140ms" aria-live="polite">
+          <div>
+            <div class="step-preview__badge" id="sp-badge">STEP 01 / 04 · 准备阶段</div>
+            <h3 class="step-preview__title" id="sp-title">上传真实高清实拍图，对比效果最震撼</h3>
+            <p class="step-preview__desc" id="sp-desc">
+              进入工作台顶部控制栏：点击「传图」上传手机拍摄的真实电表、路由器铭牌或实验仪器照片。真实照片含丰富光影纹理，左侧传统 10KB 整图会瞬间糊成马赛克，右侧局部高清锐化对比一目了然。
+            </p>
+          </div>
+
+          <div class="step-mock" id="sp-mock">
+            <div class="mock-bar">
+              <span class="ios-tag ios-tag--mint">● WS 网关在线</span>
+              <span class="ios-tag">📷 上传实拍图 / 摄像头</span>
+              <span class="ios-tag ios-tag--amber">预算：10.0 KB (10,240 B)</span>
+            </div>
+            <div class="mock-bar" style="justify-content:space-between">
+              <span style="color:var(--lp-text-2)">左屏：Traditional 10KB 整图基线</span>
+              <strong style="color:var(--lp-amber)">VS</strong>
+              <span style="color:var(--lp-mint)">右屏：LastPixel 1.2KB 初始缩略图</span>
+            </div>
+          </div>
+
+          <div class="step-tips" id="sp-tips">
+            <span>💡 <strong>实用提示：</strong>右上角徽章为绿色「WS 网关在线」时即已接通云端视觉大模型；若遇冷启动可点击徽章一键重连。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 4. 三种控制模式详解（iOS Segmented Control） ================= -->
+    <section class="ios-section ios-container" id="modes">
+      <div class="ios-section-head reveal-on-scroll" data-parallax="-18">
+        <span class="ios-eyebrow"><i></i>人机协同谱系 · Three Control Modes</span>
+        <h2 class="ios-h2">三种控制模式，既是产品也是严谨对照实验</h2>
+        <p class="ios-sub">
+          工作台顶栏可随时切换三种模式——把“AI 全自动”“人机语音协同”与“纯人工手动”放在同一套 10KB 账本下公平比武。
+        </p>
+      </div>
+
+      <div class="ios-card modes-shell reveal-on-scroll" data-parallax="22">
+        <div class="modes-toolbar">
+          <div class="ios-seg modes-seg" id="modes-seg" role="tablist" aria-label="三种控制模式切换" style="--seg-count:3; --seg-idx:0;">
+            <span class="ios-seg__pill" aria-hidden="true"></span>
+            <button type="button" role="tab" aria-selected="true" data-mode="autonomous">Autonomous · AI 自主</button>
+            <button type="button" role="tab" aria-selected="false" data-mode="copilot">Copilot · 人机协同</button>
+            <button type="button" role="tab" aria-selected="false" data-mode="manual">Manual · 人工手动</button>
+          </div>
+        </div>
+
+        <div class="mode-panel" id="mode-panel" aria-live="polite">
+          <div>
+            <span class="mode-kicker ios-tag--amber" id="md-kicker">GROUP D · 全自动免手闭环</span>
+            <h3 class="mode-title" id="md-title">Autonomous（AI 自主探索模式）</h3>
+            <p class="mode-desc" id="md-desc">
+              适合现场巡检员双手持工具、无法看屏操作的场景。你只需开口问一句，AI 自动完成「全局缩略图定位 → 计算最佳裁剪框与字节数 → 多轮核验 → 语音播报答案」全流程。
+            </p>
+            <div class="mode-specs" id="md-specs">
+              <div class="mode-spec-row"><span>谁决定看哪里（Where to Look）</span><strong>VLM + 3×3 空间网格全自动规划</strong></div>
+              <div class="mode-spec-row"><span>谁决定看多清（How Clearly）</span><strong>决策核按目标尺寸自适应分配字节</strong></div>
+              <div class="mode-spec-row"><span>最佳使用姿势</span><strong>开启「唤醒 · 像素」+ 全程语音播报</strong></div>
+            </div>
+          </div>
+
+          <div class="mode-flow-card" id="md-flow">
+            <div class="flow-node"><code>1</code> <span>用户语音提问：“左上角第一个仪表的电压是多少？”</span></div>
+            <div class="flow-node"><code>2</code> <span>界面弹出蓝色思考卡，AI 在 1.2KB 缩略图上锁定左上角候选框</span></div>
+            <div class="flow-node"><code>3</code> <span>自动请求 ~1.8KB 高清切片，VLM + OCR 双重交叉核验读数</span></div>
+            <div class="flow-node"><code>4</code> <span>置信度达标立即停止探索，TTS 自然人声播报并展示证据框</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 5. 三大工作台页面 & 五大 JSON 契约 ================= -->
+    <section class="ios-section ios-container" id="workbenches">
+      <div class="ios-section-head reveal-on-scroll" data-parallax="-18">
+        <span class="ios-eyebrow"><i></i>工作台架构 · Workbench &amp; Contracts</span>
+        <h2 class="ios-h2">三大工作台页面与五大标准通信契约</h2>
+        <p class="ios-sub">
+          进入主应用后，顶部导航栏串联起「实时演示 → 归档回放 → 实验评测」完整研究闭环，前后端严格通过 5 类 JSON 契约通信。
+        </p>
+      </div>
+
+      <div class="pages-grid">
+        <article class="ios-card page-card reveal-on-scroll" data-parallax="-18" style="--reveal-delay:0ms">
+          <div>
+            <span class="ios-tag ios-tag--amber">Page 01 · 核心主舞台</span>
+            <h3>Live Demo · 双屏实时擂台</h3>
+            <p>
+              左屏展示传统 10KB 整图压缩基线，右屏展示 LastPixel 渐进锐化画布。集成顶部预算滑块、三模式切换、底部六态声波栏、空间指代与终局三图揭晓；点击顶栏「底层数据」可展开实时 JSON 契约审计侧栏。
+            </p>
+          </div>
+          <a class="page-link" href="./index.html">打开 Live Demo 工作台 →</a>
+        </article>
+
+        <article class="ios-card page-card reveal-on-scroll" data-parallax="22" style="--reveal-delay:130ms">
+          <div>
+            <span class="ios-tag ios-tag--mint">Page 02 · 素材与回放</span>
+            <h3>Explorer · 素材库与归档卡</h3>
+            <p>
+              内置多类工业仪表与铭牌测试素材，一键点击即可载入开测；同时每完成一局探索会自动沉淀为「单局探索轨迹与语音对话归档卡」，完整记录每一步选区、字节消耗与问答过程，支持只读回放与导出 JSON。
+            </p>
+          </div>
+          <a class="page-link" href="./index.html">前往 Explorer 浏览素材 →</a>
+        </article>
+
+        <article class="ios-card page-card reveal-on-scroll" data-parallax="-18" style="--reveal-delay:260ms">
+          <div>
+            <span class="ios-tag" style="color:var(--lp-cyan);border-color:rgba(79,195,255,0.28);background:var(--lp-cyan-soft)">Page 03 · 科学评测</span>
+            <h3>Benchmark · RQ1–RQ6 实验图表</h3>
+            <p>
+              可视化呈现 Group A（传统整图）/ Group B（人工手动）/ Group C（人机协同）/ Group D（AI 自主：文本 vs 语音）在准确率-字节曲线、首包播报延迟（TTFA）、缓存节省率与诚实拒答率上的严谨评测对比。
+            </p>
+          </div>
+          <a class="page-link" href="./index.html">前往 Benchmark 查看评测 →</a>
+        </article>
+      </div>
+
+      <div class="ios-card contracts-bar reveal-on-scroll" data-parallax="16" style="--reveal-delay:120ms">
+        <span style="font-size:13px;color:var(--lp-text-2);font-weight:600">五大唯一数据契约（37/37 自动校验）：</span>
+        <div class="contracts-flow" aria-label="五大 JSON 数据契约流向">
+          <span class="contract-chip">1. SessionInit</span>
+          <span class="contracts-arrow">→</span>
+          <span class="contract-chip">2. VoiceTranscript</span>
+          <span class="contracts-arrow">→</span>
+          <span class="contract-chip">3. RegionRequest</span>
+          <span class="contracts-arrow">→</span>
+          <span class="contract-chip">4. RegionPacket</span>
+          <span class="contracts-arrow">→</span>
+          <span class="contract-chip">5. FinalReveal</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 6. 常见问题 FAQ（iOS 手风琴折叠列表） ================= -->
+    <section class="ios-section ios-container" id="faq">
+      <div class="ios-section-head reveal-on-scroll" data-parallax="-18">
+        <span class="ios-eyebrow"><i></i>答疑速查 · Troubleshooting &amp; FAQ</span>
+        <h2 class="ios-h2">常见问题与使用贴士</h2>
+        <p class="ios-sub">遇到任何提示不用慌，这里汇总了演示与实测中最常遇到的 4 个问题。</p>
+      </div>
+
+      <div class="ios-card faq-group reveal-on-scroll" data-parallax="22">
+        <div class="faq-item is-open">
+          <button type="button" class="faq-btn" aria-expanded="true">
+            <span>1. 右上角显示「WS 网关在线」和「离线仿真」有什么区别？</span>
+            <span class="faq-icon" aria-hidden="true">+</span>
+          </button>
+          <div class="faq-body"><div class="faq-body__inner"><div class="faq-body__content">
+            <strong>绿色「WS 网关在线」</strong>代表前端已连上后端 FastAPI 网关与真实云端/本地多模态模型（如 <code>Qwen3-VL</code> + 语音服务），此时无论问任何方位或上传任意全新实拍照片，都由真 AI 实时定位与识别；<br>
+            <strong>琥珀色「离线仿真 / 本地脚本」</strong>则是断网或无后端时的零配置兜底模式，使用浏览器本地真实字节级图像裁剪 + 预设剧本演示交互流程。若云端刚唤醒，直接<strong>点击右上角状态徽章</strong>即可一键重连云端。
+          </div></div></div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-btn" aria-expanded="false">
+            <span>2. Manual 手动模式里的「字节上限」和「编码质量」滑块分别代表什么？</span>
+            <span class="faq-icon" aria-hidden="true">+</span>
+          </button>
+          <div class="faq-body"><div class="faq-body__inner"><div class="faq-body__content">
+            这两个参数共同控制<strong>“看多清楚（How Clearly to Look）”</strong>：<br>
+            • <strong>字节上限（<code>max_bytes</code>）</strong>：这一下裁剪你最多舍得花多少流量（硬天花板，最小 <code>256 B</code>）。发送端编码器会自动调整尺寸与压缩率，确保回传包严格不超过该字节数；<br>
+            • <strong>编码质量（<code>quality_hint</code>）</strong>：图像压缩清晰度偏好（数值越高噪点越少、笔画越锐利，但同样面积消耗字节更多）。小面积铭牌建议用「小选区 + 高质量」，大面积粗扫建议用「大选区 + 低字节上限」。
+          </div></div></div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-btn" aria-expanded="false">
+            <span>3. 为什么弹出提示「归档只读，请先选择新场景」？</span>
+            <span class="faq-icon" aria-hidden="true">+</span>
+          </button>
+          <div class="faq-body"><div class="faq-body__inner"><div class="faq-body__content">
+            这是系统的<strong>实验公平性防篡改保护</strong>：当一局会话已经触发「终局三图揭晓」（原图已下发）或你正在观看历史回放卡时，该局账本即永久冻结为只读状态，禁止在看完原图后继续补刀或改写答案。只需点击顶部控制栏的<strong>「重置」</strong>按钮、切换一个场景或重新上传图片，即可立即开启新一局会话！
+          </div></div></div>
+        </div>
+
+        <div class="faq-item">
+          <button type="button" class="faq-btn" aria-expanded="false">
+            <span>4. 答辩或演示现场太吵、或者电脑没有麦克风怎么办？</span>
+            <span class="faq-icon" aria-hidden="true">+</span>
+          </button>
+          <div class="faq-body"><div class="faq-body__inner"><div class="faq-body__content">
+            LastPixel 内置了<strong>全链路双重无感降级</strong>：如果现场嘈杂，你可以关掉「识别直发」先在底部字幕框微调识别文字再点发送，或者直接在输入框打字回车提问（同样支持点击画布附加 <code>📍 指代</code> 坐标）；若云端 TTS 网络超时，播放器也会自动回退至浏览器原生语音合成播报，确保任何环境下 100% 流畅演示。
+          </div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 底部 CTA 横幅 ================= -->
+    <section class="ios-section ios-container" style="padding-top:16px">
+      <div class="ios-card cta-banner reveal-on-scroll" data-parallax="26">
+        <span class="ios-eyebrow"><i></i>Ready to Explore</span>
+        <h2>亲自试试用 10KB 看清关键细节</h2>
+        <p>上传一张手机实拍照片，或直接用语音和空间指代考考 AI——体验每一字节都花在刀刃上的主动视觉。</p>
+        <div class="hero-actions" style="justify-content:center; margin-top:0">
+          <a class="ios-btn-primary" href="./index.html">
+            <span>立即打开 LastPixel 主工作台</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="ios-footer">
+    <div class="ios-container ios-footer__inner">
+      <span><strong>LastPixel</strong> · What Deserves to Be Seen? · 10KB = 10,240 Bytes</span>
+      <span>neXus AI 竞赛 · Track 04 语音与多模态（Voice &amp; Multimodal）</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* -----------------------------------------------------------------------
+       * 1. 首屏可交互 10KB 主动视觉探照台（iOS 弹簧过渡）
+       * --------------------------------------------------------------------- */
+      var SPOTS = {
+        meter: {
+          rect: { x: 478, y: 158, w: 186, h: 96 },
+          bytes: "已用 3,040 / 10,240 B",
+          q: "语音提问：「右侧数字万用表的电压是多少？」",
+          a: "TTS 播报：“十二点三六伏，直流恒压模式”",
+          val: "12.36 V"
+        },
+        plate: {
+          rect: { x: 128, y: 138, w: 154, h: 116 },
+          bytes: "已用 2,860 / 10,240 B",
+          q: "语音提问：「左侧设备铭牌上的序列号和输出规格是什么？」",
+          a: "TTS 播报：“序列号 LP-4800X，输出二十四伏五安”",
+          val: "LP-4800X"
+        },
+        relay: {
+          rect: { x: 290, y: 138, w: 166, h: 136 },
+          bytes: "已用 2,690 / 10,240 B",
+          q: "语音提问：「中间继电温控模块当前温度正常吗？」",
+          a: "TTS 播报：“当前三十八点四摄氏度，运行状态正常”",
+          val: "38.4 °C"
+        }
+      };
+
+      var currentSpot = "meter";
+      var currentView = "lastpixel";
+
+      var clipRect = document.getElementById("clip-rect");
+      var focusFrame = document.getElementById("focus-frame");
+      var sharpLayer = document.getElementById("sharp-layer");
+      var island = document.getElementById("stage-island");
+      var bytesTxt = document.getElementById("stage-bytes-text");
+      var qEl = document.getElementById("stage-q");
+      var aEl = document.getElementById("stage-a");
+      var valEl = document.getElementById("stage-val");
+      var waveEl = document.getElementById("stage-wave");
+      var heroSeg = document.getElementById("hero-view-seg");
+
+      function renderHeroStage() {
+        var data = SPOTS[currentSpot];
+        document.querySelectorAll(".stage-target-btn").forEach(function (btn) {
+          btn.classList.toggle("is-active", btn.dataset.spot === currentSpot && currentView === "lastpixel");
+        });
+
+        if (currentView === "traditional") {
+          sharpLayer.style.opacity = "0";
+          island.classList.add("is-warn");
+          bytesTxt.textContent = "整图耗尽 9,520 / 10,240 B";
+          qEl.textContent = data.q;
+          aEl.textContent = "全图平均压缩导致细节严重模糊，触发诚实拒答（不编造读数）";
+          valEl.textContent = "证据不足 · 拒答";
+          valEl.classList.add("is-abstain");
+          waveEl.classList.add("is-muted");
+          return;
+        }
+
+        sharpLayer.style.opacity = "1";
+        island.classList.remove("is-warn");
+        valEl.classList.remove("is-abstain");
+        waveEl.classList.remove("is-muted");
+
+        [clipRect, focusFrame].forEach(function (el) {
+          el.setAttribute("x", data.rect.x);
+          el.setAttribute("y", data.rect.y);
+          el.setAttribute("width", data.rect.w);
+          el.setAttribute("height", data.rect.h);
+        });
+
+        bytesTxt.textContent = data.bytes;
+        qEl.textContent = data.q;
+        aEl.textContent = data.a;
+        valEl.textContent = data.val;
+      }
+
+      heroSeg.querySelectorAll("button[data-view]").forEach(function (btn, idx) {
+        btn.addEventListener("click", function () {
+          currentView = btn.dataset.view;
+          heroSeg.style.setProperty("--seg-idx", idx);
+          heroSeg.querySelectorAll("button").forEach(function (b) {
+            b.setAttribute("aria-selected", String(b === btn));
+          });
+          renderHeroStage();
+        });
+      });
+
+      document.querySelectorAll("[data-spot]").forEach(function (el) {
+        el.addEventListener("click", function () {
+          currentSpot = el.dataset.spot;
+          if (currentView !== "lastpixel") {
+            currentView = "lastpixel";
+            heroSeg.style.setProperty("--seg-idx", 0);
+            heroSeg.querySelectorAll("button").forEach(function (b, i) {
+              b.setAttribute("aria-selected", String(i === 0));
+            });
+          }
+          renderHeroStage();
+        });
+      });
+
+      /* -----------------------------------------------------------------------
+       * 2. 四步上手指南联动预览卡
+       * --------------------------------------------------------------------- */
+      var STEPS = [
+        {
+          badge: "STEP 01 / 04 · 准备阶段",
+          title: "上传真实高清实拍图，对比效果最震撼",
+          desc: "进入工作台顶部控制栏：点击「传图」上传手机拍摄的真实电表、路由器铭牌或实验仪器照片。真实照片含丰富光影纹理，左侧传统 10KB 整图会瞬间糊成马赛克，右侧局部高清锐化对比一目了然。",
+          html:
+            '<div class="mock-bar">' +
+              '<span class="ios-tag ios-tag--mint">● WS 网关在线</span>' +
+              '<span class="ios-tag">📷 传图 / 摄像头取景</span>' +
+              '<span class="ios-tag ios-tag--amber">预算：10.0 KB (10,240 B)</span>' +
+            '</div>' +
+            '<div class="mock-bar" style="justify-content:space-between">' +
+              '<span style="color:var(--lp-text-2)">左屏：Traditional 10KB 整图基线</span>' +
+              '<strong style="color:var(--lp-amber)">VS</strong>' +
+              '<span style="color:var(--lp-mint)">右屏：LastPixel 1.2KB 初始缩略图</span>' +
+            '</div>',
+          tip: "💡 <strong>实用提示：</strong>右上角徽章为绿色「WS 网关在线」时即已接通云端视觉大模型；若遇冷启动可点击徽章一键重连。"
+        },
+        {
+          badge: "STEP 02 / 04 · 多模态输入",
+          title: "语音唤醒“像素”，或点一下画布直接指代目标",
+          desc: "支持三种输入姿势：① 点左下角麦克风说话（静音自动发送）；② 打开「唤醒 · 像素」免手语音唤醒；③ 说话同时在右侧画布上轻点目标区域，输入框会自动附上 📍 指代坐标，省去多目标澄清开销！",
+          html:
+            '<div class="mock-bar">' +
+              '<span class="ios-tag ios-tag--mint">🎙️ LISTENING · 聆听中</span>' +
+              '<span class="ios-tag" style="color:var(--lp-violet);background:var(--lp-violet-soft)">📍 指代 [0.72, 0.34] ×</span>' +
+              '<span>“右上角这块表的读数是多少？”</span>' +
+            '</div>' +
+            '<div class="mock-bar" style="color:var(--lp-cyan)">' +
+              '<span>✦ 发送瞬间弹出实时计时思考卡，清晰反馈云端大模型定位进度</span>' +
+            '</div>',
+          tip: "💡 <strong>实用提示：</strong>嘈杂环境下可关掉「识别直发」，先在文本框微调识别结果再回车发送。"
+        },
+        {
+          badge: "STEP 03 / 04 · 渐进探索与协同",
+          title: "局部逐块变高清，随时支持语音澄清与 Barge-in 打断",
+          desc: "若画面有多台相似仪器且未指代，系统会主动发起语音澄清；在 Copilot 模式下会先画出推荐虚线框供你确认。每一片高清切片回传时，雷达扫描动效与 10,240B 分段预算条同步跳动。",
+          html:
+            '<div class="mock-bar" style="justify-content:space-between">' +
+              '<span class="ios-tag ios-tag--amber">切片 #01 · +1,818 B</span>' +
+              '<span style="color:var(--lp-mint);font-family:var(--lp-font-mono)">已用 3,040 B / 剩余 7,200 B</span>' +
+            '</div>' +
+            '<div class="mock-bar" style="justify-content:space-between">' +
+              '<span>🔊 TTS 正在播报：“十二点三六伏…”</span>' +
+              '<span class="ios-tag ios-tag--red">⏹ 打断 Barge-in</span>' +
+            '</div>',
+          tip: "💡 <strong>实用提示：</strong>TTS 播报中途只需点「打断 Barge-in」或重新开口，前端立即停播并通知网关取消在途合成。"
+        },
+        {
+          badge: "STEP 04 / 04 · 揭晓与回放",
+          title: "0B 追问同目标细节，终局三图并排揭晓铁证",
+          desc: "拿到读数后，你可以继续追问同一目标的单位或状态（直接复用会话视觉记忆，新增 0 Bytes！）。结束探索后，发送端才首次下发原图，与实得拼图、证据红框并排揭晓，并自动归档至 Explorer。",
+          html:
+            '<div class="mock-triptych">' +
+              '<div class="mock-tri-box"><strong>Ground Truth</strong><span style="color:var(--lp-text-3)">终局解锁高清原图</span></div>' +
+              '<div class="mock-tri-box"><strong style="color:var(--lp-amber)">Acquired View</strong><span style="color:var(--lp-text-3)">仅花 3KB 实得拼图</span></div>' +
+              '<div class="mock-tri-box"><strong style="color:var(--lp-mint)">Visual Evidence</strong><span style="color:var(--lp-text-3)">可核验读数证据框</span></div>' +
+            '</div>',
+          tip: "💡 <strong>实用提示：</strong>终局揭晓后本局自动归档为只读；想测下一张图或新场景，点顶栏「重置」或切场景即可。"
+        }
+      ];
+
+      var stepBtns = document.querySelectorAll(".step-item");
+      var spBadge = document.getElementById("sp-badge");
+      var spTitle = document.getElementById("sp-title");
+      var spDesc = document.getElementById("sp-desc");
+      var spMock = document.getElementById("sp-mock");
+      var spTips = document.getElementById("sp-tips");
+
+      stepBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var idx = Number(btn.dataset.step) || 0;
+          var s = STEPS[idx];
+          stepBtns.forEach(function (b, i) {
+            var active = i === idx;
+            b.classList.toggle("is-active", active);
+            b.setAttribute("aria-selected", String(active));
+          });
+          spMock.classList.add("is-switching");
+          setTimeout(function () {
+            spBadge.textContent = s.badge;
+            spTitle.textContent = s.title;
+            spDesc.textContent = s.desc;
+            spMock.innerHTML = s.html;
+            spTips.innerHTML = "<span>" + s.tip + "</span>";
+            spMock.classList.remove("is-switching");
+          }, 140);
+        });
+      });
+
+      /* -----------------------------------------------------------------------
+       * 3. 三种控制模式 iOS Segmented Control 切换
+       * --------------------------------------------------------------------- */
+      var MODES = {
+        autonomous: {
+          idx: 0,
+          kickerClass: "mode-kicker ios-tag--amber",
+          kicker: "GROUP D · 全自动免手闭环",
+          title: "Autonomous（AI 自主探索模式）",
+          desc: "适合现场巡检员双手持工具、无法看屏操作的场景。你只需开口问一句，AI 自动完成「全局缩略图定位 → 计算最佳裁剪框与字节数 → 多轮核验 → 语音播报答案」全流程。",
+          specs: [
+            ["谁决定看哪里（Where to Look）", "VLM + 3×3 空间网格全自动规划"],
+            ["谁决定看多清（How Clearly）", "决策核按目标尺寸自适应分配字节"],
+            ["最佳使用姿势", "开启「唤醒 · 像素」+ 全程语音播报"]
+          ],
+          flow: [
+            "用户语音提问：“左上角第一个仪表的电压是多少？”",
+            "界面弹出思考状态卡，AI 在 1.2KB 缩略图上锁定左上角候选框",
+            "自动请求 ~1.8KB 高清切片，VLM + OCR 双重交叉核验读数",
+            "置信度达标立即停止探索，TTS 自然人声播报并展示证据框"
+          ]
+        },
+        copilot: {
+          idx: 1,
+          kickerClass: "mode-kicker ios-tag",
+          kicker: "GROUP C · 人机协同把关",
+          title: "Copilot（人机语音协同模式）",
+          desc: "把 AI 的快速搜索能力与人类的现场经验结合：AI 先推荐虚线候选框与预估字节开销，每次只经你点击或语音确认后才真正消耗宝贵带宽；你也可以随时手动接管框选，再把控制权归还给 AI。",
+          specs: [
+            ["谁决定看哪里（Where to Look）", "AI 推荐候选框 + 人类逐次确认 / 空间指代"],
+            ["多目标消歧机制", "自动发起主动语音澄清，避免盲猜浪费预算"],
+            ["人工接管能力", "支持随时接管手动画框，完事一键归还 AI"]
+          ],
+          flow: [
+            "用户提问或点画布附加 📍 指代坐标，AI 评估全局缩略图",
+            "若存在多台并排仪表，先弹出「主动语音澄清」请用户一句话点明",
+            "右图亮起紫色 Copilot 推荐选区与字节预估，等待用户确认/跳过",
+            "确认后回传单张高清局部切片并播报结论，杜绝每一字节的误判浪费"
+          ]
+        },
+        manual: {
+          idx: 2,
+          kickerClass: "mode-kicker ios-tag--mint",
+          kicker: "GROUP B · 人类决策实验基准",
+          title: "Manual（人类手动框选模式）",
+          desc: "完全由你亲手在右侧模糊缩略图上拖拽画框，自主调节单次「字节上限（max_bytes）」和「编码质量（quality_hint）」，直观体会 10KB 预算博弈，同时作为评测中严谨的人类对照组。",
+          specs: [
+            ["谁决定看哪里（Where to Look）", "100% 由用户在右侧舞台鼠标拖拽框选"],
+            ["谁决定看多清（How Clearly）", "手动调节字节上限（256B 起）与编码质量滑块"],
+            ["实验评测角色", "建立人类手动带宽分配基准线（对照 AI 自主）"]
+          ],
+          flow: [
+            "切换到 Manual 模式，在右侧 1.2KB 模糊画布上按住鼠标框选目标",
+            "调节「字节上限」与「编码质量」，观察预估消耗后点击发送选区",
+            "网关从原图保险库定字节裁剪回传，右图该区域瞬间锐化变高清",
+            "看清读数后点击终局揭晓，与高清原图比对本局人工耗费了多少字节"
+          ]
+        }
+      };
+
+      var modesSeg = document.getElementById("modes-seg");
+      var modePanel = document.getElementById("mode-panel");
+      var mdKicker = document.getElementById("md-kicker");
+      var mdTitle = document.getElementById("md-title");
+      var mdDesc = document.getElementById("md-desc");
+      var mdSpecs = document.getElementById("md-specs");
+      var mdFlow = document.getElementById("md-flow");
+
+      modesSeg.querySelectorAll("button[data-mode]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var m = MODES[btn.dataset.mode];
+          if (!m) return;
+          modesSeg.style.setProperty("--seg-idx", m.idx);
+          modesSeg.querySelectorAll("button").forEach(function (b) {
+            b.setAttribute("aria-selected", String(b === btn));
+          });
+          modePanel.classList.add("is-switching");
+          setTimeout(function () {
+            mdKicker.className = m.kickerClass;
+            mdKicker.textContent = m.kicker;
+            mdTitle.textContent = m.title;
+            mdDesc.textContent = m.desc;
+            mdSpecs.innerHTML = m.specs.map(function (row) {
+              return '<div class="mode-spec-row"><span>' + row[0] + '</span><strong>' + row[1] + '</strong></div>';
+            }).join("");
+            mdFlow.innerHTML = m.flow.map(function (step, i) {
+              return '<div class="flow-node"><code>' + (i + 1) + '</code><span>' + step + '</span></div>';
+            }).join("");
+            modePanel.classList.remove("is-switching");
+          }, 140);
+        });
+      });
+
+      /* -----------------------------------------------------------------------
+       * 4. iOS 手风琴折叠 FAQ
+       * --------------------------------------------------------------------- */
+      document.querySelectorAll(".faq-item").forEach(function (item) {
+        var btn = item.querySelector(".faq-btn");
+        btn.addEventListener("click", function () {
+          var willOpen = !item.classList.contains("is-open");
+          document.querySelectorAll(".faq-item").forEach(function (other) {
+            other.classList.remove("is-open");
+            other.querySelector(".faq-btn").setAttribute("aria-expanded", "false");
+          });
+          if (willOpen) {
+            item.classList.add("is-open");
+            btn.setAttribute("aria-expanded", "true");
+          }
+        });
+      });
+
+      /* -----------------------------------------------------------------------
+       * 5. 长距离惯性滑行进入（支持往返重触发）+ 60fps 阻尼滚动视差 + 顶栏进度
+       * --------------------------------------------------------------------- */
+      document.querySelectorAll(".ios-card").forEach(function (card) {
+        card.addEventListener("pointermove", function (e) {
+          var r = card.getBoundingClientRect();
+          card.style.setProperty("--mx", (e.clientX - r.left) + "px");
+          card.style.setProperty("--my", (e.clientY - r.top) + "px");
+        });
+      });
+
+      var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      if ("IntersectionObserver" in window && !reducedMotion) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            if (en.isIntersecting) {
+              en.target.classList.add("is-visible");
+            } else if (en.boundingClientRect.top > window.innerHeight * 0.94) {
+              /* 往回滚到元素上方时重新蓄力，再次下滑依然能看到饱满的长距离滑行入场 */
+              en.target.classList.remove("is-visible");
+            }
+          });
+        }, { threshold: 0.08, rootMargin: "0px 0px -56px 0px" });
+
+        document.querySelectorAll(".reveal-on-scroll").forEach(function (el) {
+          io.observe(el);
+        });
+
+        var navLinks = document.querySelectorAll(".ios-nav__link");
+        var spy = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            if (en.isIntersecting) {
+              var id = "#" + en.target.id;
+              navLinks.forEach(function (a) {
+                a.classList.toggle("is-active", a.getAttribute("href") === id);
+              });
+            }
+          });
+        }, { rootMargin: "-35% 0px -55% 0px" });
+
+        ["principles", "guide", "modes", "workbenches", "faq"].forEach(function (id) {
+          var sec = document.getElementById(id);
+          if (sec) spy.observe(sec);
+        });
+      } else {
+        document.querySelectorAll(".reveal-on-scroll").forEach(function (el) {
+          el.classList.add("is-visible");
+        });
+      }
+
+      /* 60fps 惯性阻尼滚动视差引擎（前景卡片差速 + 背景光球漂移 + 顶栏进度条） */
+      if (!reducedMotion) {
+        var navEl = document.getElementById("ios-nav");
+        var orbs = Array.prototype.slice.call(document.querySelectorAll("[data-orb-speed]"));
+        var parallaxItems = Array.prototype.slice.call(document.querySelectorAll("[data-parallax]")).map(function (el) {
+          return { el: el, range: parseFloat(el.getAttribute("data-parallax")) || 0, cur: 0 };
+        });
+        var smoothScrollY = window.scrollY || 0;
+        var rafRunning = false;
+
+        function tickParallax() {
+          var targetY = window.scrollY || window.pageYOffset || 0;
+          smoothScrollY += (targetY - smoothScrollY) * 0.13;
+          var vh = window.innerHeight || 800;
+
+          /* 1) 顶栏底部阅读进度光丝 */
+          var maxScroll = Math.max(1, document.documentElement.scrollHeight - vh);
+          if (navEl) {
+            navEl.style.setProperty("--scroll-p", Math.min(1, Math.max(0, smoothScrollY / maxScroll)).toFixed(4));
+          }
+
+          /* 2) 环境景深光球平滑视差漂移 */
+          for (var i = 0; i < orbs.length; i++) {
+            var sp = parseFloat(orbs[i].getAttribute("data-orb-speed")) || 0;
+            orbs[i].style.transform = "translate3d(0, " + (smoothScrollY * sp).toFixed(1) + "px, 0)";
+          }
+
+          /* 3) 前景模块相对视口中心的差速视差浮动 */
+          var stillMoving = Math.abs(targetY - smoothScrollY) > 0.35;
+          for (var j = 0; j < parallaxItems.length; j++) {
+            var item = parallaxItems[j];
+            if (window.innerWidth <= 960) {
+              if (item.cur !== 0) {
+                item.cur = 0;
+                item.el.style.setProperty("--py", "0px");
+              }
+              continue;
+            }
+            var rect = item.el.getBoundingClientRect();
+            var centerOffset = ((rect.top + rect.height * 0.5) - vh * 0.5) / (vh * 0.65);
+            var clamped = Math.max(-1.25, Math.min(1.25, centerOffset));
+            var targetPy = clamped * item.range;
+            item.cur += (targetPy - item.cur) * 0.14;
+            if (Math.abs(targetPy - item.cur) > 0.25) stillMoving = true;
+            item.el.style.setProperty("--py", item.cur.toFixed(2) + "px");
+          }
+
+          if (stillMoving) {
+            requestAnimationFrame(tickParallax);
+          } else {
+            rafRunning = false;
+          }
+        }
+
+        function requestParallax() {
+          if (!rafRunning) {
+            rafRunning = true;
+            requestAnimationFrame(tickParallax);
+          }
+        }
+
+        window.addEventListener("scroll", requestParallax, { passive: true });
+        window.addEventListener("resize", requestParallax, { passive: true });
+        requestParallax();
+      }
+    })();
+  </script>
+</body>
+</html>

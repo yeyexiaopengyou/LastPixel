@@ -7,7 +7,7 @@ Run locally:
 from __future__ import annotations
 
 import asyncio
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 import base64
 import json
 from pathlib import Path
@@ -402,6 +402,12 @@ def create_app(
                 agent_task.cancel()
 
     if FRONTEND_DIR.is_dir():
+        @app.get("/", include_in_schema=False)
+        async def root_landing() -> RedirectResponse:
+            if (FRONTEND_DIR / "landing.html").is_file():
+                return RedirectResponse(url="/app/landing.html", status_code=307)
+            return RedirectResponse(url="/app/", status_code=307)
+
         app.mount("/app", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
 
     return app
