@@ -2,6 +2,19 @@
 
 从仓库根目录启动 `python -m uvicorn communication.server:app --host 127.0.0.1 --port 8000`，打开 `http://127.0.0.1:8000/app/` 的 Benchmark 页。页面自动从 `GET /api/benchmark` 读取 `benchmark/results/latest.json`。点击两组按钮切换图表。手动导入或查看模拟示例后，可点刷新项目报告恢复。
 
+## 六档预算对照
+
+页面同时加载两份独立报告。latest.json 保留之前的 10 KB 在线试跑，tiers.json 展示各预算档的流量。两次测量的模型设置不同，流量数值可能不同。离线档位的准确率为 null。20 KB 与 50 KB 属于扩展实验，不能计入正式 10 KB 指标。
+
+从仓库根目录运行以下命令可复验流量。首次命令需要一个尚不存在的输出目录。
+
+```sh
+python -m benchmark.run_benchmark --split eval_test --budgets-kb 1,2,5,10,20,50 --out tmp/tiers-check
+python -m benchmark.publish_report tmp/tiers-check --tiers --output tmp/tiers-preview.json
+```
+
+每档重新建会，60 题共享 40 个会话。主动取图会话按实际扣账成功的切片统计，被拒的请求不计入。核对汇总后可用第二条命令省略 --output 来更新 benchmark/results/tiers.json。不要发布逐题原始文件。
+
 ## 复现与更新
 
 - 本机按钮调用 `POST /api/benchmark/offline`，只接受同源回环请求。固定离线执行 60 道文字题，报告仅供当次页面查看，不覆盖已发布数据。无模型时不计算准确率。

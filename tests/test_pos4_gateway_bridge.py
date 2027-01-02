@@ -332,9 +332,13 @@ class AgentBridgeTests(unittest.TestCase):
         self.assertFalse(ack["agent_interrupted"])
 
     def test_budget_topup_then_same_question_continues_and_answers(self):
+        from receiver.decision.budget_policy import BudgetPolicy
+
         observation = Observation(target="仪表", answer="12.36V", bbox_norm=(0.2, 0.2, 0.8, 0.8),
                                   confidence=0.99, evidence_text="12.36V")
         explorer, _ = build_explorer(observation)
+        # Force a high minimum request threshold to exercise the top-up recovery path on a 1KB session.
+        explorer.decision.budget_policy = BudgetPolicy(minimum_request_bytes=768)
         self.app.state.agent_bridge._explorer = explorer
         session = self.client.post("/api/sessions", json={
             "scene_id": "electronics_lab_01", "control_mode": "autonomous",
@@ -361,6 +365,26 @@ class AgentBridgeTests(unittest.TestCase):
         self.assertEqual(second_body["final_reveal"]["status"], "answered")
         self.assertEqual(second_body["answer_text"], "12.36V")
         self.assertEqual(second_body["rounds"], 1)
+
+    def test_low_budget_1kb_and_2kb_fetch_crop_without_repeat_rejections(self):
+        for budget in (1024, 2048):
+            observation = Observation(target="仪表", answer="12.36V", bbox_norm=(0.2, 0.2, 0.8, 0.8),
+                                      confidence=0.99, evidence_text="12.36V")
+            explorer, _ = build_explorer(observation)
+            self.app.state.agent_bridge._explorer = explorer
+            session = self.client.post("/api/sessions", json={
+                "scene_id": "electronics_lab_01", "control_mode": "autonomous",
+                "voice_mode": "mute", "budget_bytes": budget, "experiment": True,
+            }).json()
+            sid = session["session_id"]
+            resp = self.client.post(f"/api/sessions/{sid}/agent/explore",
+                                    json={"text": "仪表的电压是多少？"})
+            self.assertEqual(resp.status_code, 200, resp.text)
+            body = resp.json()
+            self.assertEqual(body["status"], "final_reveal_ready")
+            self.assertEqual(body["answer_text"], "12.36V")
+            self.assertEqual(body["rounds"], 1)
+            self.assertLessEqual(body["final_reveal"]["summary_metrics"]["total_used_bytes"], budget)
 
     def test_clarification_followup_by_label_answers_same_session(self):
         observation = Observation(target="仪表", answer="12.36V", bbox_norm=(0.2, 0.2, 0.8, 0.8),

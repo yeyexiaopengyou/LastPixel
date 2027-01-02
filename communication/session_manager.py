@@ -108,8 +108,15 @@ class SessionManager:
         voice_ledger = VoiceTrafficLedger()
         cache = VisualPatchCache()
 
-        # 1) ~1.2KB global thumbnail (immediately deducted from 10,240B visual budget)
-        max_thumb_img = max(256, min(req.thumbnail_target_bytes, req.budget_bytes - 96))
+        # 1) ~1.2KB global thumbnail (immediately deducted from visual budget).
+        # Under tight budgets (<= 2KB), scale thumbnail down dynamically so at least
+        # one local crop + packet metadata still fits without immediate exhaustion.
+        thumb_budget_cap = (
+            max(256, int(req.budget_bytes * 0.36))
+            if req.budget_bytes <= 2048
+            else req.budget_bytes - 96
+        )
+        max_thumb_img = max(256, min(req.thumbnail_target_bytes, thumb_budget_cap))
         thumb_enc = self.vault.get_thumbnail(
             req.scene_id,
             target_max_bytes=max_thumb_img,

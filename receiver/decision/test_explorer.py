@@ -167,6 +167,16 @@ class ExplorerTests(unittest.TestCase):
         self.assertIn("预算", reveal["answer_text"])
         self.assertEqual(reveal["confidence"], 0.0)
 
+    def test_same_rejected_region_has_one_smaller_retry(self):
+        explorer, _, perception = self.build_explorer([observation()], [observation()])
+        session = session_init()
+        requester, calls = rejected_gateway("s", session["used_bytes"], session["remaining_bytes"])
+        result = explorer.run(session, transcript(), requester)
+        self.assertEqual(result.status, DecisionStatus.ADDITIONAL_BUDGET_REQUIRED)
+        self.assertEqual(len(calls), 2)
+        self.assertLess(calls[1]["max_bytes"], calls[0]["max_bytes"])
+        self.assertEqual(perception._vlm.calls, 0)
+
     def test_max_rounds_returns_honest_abstain(self):
         explorer, _, _ = self.build_explorer(
             [observation(confidence=0.5)], [observation(confidence=0.5)], max_rounds=2,

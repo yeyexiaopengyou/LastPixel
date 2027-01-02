@@ -22,8 +22,14 @@ def install_benchmark(app):
 
     @app.get("/api/benchmark")
     async def latest(request: Request):
-        return {"reports": json.loads(REPORT.read_text(encoding="utf8")) if REPORT.is_file() else None,
-                "can_run_offline": local(request)}
+        payload = {
+            "reports": json.loads(REPORT.read_text(encoding="utf8")) if REPORT.is_file() else None,
+            "can_run_offline": local(request),
+        }
+        tiers_path = REPORT.parent / "tiers.json"
+        if tiers_path.is_file():
+            payload["tiers"] = json.loads(tiers_path.read_text(encoding="utf8"))
+        return payload
 
     @app.post("/api/benchmark/offline")
     async def offline(request: Request):

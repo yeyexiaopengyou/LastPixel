@@ -30,6 +30,13 @@ def main():
                     assert "60 道" in page.inner_text("#bench-status")
                     assert page.evaluate("document.documentElement.scrollWidth") <= width
                     print(width, title, page.inner_text("#kpi-acc"), page.inner_text("#kpi-bytes"))
+                    if Path("benchmark/results/tiers.json").exists():
+                        card = page.locator(".lp-bench-tiers")
+                        assert card.locator("tbody tr").count() == 6
+                        assert card.locator("svg").first.locator("circle").count() == 12
+                        card.locator("button").last.click()
+                        assert "100%" in card.locator("svg").first.text_content()
+                        card.locator("button").first.click()
                     page.screenshot(path=out/f"{width}-{condition}.png")
             page.click("#btn-reset-bench")
             assert page.evaluate("LastPixelApp.state.exampleSelected")

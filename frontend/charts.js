@@ -969,6 +969,70 @@
         bytes: json.ledger_charged_bytes?.image_bytes || null
       };
       return {series, source, metrics, meta};
+    },
+
+    /**
+     * 校验并规范化多预算档位实测报告（lastpixel.benchmark.budget_tiers.v0.1）。
+     * 严格按 budget_bytes 升序排列，绝不插值缺档、绝不补齐模拟点。
+     */
+    fromBudgetTiers: function (json) {
+      if (!json || typeof json !== "object" || Array.isArray(json) || Object.getPrototypeOf(json) !== Object.prototype
+          || json.report_schema !== "lastpixel.benchmark.budget_tiers.v0.1"
+          || !Array.isArray(json.tiers) || !json.tiers.length || json.synthetic_fixture) {
+        throw Error("Unsupported tiers report");
+      }
+      const seen = new Set();
+      const tiers = json.tiers.map(t => {
+        if (!t || typeof t !== "object" || !Number.isInteger(t.budget_bytes) || t.budget_bytes < 1024 || seen.has(t.budget_bytes)) {
+          throw Error("Invalid tier budget");
+        }
+        seen.add(t.budget_bytes);
+        if (!["offline", "configured"].includes(json.execution_mode) ||
+            [t.active, t.whole_image].some((r, i) => !r || r.synthetic_fixture ||
+              r.condition !== (i ? "whole_image" : "active") || r.budget_bytes !== t.budget_bytes ||
+              r.execution_mode !== json.execution_mode ||
+              (json.execution_mode === "offline" && r.task_accuracy?.overall?.accuracy_all_planned != null)))
+          throw Error("Inconsistent tier sources");
+        const aRep = Charts.fromBenchmark(t.active);
+        const wRep = Charts.fromBenchmark(t.whole_image);
+        const aImg = t.active.ledger_charged_bytes?.image_bytes;
+        const wImg = t.whole_image.ledger_charged_bytes?.image_bytes;
+        if (!aImg || !wImg || !Number.isFinite(aImg.median) || !Number.isFinite(wImg.median)
+            || aImg.max > t.budget_bytes || wImg.max > t.budget_bytes) {
+          throw Error("Tier ledger exceeds budget");
+        }
+        const aAcc = t.active.task_accuracy?.overall?.accuracy_all_planned;
+        const wAcc = t.whole_image.task_accuracy?.overall?.accuracy_all_planned;
+        return {
+          budgetBytes: t.budget_bytes,
+          budgetKb: +(t.budget_bytes / 1024).toFixed(2),
+          experiment: !!t.experiment || t.budget_bytes > 10240,
+          activeMedian: aImg.median,
+          wholeMedian: wImg.median,
+          activeMin: aImg.min,
+          activeMax: aImg.max,
+          wholeMin: wImg.min,
+          wholeMax: wImg.max,
+          activeAcc: Number.isFinite(aAcc) ? aAcc : null,
+          wholeAcc: Number.isFinite(wAcc) ? wAcc : null,
+          sessionsWithCrop: Number.isFinite(t.active.sessions_with_crop) ? t.active.sessions_with_crop : null,
+          sessions: t.active.sessions || 40,
+          questions: t.active.questions || 60,
+          activeRaw: t.active,
+          wholeRaw: t.whole_image,
+          activeParsed: aRep,
+          wholeParsed: wRep
+        };
+      }).sort((x, y) => x.budgetBytes - y.budgetBytes);
+      return {
+        schema: json.report_schema,
+        executionMode: json.execution_mode || "offline",
+        commit: json.commit || null,
+        generatedAt: json.generated_at_utc || null,
+        model: json.model || null,
+        nonFormal: json.non_formal !== false,
+        tiers
+      };
     }
   };
 
@@ -1000,7 +1064,7 @@
       const report = data;
       const meta = report.meta || {};
       const fragment = doc.createDocumentFragment();
-      const fmtInt = (n) => Number.isFinite(n) ? Math.round(n).toLocaleString("en-US") : "未知";
+      const fmtInt = (n) => Number.isFinite(n) ? n.toLocaleString("en-US", {maximumFractionDigits: 1}) : "未知";
 
       const head = doc.createElement("div");
       head.className = "lp-bench-head";
@@ -1181,6 +1245,243 @@
           cmp.append(grid);
           fragment.append(cmp);
         }
+      }
+
+      // 多档真实预算曲线卡（1 KB ～ 50 KB，支持字节与占比切换；无在线得分时绝不造假）
+      if (opts.tiers && Array.isArray(opts.tiers.tiers) && opts.tiers.tiers.length >= 2) {
+        const tierObj = opts.tiers;
+        const tList = tierObj.tiers;
+        const hasOnlineAcc = tierObj.executionMode === "configured" && tList.some(t => t.activeAcc != null || t.wholeAcc != null);
+        const tierCard = doc.createElement("article");
+        tierCard.className = "lp-chart-card lp-chart-card--wide lp-bench-tiers";
+
+        const tHead = doc.createElement("div");
+        tHead.className = "lp-chart-card__head";
+        const tLeft = doc.createElement("div");
+        const tTitle = doc.createElement("h3");
+        tTitle.className = "lp-chart-card__title";
+        const tTag = doc.createElement("span");
+        tTag.textContent = "MULTI-TIER · " + tList.length + " 档实测";
+        tTitle.append(tTag, doc.createTextNode("不同预算下的视觉流量（" + tList[0].budgetKb + " KB ～ " + tList[tList.length - 1].budgetKb + " KB）"));
+        const tSub = doc.createElement("p");
+        tSub.className = "lp-chart-card__sub";
+        tSub.textContent = (tierObj.executionMode === "offline"
+          ? "每档 60 题，共 40 个会话。离线核对流量，未测识别准确率。"
+          : "每档 60 题，共 40 个会话。在线实测，缺失值留空。") +
+          "虚线标出 10 KB 正式上限，>10 KB 标注为扩展实验档。";
+        tLeft.append(tTitle, tSub);
+
+        const tRight = doc.createElement("div");
+        tRight.className = "lp-bench-tiers__toggle";
+        const btnBytes = doc.createElement("button");
+        btnBytes.type = "button";
+        btnBytes.className = "lp-chip is-active";
+        btnBytes.textContent = "中位字节 (B)";
+        const btnPct = doc.createElement("button");
+        btnPct.type = "button";
+        btnPct.className = "lp-chip";
+        btnPct.textContent = "预算占比 (%)";
+        tRight.append(btnBytes, btnPct);
+        tHead.append(tLeft, tRight);
+        tierCard.append(tHead);
+
+        const tGrid = doc.createElement("div");
+        tGrid.className = "lp-bench-tiers__grid";
+
+        const bytesPanel = doc.createElement("div");
+        bytesPanel.className = "lp-bench-panel";
+        const bytesHead = doc.createElement("div");
+        bytesHead.className = "lp-bench-bar-row__top";
+        const bytesTitle = doc.createElement("div");
+        bytesTitle.className = "lp-bench-panel__label";
+        bytesTitle.textContent = "实测视觉流量中位数曲线";
+        const bytesLegend = doc.createElement("div");
+        bytesLegend.className = "lp-bench-legend";
+        [["主动探索", P.mint], ["整图压缩", P.amber]].forEach(([txt, col]) => {
+          const sp = doc.createElement("span");
+          const dot = doc.createElement("i");
+          dot.style.background = col;
+          sp.append(dot, doc.createTextNode(txt));
+          bytesLegend.append(sp);
+        });
+        bytesHead.append(bytesTitle, bytesLegend);
+        const bytesSvgHost = doc.createElement("div");
+        bytesSvgHost.className = "lp-bench-tiers__svg";
+        bytesPanel.append(bytesHead, bytesSvgHost);
+
+        function renderTierBytesSvg(mode) {
+          const W = 560, H = 256, padL = 52, padR = 20, padT = 36, padB = 38;
+          const xInsetL = 30, xInsetR = 24;
+          const pw = W - padL - padR, ph = H - padT - padB;
+          const valsA = tList.map(t => mode === "pct" ? +(t.activeMedian / t.budgetBytes * 100).toFixed(1) : t.activeMedian);
+          const valsW = tList.map(t => mode === "pct" ? +(t.wholeMedian / t.budgetBytes * 100).toFixed(1) : t.wholeMedian);
+          const rawMax = Math.max(10240, ...valsA, ...valsW);
+          const yMax = mode === "pct" ? 100 : Math.ceil((rawMax * 1.16) / 10000) * 10000;
+          const xAt = (i) => padL + xInsetL + (tList.length === 1 ? (pw - xInsetL - xInsetR) / 2 : (pw - xInsetL - xInsetR) * i / (tList.length - 1));
+          const yAt = (v) => padT + ph - (clamp(v, 0, yMax) / yMax) * ph;
+
+          let out = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="多预算档位实测流量折线">';
+          const ticks = mode === "pct" ? [0, 25, 50, 75, 100] : [0, yMax * 0.25, yMax * 0.5, yMax * 0.75, yMax];
+          ticks.forEach((gv, gi) => {
+            const gy = yAt(gv).toFixed(1);
+            const gLbl = mode === "pct" ? (gv + "%") : (gv === 0 ? "0" : (gv / 1000).toFixed(gv % 1000 ? 1 : 0) + "kB");
+            out += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="' + (gi === 0 ? "rgba(233,238,244,0.16)" : "rgba(233,238,244,0.08)") + '" stroke-width="1"/>';
+            out += '<text x="' + (padL - 8) + '" y="' + (+gy + 3.5) + '" text-anchor="end" fill="#7e8c9b" font-size="10.5" font-family="JetBrains Mono, Consolas, sans-serif">' + gLbl + '</text>';
+          });
+          // 10KB marker line in dedicated top lane
+          const idx10 = tList.findIndex(t => t.budgetBytes === 10240);
+          if (idx10 >= 0) {
+            const x10 = xAt(idx10).toFixed(1);
+            out += '<line x1="' + x10 + '" y1="' + (padT - 8) + '" x2="' + x10 + '" y2="' + (H - padB) + '" stroke="rgba(255,176,32,0.45)" stroke-dasharray="4 3" stroke-width="1.2"/>';
+            out += '<text x="' + x10 + '" y="14" text-anchor="middle" fill="#ffb020" font-size="10" font-family="JetBrains Mono, sans-serif">10 KB 正式档</text>';
+          }
+          const ptsW = valsW.map((v, i) => xAt(i).toFixed(1) + "," + yAt(v).toFixed(1)).join(" ");
+          const ptsA = valsA.map((v, i) => xAt(i).toFixed(1) + "," + yAt(v).toFixed(1)).join(" ");
+          out += '<polyline fill="none" stroke="#ffb020" stroke-width="2.2" stroke-dasharray="5 3" points="' + ptsW + '"/>';
+          out += '<polyline fill="none" stroke="#3ddc97" stroke-width="2.6" points="' + ptsA + '"/>';
+          tList.forEach((t, i) => {
+            const cx = xAt(i);
+            const yw = yAt(valsW[i]);
+            const ya = yAt(valsA[i]);
+            const lblW = mode === "pct" ? valsW[i] + "%" : fmtInt(valsW[i]);
+            const lblA = mode === "pct" ? valsA[i] + "%" : fmtInt(valsA[i]);
+            out += '<circle cx="' + cx.toFixed(1) + '" cy="' + yw.toFixed(1) + '" r="3.6" fill="#ffb020"/>';
+            out += '<circle cx="' + cx.toFixed(1) + '" cy="' + ya.toFixed(1) + '" r="4" fill="#3ddc97"/>';
+
+            // Dynamic collision-free label placement based on actual vertical positions
+            const highIsA = ya <= yw;
+            const hiY = Math.min(ya, yw), loY = Math.max(ya, yw);
+            const hiCol = highIsA ? "#3ddc97" : "#ffb020";
+            const loCol = highIsA ? "#ffb020" : "#3ddc97";
+            const hiLbl = highIsA ? lblA : lblW;
+            const loLbl = highIsA ? lblW : lblA;
+            const floorY = H - padB;
+            let yHiText, yLoText;
+            if (loY - hiY < 20 && loY > floorY - 24) {
+              // Both points hug the bottom axis: stack both cleanly above without touching axis
+              yLoText = hiY - 9;
+              yHiText = hiY - 22;
+            } else if (loY - hiY < 20) {
+              // Points are close mid/top: push higher above and lower well below
+              yHiText = Math.max(padT - 6, hiY - 10);
+              yLoText = Math.min(floorY - 6, loY + 16);
+              if (yLoText - yHiText < 15) yHiText = Math.max(24, yLoText - 16);
+            } else {
+              // Well separated: higher above, lower above if room else below
+              yHiText = Math.max(padT - 6, hiY - 9);
+              yLoText = (loY > floorY - 22) ? (loY - 9) : Math.min(floorY - 6, loY + 15);
+              if (Math.abs(yLoText - yHiText) < 14) yLoText = Math.min(floorY - 6, loY + 15);
+            }
+            out += '<text x="' + cx.toFixed(1) + '" y="' + yHiText.toFixed(1) + '" text-anchor="middle" fill="' + hiCol + '" font-size="10" font-family="JetBrains Mono, sans-serif">' + hiLbl + '</text>';
+            out += '<text x="' + cx.toFixed(1) + '" y="' + yLoText.toFixed(1) + '" text-anchor="middle" fill="' + loCol + '" font-size="10" font-family="JetBrains Mono, sans-serif">' + loLbl + '</text>';
+            out += '<text x="' + cx.toFixed(1) + '" y="' + (H - 14) + '" text-anchor="middle" fill="' + (t.experiment ? "#7e8c9b" : "#e9eef4") + '" font-size="10.5" font-family="JetBrains Mono, sans-serif">' + t.budgetKb + 'KB' + (t.experiment ? '*' : '') + '</text>';
+          });
+          out += '</svg>';
+          bytesSvgHost.innerHTML = out;
+        }
+        renderTierBytesSvg("bytes");
+        btnBytes.addEventListener("click", () => {
+          btnBytes.classList.add("is-active");
+          btnPct.classList.remove("is-active");
+          renderTierBytesSvg("bytes");
+        });
+        btnPct.addEventListener("click", () => {
+          btnPct.classList.add("is-active");
+          btnBytes.classList.remove("is-active");
+          renderTierBytesSvg("pct");
+        });
+
+        const accPanel = doc.createElement("div");
+        accPanel.className = "lp-bench-panel";
+        const accTitle = doc.createElement("div");
+        accTitle.className = "lp-bench-panel__label";
+        accTitle.textContent = "各档严格匹配率";
+        accPanel.append(accTitle);
+
+        if (!hasOnlineAcc) {
+          const note = doc.createElement("div");
+          note.className = "lp-bench-empty";
+          note.textContent = "暂无多档识别成绩。流量曲线只反映本次传输的字节数，不能据此判断识别效果。";
+          accPanel.append(note);
+        } else {
+          const W = 540, H = 228, padL = 48, padR = 20, padT = 22, padB = 34;
+          const pw = W - padL - padR, ph = H - padT - padB;
+          const xAt = (i) => padL + (tList.length === 1 ? pw / 2 : pw * i / (tList.length - 1));
+          const yAt = (v) => padT + ph - (clamp(v * 100, 0, 100) / 100) * ph;
+          let svgStr = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" role="img" aria-label="多预算档位实测准确率折线">';
+          for (let g = 0; g <= 4; g++) {
+            const gv = g * 25;
+            const gy = (padT + ph - ph * g / 4).toFixed(1);
+            svgStr += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="rgba(233,238,244,0.08)"/>';
+            svgStr += '<text x="' + (padL - 8) + '" y="' + (+gy + 3.5) + '" text-anchor="end" fill="#7e8c9b" font-size="10.5" font-family="JetBrains Mono, sans-serif">' + gv + '%</text>';
+          }
+          // Only connect consecutive non-null points (never interpolate across missing tiers)
+          [["wholeAcc", "#ffb020", "5 3"], ["activeAcc", "#3ddc97", ""]].forEach(([field, col, dash]) => {
+            let run = [];
+            const flush = () => {
+              if (run.length >= 2) {
+                svgStr += '<polyline fill="none" stroke="' + col + '" stroke-width="2.4"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + ' points="' + run.join(" ") + '"/>';
+              }
+              run = [];
+            };
+            tList.forEach((t, i) => {
+              if (t[field] == null) { flush(); return; }
+              const px = xAt(i).toFixed(1), py = yAt(t[field]).toFixed(1);
+              run.push(px + "," + py);
+              svgStr += '<circle cx="' + px + '" cy="' + py + '" r="3.8" fill="' + col + '"/>';
+              svgStr += '<text x="' + px + '" y="' + (Math.max(12, +py - 8)) + '" text-anchor="middle" fill="' + col + '" font-size="10" font-family="JetBrains Mono, sans-serif">' + (t[field] * 100).toFixed(1) + '%</text>';
+            });
+            flush();
+          });
+          tList.forEach((t, i) => {
+            svgStr += '<text x="' + xAt(i).toFixed(1) + '" y="' + (H - 14) + '" text-anchor="middle" fill="#e9eef4" font-size="10.5" font-family="JetBrains Mono, sans-serif">' + t.budgetKb + 'KB</text>';
+          });
+          svgStr += '</svg>';
+          const accSvgHost = doc.createElement("div");
+          accSvgHost.className = "lp-bench-tiers__svg";
+          accSvgHost.innerHTML = svgStr;
+          accPanel.append(accSvgHost);
+        }
+
+        tGrid.append(bytesPanel, accPanel);
+        tierCard.append(tGrid);
+
+        // 紧凑六档数据表
+        const tblWrap = doc.createElement("div");
+        tblWrap.className = "lp-bench-tiers__table-wrap";
+        const tbl = doc.createElement("table");
+        tbl.className = "lp-bench-tiers__table";
+        const thead = doc.createElement("thead");
+        const htr = doc.createElement("tr");
+        ["预算档位", "主动探索中位数", "整图压缩中位数", "中位节省", "主动取图会话", "口径"].forEach(h => {
+          const th = doc.createElement("th");
+          th.textContent = h;
+          htr.append(th);
+        });
+        thead.append(htr);
+        const tbody = doc.createElement("tbody");
+        tList.forEach(t => {
+          const tr = doc.createElement("tr");
+          const diffPct = t.wholeMedian > 0 ? ((t.wholeMedian - t.activeMedian) / t.wholeMedian * 100).toFixed(1) + "%" : "—";
+          const cells = [
+            t.budgetKb + " KB (" + fmtInt(t.budgetBytes) + " B)",
+            fmtInt(t.activeMedian) + " B",
+            fmtInt(t.wholeMedian) + " B",
+            diffPct,
+            t.sessionsWithCrop != null ? (t.sessionsWithCrop + " / " + t.sessions) : "—",
+            t.experiment ? "扩展实验档" : (t.budgetBytes === 10240 ? "10 KB 正式档" : "低预算对照")
+          ];
+          cells.forEach(val => {
+            const td = doc.createElement("td");
+            td.textContent = val;
+            tr.append(td);
+          });
+          tbody.append(tr);
+        });
+        tbl.append(thead, tbody);
+        tblWrap.append(tbl);
+        tierCard.append(tblWrap);
+        fragment.append(tierCard);
       }
 
       const badges = ["ACCURACY", "BUDGET", "TTFA", "RQ6", "E2E"];

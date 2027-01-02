@@ -14,51 +14,93 @@ def _answer(obs: Observation | None) -> str | None:
     return (obs.answer or obs.text or "").strip() or None
 
 
-_PURE_READING_RE = re.compile(r"^([+-]?\d+(?:\.\d+)?)\s*([A-Za-z%°℃µμ]+)?$")
+_PURE_READING_RE = re.compile(r"^([+-]?\d+(?:\.\d+)?)\s*([A-Za-z%°℃µμΩ伏特安培瓦欧姆赫兹毫千兆微]+)?$")
+_READING_TOKEN_RE = re.compile(r"([+-]?\d+(?:\.\d+)?)\s*([A-Za-z%°℃µμΩ伏特安培瓦欧姆赫兹毫千兆微]+)?")
+_MODE_RE = re.compile(r"(?<![A-Za-z0-9])(AC|DC)(?![A-Za-z0-9])", re.IGNORECASE)
+
+_UNIT_NORMALIZE_RE = re.compile(
+    r"^(?P<prefix>[mMkKuµμnG])?(?P<base>Hz|hz|VA|va|V|v|volt|volts|A|a|amp|amps|W|w|Ω|ohm|ohms)$"
+)
+_CN_UNIT_MAP = {
+    "伏": "V", "伏特": "V", "毫伏": "mV", "千伏": "kV", "兆伏": "MV", "微伏": "uV",
+    "安": "A", "安培": "A", "毫安": "mA", "千安": "kA", "微安": "uA",
+    "瓦": "W", "千瓦": "kW", "兆瓦": "MW", "毫瓦": "mW",
+    "伏安": "VA", "千伏安": "kVA", "兆伏安": "MVA",
+    "赫兹": "Hz", "千赫兹": "kHz", "兆赫兹": "MHz",
+    "欧": "Ω", "欧姆": "Ω", "千欧": "kΩ", "兆欧": "MΩ",
+}
+
+
+def _normalize_unit(raw: str | None) -> str:
+    """Normalize units while strictly preserving SI prefix case (m != M)."""
+    text = (raw or "").strip()
+    if not text:
+        return ""
+    if text in _CN_UNIT_MAP:
+        return _CN_UNIT_MAP[text]
+    m = _UNIT_NORMALIZE_RE.match(text)
+    if not m:
+        return text
+    prefix = m.group("prefix") or ""
+    if prefix in ("µ", "μ"):
+        prefix = "u"
+    elif prefix == "K":
+        prefix = "k"
+    base_raw = m.group("base")
+    base_low = base_raw.lower()
+    if base_low in ("v", "volt", "volts"):
+        base = "V"
+    elif base_low in ("a", "amp", "amps"):
+        base = "A"
+    elif base_low == "w":
+        base = "W"
+    elif base_low == "va":
+        base = "VA"
+    elif base_low == "hz":
+        base = "Hz"
+    elif base_low in ("ω", "ohm", "ohms"):
+        base = "Ω"
+    else:
+        base = base_raw
+    return prefix + base
 
 
 def _pure_reading(value: str) -> tuple[str, str] | None:
-    """Return (number, unit) only for a standalone reading like 12.36 V / 20V."""
+    """Return (number, normalized_unit) only for a standalone reading like 12.36 V / 20V."""
     match = _PURE_READING_RE.match(value.strip())
     if not match:
         return None
-    unit = (match.group(2) or "").casefold().replace("volt", "v").replace("伏特", "v").replace("伏", "v")
-    return match.group(1), unit
-
-
-_READING_TOKEN_RE = re.compile(r"([+-]?\d+(?:\.\d+)?)\s*([A-Za-z%°℃µμ]+)?")
-_MODE_RE = re.compile(r"(?<![A-Za-z0-9])(AC|DC)(?![A-Za-z0-9])", re.IGNORECASE)
+    return match.group(1), _normalize_unit(match.group(2))
 
 
 def _first_reading(value: str) -> tuple[str, str] | None:
-    """First numeric reading (number, normalized unit) in a longer answer."""
+    """First numeric reading (number, normalized_unit) in a longer answer."""
     match = _READING_TOKEN_RE.search(value or "")
     if not match:
         return None
-    unit = (match.group(2) or "").casefold().replace("volt", "v").replace("伏特", "v").replace("伏", "v")
-    return match.group(1), unit
+    return match.group(1), _normalize_unit(match.group(2))
 
 
 def _same_value(a: str, b: str) -> bool:
-    def normalize(s: str) -> str:
-        cleaned = s.casefold().replace(" ", "").replace("volt", "v").replace("伏特", "v").replace("伏", "v")
-        # Unify middle-dot / bullet separators on industrial nameplates (e.g. "·" vs "•").
-        return re.sub(r"[·•∙⋅・]", "·", cleaned)
-    if normalize(a) == normalize(b):
-        return True
-    # OCR may read the display digits without the nearby "V" unit while the VLM
-    # includes it; numeric equality with compatible units is still agreement.
     left, right = _pure_reading(a), _pure_reading(b)
     if left and right:
-        if left[0] == right[0] and (left[1] == right[1] or not left[1] or not right[1]):
-            return True
+        return left[0] == right[0] and (left[1] == right[1] or not left[1] or not right[1])
     # One side may carry extra context (e.g. "12.36 V，DC 模式") while the other
-    # is a pure reading. Compare the first numeric reading in that case.
+    # is a pure reading. Compare the first numeric reading with case-sensitive SI prefixes.
     if left is not None or right is not None:
         fa, fb = _first_reading(a), _first_reading(b)
-        if fa and fb and fa[0] == fb[0] and (fa[1] == fb[1] or not fa[1] or not fb[1]):
-            return True
-    return False
+        if fa and fb:
+            return fa[0] == fb[0] and (fa[1] == fb[1] or not fa[1] or not fb[1])
+        return False
+    # Two longer texts: reject immediately if both carry numeric readings with conflicting units/values.
+    fa, fb = _first_reading(a), _first_reading(b)
+    if fa and fb and (fa[1] or fb[1]):
+        if fa[0] != fb[0] or (fa[1] and fb[1] and fa[1] != fb[1]):
+            return False
+    def normalize(s: str) -> str:
+        cleaned = s.casefold().replace(" ", "").replace("volt", "v").replace("伏特", "v").replace("伏", "v")
+        return re.sub(r"[·•∙⋅・]", "·", cleaned)
+    return normalize(a) == normalize(b)
 
 
 def _nameplate_text_corroborated(va: str, ocr: Observation | None) -> bool:
@@ -109,7 +151,7 @@ def _compose_mode_answer(chosen: str | None, *texts: str | None) -> str | None:
     if not chosen:
         return chosen
     reading = _first_reading(chosen)
-    if not reading or reading[1] not in {"v", "mv", "kv", "a", "ma", "ua", "w", "kw"}:
+    if not reading or reading[1] not in {"V", "mV", "kV", "A", "mA", "uA", "W", "kW"}:
         return chosen
     mode = None
     for text in texts:

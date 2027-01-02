@@ -48,6 +48,12 @@ def test_reject_unrelated_evidence():
     assert confirm_indicator(scene(1), claim(), None) is None
     assert confirm_indicator(scene(), replace(claim(), confidence=.6), None) is None
     assert confirm_indicator(scene(), claim(), Observation(answer="未亮")) is None
+    assert confirm_indicator(scene(), claim(), Observation(answer="未点亮")) is None
+    for text in ("灯灭", "已灭", "灭"):
+        assert confirm_indicator(scene(), claim(), Observation(answer=text)) is None
+    assert confirm_indicator(scene(), claim(), Observation(answer="GREEN")) is None
+    assert confirm_indicator(scene(), claim(), Observation(text="GREEN LED")) is None
+    assert confirm_indicator(scene(), claim(), Observation(answer="0", evidence_text="指示灯 OFF 0")) is None
     assert confirm_indicator(scene(), claim(), Observation(answer="亮，绿色")) is None
     assert confirm_indicator(scene(), claim(), Observation(answer="OFF")) is None
     assert confirm_indicator(scene(), claim(), Observation(answer="蓝灯")) is None

@@ -29,8 +29,53 @@
     if (session.archived || session.busy || !session.currentScene) return null;
     return clamp(Math.round(Number(kb) || 10), 1, session.currentScene.unverified ? 10 : 50) * 1024;
   }
+  function parseCopilotVoiceCommand(rawText) {
+    var raw = String(rawText || "").trim();
+    var clean = raw.replace(/[，,。！？!?、~～\s"“”'‘’·.]/g, "").toLowerCase();
+    if (!clean) return { action: "empty", rawText: raw };
+
+    // 过滤扬声器自播报残余回声（避免把 AI 自己说的“我准备放大…大约消耗…要看这里吗”误判为用户指令）
+    if (/(我准备放大|大约消耗|千字节|要看这里吗|建议查看|是否确认)/.test(clean)) {
+      return { action: "echo", rawText: raw };
+    }
+
+    // 1) 手动框选接管（明确不包含否定前缀“别手动/不手动”）
+    if (/(手动|我来|接管|自己选|自己框|人工框|人工选|切手动|takeover|manual)/i.test(clean)
+        && !/(不|别|勿|莫)(手动|我来|接管|自己选|自己框|人工)/.test(clean)) {
+      return { action: "takeover", rawText: raw };
+    }
+
+    // 2) 不确定 / 迟疑 / 暂停（保持待确认态，绝不误触发确认扣费）
+    if (/(不确定|不知道|想想|再想想|等一下|等等|稍等|先等等|犹豫|再看看|maybe|wait|holdon|notsure)/i.test(clean)) {
+      return { action: "unknown", rawText: raw };
+    }
+
+    // 3) 改口重新指路（例如：“不对，看左上角第一个仪表” / “不要这个，看中间那块表电压多少”）
+    var hasSpatialOrNewTarget = /(左上|右上|左下|右下|最左|最右|左边|右边|左侧|右侧|上方|下方|中间|中央|第[一二三四五六1-6]|最后一个|倒数第|多少|是什么|哪块|哪个)/.test(clean);
+    if (hasSpatialOrNewTarget && clean.length >= 4) {
+      var stripped = raw.replace(/^(不对|不是|不要这个|不用这个|不看这个|跳过这个|跳过|算了|不要|不用|不可以|别发送|别发|别看)[，,、。\s]*/, "").trim();
+      if (stripped.length >= 3) {
+        return { action: "redirect", newQuery: stripped, rawText: raw };
+      }
+    }
+
+    // 4) 明确否定 / 拒绝 / 跳过（严格优先于确认白名单，拦截“不可以”“别发送”“先别看”等一切否定表达）
+    var hasExplicitNegation = /(不可以|不能|不行|不要|不用|不看|不发|不送|不确认|不同意|不批准|不继续|不放大|不对|不是|暂不|别发|别送|别看|别点|别确认|别请求|别继续|^别|勿|莫|跳过|略过|算了|取消|拒绝|否定|^否$|下一个|下一块|换一个|换一块|skip|pass|cancel|stop|reject|deny|don'?t|nope|^no$)/i.test(clean);
+    if (hasExplicitNegation) {
+      return { action: "skip", rawText: raw };
+    }
+
+    if (/[？?]/.test(raw)) return { action: "unknown", rawText: raw };
+
+    // 5) 严格整句白名单确认（禁止子串误匹配，防任何带否定/疑问/模糊语境的句子误触发扣费）
+    if (/^(确认|确定|好的|好呀|好吧|好嘞|好|嗯|嗯好|可以|行吧|行的|行|没问题|同意|批准|看吧|看一下|看看|看这|看这里|看这个|放大|放大看|请求|继续|发吧|发送|是的|是|对|没错|ok|okay|yes|sure|confirm|go)$/i.test(clean)) {
+      return { action: "confirm", rawText: raw };
+    }
+
+    return { action: "unknown", rawText: raw };
+  }
   if (!doc && typeof module !== "undefined") {
-    module.exports = { requestedBudgetBytes };
+    module.exports = { requestedBudgetBytes, parseCopilotVoiceCommand };
     return;
   }
   function fmt(n) { return Number(Math.round(n || 0)).toLocaleString("en-US"); }
@@ -1675,44 +1720,6 @@
     if (!started && (typeof isActiveFn !== "function" || isActiveFn())) {
       setInteractiveLivePill(kind, "idle", "麦克风未开启 · 可点击按钮或在下方输入「确认 / 跳过」");
     }
-  }
-
-  function parseCopilotVoiceCommand(rawText) {
-    var raw = String(rawText || "").trim();
-    var clean = raw.replace(/[，,。！？!?、~～\s"“”'‘’·.]/g, "").toLowerCase();
-    if (!clean) return { action: "empty", rawText: raw };
-
-    // 过滤扬声器自播报残余回声（避免把 AI 自己说的“我准备放大…大约消耗…要看这里吗”误判为用户指令）
-    if (/(我准备放大|大约消耗|千字节|要看这里吗|建议查看|是否确认)/.test(clean)) {
-      return { action: "echo", rawText: raw };
-    }
-
-    // 1) 手动框选接管
-    if (/(手动|我来|接管|自己选|自己框|人工框|人工选|切手动|takeover|manual)/i.test(clean)) {
-      return { action: "takeover", rawText: raw };
-    }
-
-    // 2) 改口重新指路（例如：“不对，看左上角第一个仪表” / “不要这个，看中间那块表电压多少”）
-    var hasSpatialOrNewTarget = /(左上|右上|左下|右下|最左|最右|左边|右边|左侧|右侧|上方|下方|中间|中央|第[一二三四五六1-6]|最后一个|倒数第|多少|是什么|哪块|哪个)/.test(clean);
-    if (hasSpatialOrNewTarget && clean.length >= 4) {
-      var stripped = raw.replace(/^(不对|不是|不要这个|不用这个|不看这个|跳过这个|跳过|算了|不要|不用)[，,、。\s]*/, "").trim();
-      if (stripped.length >= 3) {
-        return { action: "redirect", newQuery: stripped, rawText: raw };
-      }
-    }
-
-    // 3) 明确跳过 / 拒绝该候选区
-    var hasNegation = /(跳过|不要|不用|不看|不行|不确认|不同意|算了|取消|下一个|下一块|换一个|换一块|略过|不对|不是|否|skip|pass|cancel|^no$)/i.test(clean);
-    if (hasNegation) {
-      return { action: "skip", rawText: raw };
-    }
-
-    // 4) 明确确认 / 同意查看（剔除容易与 AI 播报词碰撞的“放大/看这/看看”）
-    if (/(确认|确定|好的|好呀|好吧|好嘞|^好$|^嗯$|^嗯好$|可以|行吧|行的|^行$|没问题|同意|批准|看吧|看一下|继续|发吧|发送|是的|^是$|^对$|没错|ok|okay|yes|sure|confirm|go)/i.test(clean)) {
-      return { action: "confirm", rawText: raw };
-    }
-
-    return { action: "unknown", rawText: raw };
   }
 
   function activateCopilotTakeover(byVoice) {
@@ -4335,12 +4342,14 @@
     // 10) Benchmark JSON 导入与重置
     let importVersion = 0;
     let reports = null;
+    let tierReport = null;
     const status = $("bench-status");
     const rerun = $("bench-offline");
     const latest = $("bench-latest");
     const choices = $$("[data-bench]");
     function clearComparison(message) {
       reports = null;
+      tierReport = null;
       choices.forEach(button => button.hidden = true);
       status.textContent = message;
     }
@@ -4348,6 +4357,7 @@
       ensureBenchmarkCharts(reports[key], {
         pair: reports,
         activeKey: key,
+        tiers: tierReport,
         onSelectCondition: displayCondition
       });
       choices.forEach(button => {
@@ -4374,11 +4384,15 @@
         }
         for (const button of choices) Charts.fromBenchmark(data.reports[button.dataset.bench]);
         reports = data.reports;
+        tierReport = (!offline && data.tiers && Charts.fromBudgetTiers)
+          ? (() => { try { return Charts.fromBudgetTiers(data.tiers); } catch { return null; } })()
+          : null;
         const active = reports.active;
         const scored = active.scoring === "listed_variants";
         status.textContent = active.questions + " 道文字题 · " + active.sessions + " 个会话 · 非正式 · " +
           (scored ? "在线视觉双对比，按列举答案严格匹配，未答计入分母，标注待复核。" :
-                    "离线流程验证，未调用识别模型，不计准确率。") + " 字节数按每个会话最终用量取中位数。";
+                    "离线流程验证，未调用识别模型，不计准确率。") +
+          (tierReport ? " 另附 " + tierReport.tiers.length + (tierReport.executionMode === "offline" ? " 档离线流量曲线，不计准确率。" : " 档在线预算曲线。") : " 字节数按每个会话最终用量取中位数。");
         choices.forEach(button => {
           const r = reports[button.dataset.bench];
           const label = button.dataset.bench === "active" ? "主动探索" : "整图压缩";
@@ -4411,6 +4425,22 @@
       f.text().then(function (txt) {
         if (version !== importVersion) return;
         var parsed = JSON.parse(txt);
+        if (parsed && parsed.report_schema === "lastpixel.benchmark.budget_tiers.v0.1" && Charts.fromBudgetTiers) {
+          const parsedTiers = Charts.fromBudgetTiers(parsed);
+          const pick = parsedTiers.tiers.find(t => t.budgetBytes === 10240) || parsedTiers.tiers[0];
+          reports = { active: pick.activeRaw, whole_image: pick.wholeRaw };
+          tierReport = parsedTiers;
+          choices.forEach(button => {
+            const r = reports[button.dataset.bench];
+            const label = button.dataset.bench === "active" ? "主动探索" : "整图压缩";
+            button.textContent = label + " · " + r.ledger_charged_bytes.image_bytes.median + " B";
+            button.hidden = false;
+          });
+          status.textContent = "当前显示手动导入的 " + parsedTiers.tiers.length + " 档预算报告，点击刷新可返回项目报告。";
+          displayCondition("active");
+          toast("已导入多档评测数据：" + f.name);
+          return;
+        }
         ensureBenchmarkCharts(parsed);
         clearComparison("当前显示手动导入报告，点击刷新可返回项目报告。");
         toast("已导入评测数据：" + f.name);

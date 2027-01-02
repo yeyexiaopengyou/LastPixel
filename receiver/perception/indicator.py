@@ -15,9 +15,19 @@ def confirm_indicator(request, vlm, ocr):
     if not claim:
         return None
     color = claim[1] or claim[2]
-    label = (ocr.answer or ocr.evidence_text or "") if ocr else ""
-    if (re.search(r"熄灭|未亮|不亮|关闭|\boff\b", label, re.I)
-            or set(re.findall(r"[红绿蓝黄橙紫白]", label)) - {color}):
+    _EN_COLORS = {"red": "红", "green": "绿", "blue": "蓝", "yellow": "黄", "amber": "黄", "orange": "橙", "white": "白"}
+    ocr_parts = [p.strip() for p in (ocr.answer, ocr.evidence_text, ocr.text) if p and p.strip()] if ocr else []
+    vlm_parts = [p.strip() for p in (vlm.evidence_text, vlm.text) if p and p.strip()]
+    ocr_blob = " ".join(ocr_parts)
+    combined_blob = " ".join(ocr_parts + vlm_parts)
+    if re.search(r"熄灭|已灭|未点亮|未亮|没亮|不亮|灯灭|关闭|(?:^|\s)灭(?:$|\s)|\boff\b", combined_blob, re.I):
+        return None
+    if ocr and ((ocr.answer or "").strip() == "0" or re.search(r"(?:^|[\s,，:：])0(?:$|[\s,，])", ocr_blob)):
+        return None
+    seen_colors = set(re.findall(r"[红绿蓝黄橙紫白]", ocr_blob))
+    for word in re.findall(r"\b(red|green|blue|yellow|amber|orange|white)\b", ocr_blob, re.I):
+        seen_colors.add(_EN_COLORS[word.lower()])
+    if seen_colors - {color}:
         return None
     import cv2
     import numpy as np

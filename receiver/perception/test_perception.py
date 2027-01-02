@@ -135,6 +135,12 @@ class PerceptionTests(unittest.TestCase):
             with self.subTest(question=question, answer=v.answer, digits=o.answer):
                 self.assertNotEqual(fuse_observations(replace(req, question=question), v, o).status, "answered")
 
+    def test_prefix_and_nameplate_compatibility(self):
+        from receiver.perception.evidence_fusion import _same_value
+        self.assertFalse(_same_value("1.23毫伏", "1.23 MV"))
+        self.assertTrue(_same_value("1.23毫伏", "1.23 mV"))
+        self.assertTrue(_same_value("AC·POWER", "AC•POWER"))
+
     def test_conflicting_readings_request_refinement(self):
         vlm = Observation(target="meter", answer="12.36V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.95)
         ocr = Observation(answer="12.86V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.98)
@@ -212,6 +218,15 @@ class PerceptionTests(unittest.TestCase):
         self.assertEqual(result.answer_candidate, "12.36V")
         self.assertEqual(result.confidence, 0.9415)
         self.assertEqual(result.bbox_norm, (0.1, 0.1, 0.9, 0.9))
+
+    def test_si_prefix_case_sensitivity_rejects_mv_vs_MV(self):
+        vlm = Observation(answer="1.23 mV", bbox_norm=(0.2, 0.2, 0.8, 0.8), confidence=0.98)
+        ocr_conflict = Observation(answer="1.23 MV", bbox_norm=(0.2, 0.2, 0.8, 0.8), confidence=0.97)
+        conflict_res = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr_conflict)).perceive(make_request())
+        self.assertNotEqual(conflict_res.status, "answered")
+        ocr_same = Observation(answer="1.23mV", bbox_norm=(0.2, 0.2, 0.8, 0.8), confidence=0.97)
+        ok_res = PerceptionEngine(vlm_client=FakeVLM(vlm), ocr_client=FakeOCR(ocr_same)).perceive(make_request())
+        self.assertEqual(ok_res.status, "answered")
 
     def test_public_mapper_uses_only_final_reveal_fields(self):
         vlm = Observation(answer="12.36V", bbox_norm=(0.1, 0.1, 0.8, 0.8), confidence=0.99)

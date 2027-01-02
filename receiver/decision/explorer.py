@@ -105,6 +105,7 @@ class _RunState:
     missed_boxes: list[tuple[float, ...]] = field(default_factory=list)
     upgraded: bool = False
     seen_regions: list[tuple[tuple[float, ...], int]] = field(default_factory=list)
+    rejected_regions: list[tuple[tuple[float, ...], int]] = field(default_factory=list)
 
 
 class SessionExplorer:
@@ -328,7 +329,7 @@ class SessionExplorer:
                         and vlm and vlm.answer and vlm.confidence >= .85
                         and bbox_iou(previous, requested_bbox) >= .75
                         and requested_max <= state.last_accepted_max_bytes):
-                    target = min(state.remaining_bytes, 2 * state.last_accepted_max_bytes)
+                    target = min(max(0, state.remaining_bytes - 144), 2 * state.last_accepted_max_bytes)
                     if target >= state.last_accepted_max_bytes * 1.5:
                         # The perception result uses frame coordinates already.
                         # Keep some context around a small reading, within the prior patch.
@@ -356,6 +357,39 @@ class SessionExplorer:
                         ),
                         perception_result=state.latest_result,
                     )
+            if state.rejected_regions:
+                req_bbox = tuple(outcome.region_request.get("bbox_norm") or ())
+                req_cap = int(outcome.region_request.get("max_bytes") or 0)
+                matching_rej = [
+                    cap for box, cap in state.rejected_regions
+                    if len(box) == 4 and len(req_bbox) == 4 and bbox_iou(box, req_bbox) >= 0.90
+                ]
+                if len(matching_rej) >= 2 or (matching_rej and req_cap >= min(matching_rej)):
+                    lowest_rej = min(matching_rej)
+                    shrunk = min(lowest_rej - 128, state.remaining_bytes - 144)
+                    if len(matching_rej) == 1 and shrunk >= 256 and shrunk < lowest_rej:
+                        q_hint = self.decision.budget_policy.quality_for(shrunk, refinement=False)
+                        plan = replace(outcome.internal_plan, max_bytes=shrunk, quality_hint=q_hint)
+                        outcome = replace(
+                            outcome,
+                            internal_plan=plan,
+                            region_request=dict(outcome.region_request, max_bytes=shrunk, quality_hint=q_hint),
+                        )
+                    else:
+                        status = (
+                            DecisionStatus.BUDGET_EXHAUSTED
+                            if state.remaining_bytes == 0
+                            else DecisionStatus.ADDITIONAL_BUDGET_REQUIRED
+                        )
+                        deficit = max(256, req_cap + 144 - state.remaining_bytes)
+                        msg = "上次同区域请求已被网关拒绝，剩余预算不足以重试相同选区，停止重复请求。"
+                        return DecisionOutcome(
+                            status, outcome.intent, None, msg,
+                            additional_budget_bytes=deficit,
+                            internal_plan=outcome.internal_plan,
+                            final_reveal=self._abstain_reveal(state, msg),
+                            perception_result=state.latest_result,
+                        )
             if state.rounds >= state.max_rounds:
                 return self._max_rounds_outcome(state, outcome)
             request = outcome.region_request
@@ -420,6 +454,10 @@ class SessionExplorer:
                     manual_bbox=state.manual_bbox, copilot_confirmed=False,
                 )
             else:
+                rej_bbox = tuple(request.get("bbox_norm") or ())
+                rej_cap = int(request.get("max_bytes") or 0)
+                if len(rej_bbox) == 4 and rej_cap > 0:
+                    state.rejected_regions.append((rej_bbox, rej_cap))
                 outcome = self.decision.plan(
                     state.raw_session, state.raw_transcript, region_packet=packet,
                     manual_bbox=state.manual_bbox, copilot_confirmed=False,

@@ -122,7 +122,22 @@ for (const [name, fn, raw, ctx] of CASES) {
   });
 }
 
-const { requestedBudgetBytes } = require('../frontend/app.js');
+const { requestedBudgetBytes, parseCopilotVoiceCommand } = require('../frontend/app.js');
+test('Copilot 否定与不确定语句绝不误判为确认，仅允许严格白名单确认', () => {
+  assert.equal(parseCopilotVoiceCommand("我准备放大右上角，要看这里吗？").action, "echo");
+  for (const neg of ['不可以', '别发送', '先别看', '不要', '不行', '不能', '算了', '取消', '跳过', 'no', "don't"]) {
+    const res = parseCopilotVoiceCommand(neg);
+    assert.equal(res.action, 'skip', `否定句应判 skip: ${neg} -> ${res.action}`);
+  }
+  for (const unsure of ['不确定', '让我想想', '等一下', '再看看', 'maybe', '可以？', '确认?']) {
+    const res = parseCopilotVoiceCommand(unsure);
+    assert.equal(res.action, 'unknown', `不确定句应停留在待确认: ${unsure} -> ${res.action}`);
+  }
+  for (const ok of ['确认', '好的', '可以', '发送', '没问题', 'ok', 'yes']) {
+    const res = parseCopilotVoiceCommand(ok);
+    assert.equal(res.action, 'confirm', `明确确认应判 confirm: ${ok} -> ${res.action}`);
+  }
+});
 test('探索和归档期间拒绝修改会话预算', () => {
   for (const lock of ['busy', 'archived']) {
     const session = Object.freeze({ [lock]: true, currentScene: {}, budgetBytes: 10240, usedBytes: 3831 });
