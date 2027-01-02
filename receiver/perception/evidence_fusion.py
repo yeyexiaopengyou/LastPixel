@@ -230,7 +230,9 @@ def fuse_observations(
     target = request.target_hint or (vlm.target if vlm else None) or (ocr.target if ocr else None)
     bbox = vb or ob
     if vb and ob and bbox_iou(vb, ob) >= 0.35:
-        bbox = (max(vb[0], ob[0]), max(vb[1], ob[1]), min(vb[2], ob[2]), min(vb[3], ob[3]))
+        # Use the union (not intersection) of agreeing VLM/OCR boxes so minor
+        # vertical jitter between models never slices off the digits.
+        bbox = (min(vb[0], ob[0]), min(vb[1], ob[1]), max(vb[2], ob[2]), max(vb[3], ob[3]))
     vc, oc = vlm.confidence if vlm else 0.0, ocr.confidence if ocr else 0.0
     confidence = round(max(0.0, min(1.0, 0.45 * vc + 0.40 * oc + 0.15 * spatial)), 4)
     if int(vlm is not None) + int(ocr is not None) == 1:

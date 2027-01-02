@@ -1404,9 +1404,25 @@
     }
 
     if (fr.evidence_bbox_norm && !fr.abstained) {
-      activeStage.showEvidence(fr.evidence_bbox_norm, state.currentScene.evidence_label || "关键视觉证据", {
+      var evDisplayBox = fr.evidence_bbox_norm.slice();
+      // 若模型返回的证据框过于扁窄，仅在视觉展示层做极轻微的上下留白防裁字（不改底层契约数据）
+      var evH = evDisplayBox[3] - evDisplayBox[1];
+      if (evH > 0 && evH < 0.085) {
+        var padY = (0.085 - evH) * 0.42;
+        evDisplayBox[1] = clamp(evDisplayBox[1] - padY * 0.4, 0, 1);
+        evDisplayBox[3] = clamp(evDisplayBox[3] + padY * 1.15, 0, 1);
+      }
+      activeStage.showEvidence(evDisplayBox, state.currentScene.evidence_label || "关键视觉证据", {
         confidence: fr.confidence
       });
+      // 若证据框靠近顶部（与右上角字节 HUD 胶囊重合区），自动将证据标签翻转到框体下方，避免遮挡重叠
+      if (evDisplayBox[1] < 0.28 && activeStage._evEl) {
+        var evLbl = activeStage._evEl.querySelector(".lp-ov__label");
+        if (evLbl) {
+          evLbl.style.top = "calc(100% + 6px)";
+          evLbl.style.bottom = "auto";
+        }
+      }
     }
 
     var gtDataUrl = fr.ground_truth_image_base64
