@@ -1,0 +1,454 @@
+{
+  "report_schema": "lastpixel.benchmark.budget_tiers.v0.1",
+  "generated_at_utc": "2027-01-02T14:48:10Z",
+  "commit": "e536c72",
+  "dataset_version": "eval_test_v1",
+  "execution_mode": "offline",
+  "model": null,
+  "non_formal": true,
+  "synthetic_fixture": false,
+  "formal_budget_bytes": 10240,
+  "tiers": [
+    {
+      "budget_kb": 1,
+      "budget_bytes": 1024,
+      "experiment": false,
+      "excluded_from_formal_10kb": false,
+      "active": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "active",
+        "budget_bytes": 1024,
+        "experiment": false,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "gateway_ledger",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 944,
+            "median": 960.0,
+            "max": 967
+          }
+        },
+        "abstained_reasons": {
+          "additional_budget_required": 20,
+          "final_reveal_ready": 40
+        },
+        "sessions_with_crop": 40
+      },
+      "whole_image": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "whole_image",
+        "budget_bytes": 1024,
+        "experiment": false,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "baseline_encoded_bytes",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 955,
+            "median": 981.0,
+            "max": 1015
+          }
+        },
+        "abstained_reasons": {
+          "insufficient_evidence": 60
+        }
+      }
+    },
+    {
+      "budget_kb": 2,
+      "budget_bytes": 2048,
+      "experiment": false,
+      "excluded_from_formal_10kb": false,
+      "active": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "active",
+        "budget_bytes": 2048,
+        "experiment": false,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "gateway_ledger",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 1942,
+            "median": 1973.5,
+            "max": 1991
+          }
+        },
+        "abstained_reasons": {
+          "additional_budget_required": 20,
+          "final_reveal_ready": 40
+        },
+        "sessions_with_crop": 40
+      },
+      "whole_image": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "whole_image",
+        "budget_bytes": 2048,
+        "experiment": false,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "baseline_encoded_bytes",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 1788,
+            "median": 1920.0,
+            "max": 2041
+          }
+        },
+        "abstained_reasons": {
+          "insufficient_evidence": 60
+        }
+      }
+    },
+    {
+      "budget_kb": 5,
+      "budget_bytes": 5120,
+      "experiment": false,
+      "excluded_from_formal_10kb": false,
+      "active": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "active",
+        "budget_bytes": 5120,
+        "experiment": false,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "gateway_ledger",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 3037,
+            "median": 3092.0,
+            "max": 4959
+          }
+        },
+        "abstained_reasons": {
+          "additional_budget_required": 2,
+          "final_reveal_ready": 58
+        },
+        "sessions_with_crop": 40
+      },
+      "whole_image": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "whole_image",
+        "budget_bytes": 5120,
+        "experiment": false,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "baseline_encoded_bytes",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 4381,
+            "median": 4881.0,
+            "max": 5118
+          }
+        },
+        "abstained_reasons": {
+          "insufficient_evidence": 60
+        }
+      }
+    },
+    {
+      "budget_kb": 10,
+      "budget_bytes": 10240,
+      "experiment": false,
+      "excluded_from_formal_10kb": false,
+      "active": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "active",
+        "budget_bytes": 10240,
+        "experiment": false,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "gateway_ledger",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 3037,
+            "median": 3092.0,
+            "max": 6773
+          }
+        },
+        "abstained_reasons": {
+          "final_reveal_ready": 60
+        },
+        "sessions_with_crop": 40
+      },
+      "whole_image": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "whole_image",
+        "budget_bytes": 10240,
+        "experiment": false,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "baseline_encoded_bytes",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 8861,
+            "median": 9904.0,
+            "max": 10238
+          }
+        },
+        "abstained_reasons": {
+          "insufficient_evidence": 60
+        }
+      }
+    },
+    {
+      "budget_kb": 20,
+      "budget_bytes": 20480,
+      "experiment": true,
+      "excluded_from_formal_10kb": true,
+      "active": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "active",
+        "budget_bytes": 20480,
+        "experiment": true,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "gateway_ledger",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 3037,
+            "median": 3092.0,
+            "max": 6773
+          }
+        },
+        "abstained_reasons": {
+          "final_reveal_ready": 60
+        },
+        "sessions_with_crop": 40
+      },
+      "whole_image": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "whole_image",
+        "budget_bytes": 20480,
+        "experiment": true,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "baseline_encoded_bytes",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 18327,
+            "median": 19281.5,
+            "max": 20378
+          }
+        },
+        "abstained_reasons": {
+          "insufficient_evidence": 60
+        }
+      }
+    },
+    {
+      "budget_kb": 50,
+      "budget_bytes": 51200,
+      "experiment": true,
+      "excluded_from_formal_10kb": true,
+      "active": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "active",
+        "budget_bytes": 51200,
+        "experiment": true,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "gateway_ledger",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 3037,
+            "median": 3092.0,
+            "max": 6773
+          }
+        },
+        "abstained_reasons": {
+          "final_reveal_ready": 60
+        },
+        "sessions_with_crop": 40
+      },
+      "whole_image": {
+        "report_schema": "lastpixel.benchmark.offline_summary.v0.1",
+        "mode": "visual_text_preview",
+        "execution_mode": "offline",
+        "condition": "whole_image",
+        "budget_bytes": 51200,
+        "experiment": true,
+        "non_formal": true,
+        "synthetic_fixture": false,
+        "split": "test",
+        "scoring": null,
+        "sessions": 40,
+        "questions": 60,
+        "source": "baseline_encoded_bytes",
+        "matched": null,
+        "unanswered": 60,
+        "responses_with_answer": 0,
+        "task_accuracy": {
+          "overall": {
+            "accuracy_all_planned": null
+          }
+        },
+        "ledger_charged_bytes": {
+          "image_bytes": {
+            "min": 45436,
+            "median": 49265.0,
+            "max": 51047
+          }
+        },
+        "abstained_reasons": {
+          "insufficient_evidence": 60
+        }
+      }
+    }
+  ]
+}
