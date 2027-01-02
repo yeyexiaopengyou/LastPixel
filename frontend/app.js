@@ -915,8 +915,9 @@
       if (global.VoiceController?.getState?.() === "thinking") {
         global.VoiceController?.setState?.("idle", 0);
       }
-      if ($("btn-manual-final").disabled) {
+      if ($("btn-manual-final")) {
         $("btn-manual-final").disabled = false;
+        $("btn-manual-final").textContent = "提交结论并揭晓";
         $("btn-manual-send").disabled = !state.pendingManualReq;
       }
       state.busy = false;
@@ -1115,7 +1116,10 @@
             state.archived = true;
             await consumeFinalReveal(msg);
             break;
-          case "BargeInAck": setSubtitle("播报已停止"); break;
+          case "BargeInAck":
+            endTurn();
+            setSubtitle("⚡ 已打断当前语音播报与探索，可随时重新提问");
+            break;
           case "TurnStopped": endTurn(); freezeSession(); break;
           case "Error": endTurn(); toast(msg.message); break;
         }
@@ -1355,6 +1359,11 @@
       }
     }
     freezeSession();
+    setSendingVisual(false);
+    if ($("btn-manual-final")) {
+      $("btn-manual-final").disabled = false;
+      $("btn-manual-final").textContent = "提交结论并揭晓";
+    }
     const version = state.imageVersion;
     auditAndShowPacket("FinalReveal", fr);
     state.ttfaMs = fr.speech_output?.audio_base64 ? (fr.speech_output.ttfa_ms ?? null) : null;
@@ -1557,17 +1566,31 @@
     if (text) txtEl.textContent = text;
   }
 
+  var interactiveSpeechSeq = 0;
+  var activeSpeakAbortCtrl = null;
+  function cancelPendingInteractiveSpeech() {
+    interactiveSpeechSeq++;
+    if (activeSpeakAbortCtrl) {
+      try { activeSpeakAbortCtrl.abort(); } catch (_) {}
+      activeSpeakAbortCtrl = null;
+    }
+  }
+
   async function speakInteractivePrompt(spokenScript, isActiveFn, onEnd) {
     var vc = global.VoiceController;
     if (!vc || !vc.playTTS) {
       if (typeof onEnd === "function") onEnd(false);
       return;
     }
+    cancelPendingInteractiveSpeech();
+    var mySeq = interactiveSpeechSeq;
     var b64 = null;
     var normScript = spokenScript;
+    // 使用 12s 宽裕超时等待阿里百炼 CosyVoice (longxiaochun_v2) 跨洋合成自然人声，避免 2.8s 过早超时退回浏览器机械音！
     if (ttsEnabled && useBackendSession(state.currentScene) && state.sessionId && !state.archived) {
       var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 2800) : null;
+      activeSpeakAbortCtrl = ctrl;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 12000) : null;
       try {
         var r = await fetch("/api/sessions/" + encodeURIComponent(state.sessionId) + "/voice/speak", {
           method: "POST",
@@ -1583,14 +1606,18 @@
         }
       } catch (_) {
         if (timer) clearTimeout(timer);
+      } finally {
+        if (activeSpeakAbortCtrl === ctrl) activeSpeakAbortCtrl = null;
       }
     }
+    if (mySeq !== interactiveSpeechSeq) return;
     if (typeof isActiveFn === "function" && !isActiveFn()) return;
     vc.playTTS({
       spokenScript: normScript,
       audioBase64: b64,
       kind: "clarify",
       onEnd: function (ok) {
+        if (mySeq !== interactiveSpeechSeq) return;
         if (typeof isActiveFn === "function" && !isActiveFn()) return;
         if (typeof onEnd === "function") onEnd(ok);
       }
@@ -1623,6 +1650,11 @@
     var clean = raw.replace(/[，,。！？!?、~～\s"“”'‘’·.]/g, "").toLowerCase();
     if (!clean) return { action: "empty", rawText: raw };
 
+    // 过滤扬声器自播报残余回声（避免把 AI 自己说的“我准备放大…大约消耗…要看这里吗”误判为用户指令）
+    if (/(我准备放大|大约消耗|千字节|要看这里吗|建议查看|是否确认)/.test(clean)) {
+      return { action: "echo", rawText: raw };
+    }
+
     // 1) 手动框选接管
     if (/(手动|我来|接管|自己选|自己框|人工框|人工选|切手动|takeover|manual)/i.test(clean)) {
       return { action: "takeover", rawText: raw };
@@ -1643,8 +1675,8 @@
       return { action: "skip", rawText: raw };
     }
 
-    // 4) 明确确认 / 同意查看
-    if (/(确认|确定|好的|好呀|好吧|好嘞|^好$|^嗯$|^嗯好$|可以|行吧|行的|^行$|没问题|同意|批准|看吧|看一下|看看|看这|放大|请求|继续|发吧|发送|是的|^是$|^对$|没错|ok|okay|yes|sure|confirm|go)/i.test(clean)) {
+    // 4) 明确确认 / 同意查看（剔除容易与 AI 播报词碰撞的“放大/看这/看看”）
+    if (/(确认|确定|好的|好呀|好吧|好嘞|^好$|^嗯$|^嗯好$|可以|行吧|行的|^行$|没问题|同意|批准|看吧|看一下|继续|发吧|发送|是的|^是$|^对$|没错|ok|okay|yes|sure|confirm|go)/i.test(clean)) {
       return { action: "confirm", rawText: raw };
     }
 
@@ -1663,6 +1695,7 @@
 
   function resolveCopilotChoice(choice) {
     if (!state.copilotConfirmResolver) return false;
+    cancelPendingInteractiveSpeech();
     var vc = global.VoiceController;
     if (vc) {
       if (vc.isSpeaking && vc.isSpeaking()) vc.stop();
@@ -1735,13 +1768,12 @@
         resolveCopilotChoice(parsed);
         return true;
       }
-      setInteractiveLivePill("copilot", "listening", "听到“" + text + "” · 请说「确认」「跳过」或「手动接管」");
-      toast("未匹配到协同口令（“" + text + "”），请说「确认」「跳过」或「我来选」");
-      if (fromVoice && isAiLiveEnabled()) {
-        setTimeout(function () {
-          if (state.copilotConfirmResolver) startInteractiveAutoListen("copilot", function () { return !!state.copilotConfirmResolver; });
-        }, 320);
+      if (parsed.action === "echo") {
+        setInteractiveLivePill("copilot", "idle", "点此开口说「确认 / 跳过」，或直接点右侧按钮");
+        return true;
       }
+      setInteractiveLivePill("copilot", "idle", "听到“" + text + "”未匹配口令 · 点此重说「确认 / 跳过」或点右侧按钮");
+      toast("未匹配到协同口令（“" + text + "”），可点右侧「✓ 确认请求」或点胶囊重说");
       return true;
     }
 
@@ -2245,7 +2277,8 @@
         setSendingVisual(true, qText ? "已发送提问 · 等待云端视觉大模型响应…" : "正在通过云端识别你的语音…", "“" + displayQ + "”");
         setSubtitle(qText ? ("已发送提问：“" + qText + "” · 云端视觉大模型思考中…") : "正在上传语音并交由云端百炼识别…");
         appendLog("mint", "VoiceInput", (qText ? ("已发送至云端网关：“" + qText + "”") : "已上传语音音频至云端百炼 ASR 识别") + (vt.pointer_hint ? (" · 空间指代 [" + vt.pointer_hint.join(", ") + "]") : ""));
-        if (isFromVoice && state.controlMode !== "manual" && qText) {
+        // 仅在离线无云端自然语音时才使用浏览器轻量接话，避免机械音混入百炼自然女声
+        if (!ttsEnabled && isFromVoice && state.controlMode !== "manual" && qText) {
           var spCue = qText.match(/(左上角|右上角|左下角|右下角|最左边|最右边|左边|右边|上方中间|下方中间|中间|第[一二三四1-4][块个台]?)/);
           var quickAck = spCue ? ("收到，我先看下" + spCue[1] + "。") : "收到，正在扫描全局缩略图。";
           global.VoiceController?.playTTS?.({ spokenScript: quickAck, kind: "progress", afterState: "thinking" });
@@ -2703,18 +2736,89 @@
 
   async function submitManualFinalAnswer() {
     if (state.archived || !state.sessionId || state.busy) return;
-    if (state.remote) return declineUpload();
-    if (state.currentScene.unverified) return toast("离线无可用识别模型，无法核验");
     var st = activeStage.getState();
     if (!st.slices.length) {
-      toast("请至少先手动框选获取 1 片局部视觉证据后再提交结论");
+      toast("请至少先手动框选并点击「发送选区请求」获取 1 片高清局部后，再点提交结论并揭晓");
       return;
     }
-    var userAns = $("query-input")?.value?.trim();
-    var conclusion = (userAns && userAns !== state.currentScene.question)
-      ? ("人工研判结论：" + userAns)
-      : ("人工手动探索核验完成：" + state.currentScene.answer_text);
     var lastBbox = st.slices[st.slices.length - 1].bbox;
+    var qIn = $("query-input");
+    var userInput = qIn ? qIn.value.trim() : "";
+    var isUserEdited = !!(qIn && qIn.dataset.edited === "1" && qIn.dataset.autoFilled !== "1");
+    var looksLikeDirectConclusion = isUserEdited && userInput && !/[？?]/.test(userInput) && !/(多少|是什么|哪里|哪块|哪个|如何|怎么)/.test(userInput);
+
+    // 立即提供明确的加载动效与按钮旋转反馈，让用户一眼知道点击已生效！
+    var finalBtn = $("btn-manual-final");
+    if (finalBtn) {
+      finalBtn.disabled = true;
+      finalBtn.innerHTML = '<span class="wb-spin" aria-hidden="true"></span>正在核验揭晓…';
+    }
+    if ($("btn-manual-send")) $("btn-manual-send").disabled = true;
+
+    if (state.remote) {
+      if (state.remote.readyState !== 1) {
+        if (finalBtn) { finalBtn.disabled = false; finalBtn.textContent = "提交结论并揭晓"; }
+        return toast("等待网关连接");
+      }
+      state.busy = true;
+      setSendingVisual(true, "正在核验你手动框选的高清切片并揭晓完整原图…", "0 额外字节复用已回传切片 · 视觉大模型正在读取选区内容");
+      setSubtitle("正在识别你框选的高清切片并生成终局三图揭晓…");
+      if (looksLikeDirectConclusion) {
+        state.remote.send(JSON.stringify({
+          type: "RequestReveal",
+          status: "answered",
+          abstained: false,
+          answer_text: "人工核验结论：" + userInput,
+          evidence_bbox_norm: lastBbox,
+          confidence: null
+        }));
+        return;
+      }
+      try {
+        var manualQ = isUserEdited && userInput
+          ? userInput
+          : "请准确识别并读出该选区画面中的关键文字、铭牌标识、开关状态或仪表读数。";
+        var verified = await postJSON("/api/sessions/" + encodeURIComponent(state.sessionId) + "/manual/verify", {
+          question: manualQ
+        });
+        if (state.remote?.readyState !== 1) throw new Error("socket closed");
+        if (verified && !verified.abstained && verified.answer_text) {
+          state.remote.send(JSON.stringify({
+            type: "RequestReveal",
+            status: "answered",
+            abstained: false,
+            answer_text: verified.answer_text,
+            evidence_bbox_norm: verified.evidence_bbox_norm || lastBbox,
+            confidence: verified.confidence ?? null
+          }));
+        } else {
+          state.remote.send(JSON.stringify({
+            type: "RequestReveal",
+            status: "abstained",
+            abstained: true,
+            abstention_reason: (verified && verified.abstention_reason) || "框选区域细节不足以确认读数",
+            answer_text: (verified && verified.answer_text) || "当前框选区域未能识别出明确读数，建议调整选区后重试。"
+          }));
+        }
+      } catch (err) {
+        setSendingVisual(false);
+        state.busy = false;
+        if (finalBtn) { finalBtn.disabled = false; finalBtn.textContent = "提交结论并揭晓"; }
+        toast("核验揭晓请求失败，请重试");
+        appendLog("red", "ManualVerify", String(err));
+      }
+      return;
+    }
+
+    if (state.currentScene.unverified) {
+      if (finalBtn) { finalBtn.disabled = false; finalBtn.textContent = "提交结论并揭晓"; }
+      return toast("离线无可用识别模型，无法核验");
+    }
+    setSendingVisual(true, "正在生成手动探索结论与终局三图揭晓…", "正在封装视觉账本与解锁完整原图");
+    await wait(240);
+    var conclusion = (isUserEdited && userInput && userInput !== state.currentScene.question)
+      ? ("人工研判结论：" + userInput)
+      : ("人工手动探索核验完成：" + state.currentScene.answer_text);
     var gtEnc = encodeWholeBaseline(state.senderImage, 10240);
 
     await consumeFinalReveal({
@@ -4013,8 +4117,23 @@
       });
 
       $("btn-barge")?.addEventListener("click", function () {
+        cancelPendingInteractiveSpeech();
+        updateListenHud("hidden", "", 0);
         vc.bargeIn();
+        var hadOngoingWork = !!(state.busy || state.copilotConfirmResolver || state.clarifyResolver);
+        hideCopilotBar();
+        hideClarifyBar();
+        setSendingVisual(false);
+        if (state.busy) {
+          state.runToken++;
+          state.busy = false;
+        }
+        if ($("btn-manual-final")) {
+          $("btn-manual-final").disabled = false;
+          $("btn-manual-final").textContent = "提交结论并揭晓";
+        }
         if (state.remote?.readyState === 1) state.remote.send(JSON.stringify({type:"BargeIn"}));
+        toast(hadOngoingWork ? "⚡ 已立即打断当前语音与探索，可随时重新提问" : "⚡ 已切断语音播报（快捷键 Esc）");
       });
       $("btn-replay-tts")?.addEventListener("click", function () { vc.replayLast(); });
     }

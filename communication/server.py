@@ -211,6 +211,18 @@ def create_app(
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=str(exc)) from exc
 
+    @app.post("/api/sessions/{session_id}/manual/verify")
+    async def verify_manual_session_patch(session_id: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
+        try:
+            q = (body or {}).get("question") if isinstance(body, dict) else None
+            return await agent_bridge.verify_manual_patch(session_id, question=q if isinstance(q, str) else None)
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        except Exception as exc:
+            raise HTTPException(status_code=503, detail="Manual verification unavailable") from exc
+
     @app.get("/api/sessions/{session_id}/replay")
     async def get_session_replay(session_id: str) -> dict[str, Any]:
         try:

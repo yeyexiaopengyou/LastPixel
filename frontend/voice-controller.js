@@ -443,8 +443,9 @@
       analyser.fftSize = 512;
       source.connect(analyser);
       var buf = new Uint8Array(analyser.frequencyBinCount);
-      noiseFloor = 0.03;
+      noiseFloor = 0.045;
       speechDetected = false;
+      var consecutiveSpeechFrames = 0;
 
       var tick = function () {
         if (!analyser) return;
@@ -460,21 +461,40 @@
         if (waveInstance) waveInstance.setLevel(vol);
         else global.VoiceWave?.setState?.("listening", vol);
 
-        // 自适应跟踪环境底噪，避免笔记本风扇/电流底噪卡死 VAD
-        if (vol < noiseFloor) noiseFloor = noiseFloor * 0.85 + vol * 0.15;
-        else if (vol < noiseFloor * 1.4) noiseFloor = noiseFloor * 0.97 + vol * 0.03;
-
-        var silenceGate = Math.max(0.065, Math.min(0.22, noiseFloor * 1.55));
-        if (vol > silenceGate * 1.2) {
-          if (!speechDetected && !(finalTranscript + interimTranscript).trim() && performance.now() - startedAt > 450) {
-            updateLiveSubtitle(
-              liveConfirmMode
-                ? "🎙️ 已捕捉到你的语音口令，说完稍停即自动执行…"
-                : "🎙️ 正在收音中…（说完自然停顿约 1 秒即自动识别发送）",
-              false
-            );
+        var elapsedFromStart = performance.now() - startedAt;
+        // 前 420ms 为环境底噪校准与提示音消声保护窗：只学习环境底噪，绝不误判为用户开口！
+        if (elapsedFromStart < 420) {
+          noiseFloor = noiseFloor * 0.78 + vol * 0.22;
+          consecutiveSpeechFrames = 0;
+          if (typeof handlers.onListenProgress === "function") {
+            var warmMax = liveConfirmMode ? 9500 : 5000;
+            handlers.onListenProgress(clamp(1 - elapsedFromStart / warmMax, 0, 1), false, liveConfirmMode, Math.max(0, (warmMax - elapsedFromStart) / 1000));
           }
-          speechDetected = true;
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+
+        // 自适应跟踪环境底噪，避免笔记本风扇/电流底噪误触发或卡死 VAD
+        if (vol < noiseFloor) noiseFloor = noiseFloor * 0.85 + vol * 0.15;
+        else if (vol < noiseFloor * 1.45) noiseFloor = noiseFloor * 0.96 + vol * 0.04;
+
+        var silenceGate = Math.max(0.115, Math.min(0.28, noiseFloor * 2.25));
+        if (vol > silenceGate * 1.32) {
+          consecutiveSpeechFrames++;
+          // 必须连续 ≥ 9 帧（约 150ms 持续人声能量）才认定用户真的开口说话，彻底过滤风扇/鼠标点击/瞬态杂音！
+          if (consecutiveSpeechFrames >= 9) {
+            if (!speechDetected && !(finalTranscript + interimTranscript).trim()) {
+              updateLiveSubtitle(
+                liveConfirmMode
+                  ? "🎙️ 已捕捉到你的语音口令，说完稍停即自动执行…"
+                  : "🎙️ 正在收音中…（说完自然停顿约 1 秒即自动识别发送）",
+                false
+              );
+            }
+            speechDetected = true;
+          }
+        } else {
+          consecutiveSpeechFrames = Math.max(0, consecutiveSpeechFrames - 2);
         }
 
         var modeSel = $("voice-mode-select");

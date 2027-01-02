@@ -281,3 +281,71 @@ class AgentBridge:
                 "transcript": dict(explore_transcript),
             }
         return response
+
+    async def verify_manual_patch(self, session_id: str, question: Optional[str] = None) -> dict[str, Any]:
+        """Verify the user's latest manually acquired patch via VLM/OCR at 0 extra visual bytes."""
+        record = self._manager.get_session(session_id)
+        if record.status != "active":
+            raise ValueError("Session unavailable")
+        accepted = [p for p in record.steps if p.accepted and not p.cache_hit and p.crop and p.crop.data_base64]
+        if not accepted:
+            raise ValueError("No accepted region patch")
+        latest_pkt = accepted[-1].model_dump(mode="json")
+        latest_pkt.pop("suggested_topup_bytes", None)
+        latest_pkt.pop("patch_id", None)
+        latest_pkt.pop("cache_round", None)
+        latest_pkt.pop("quality_hint", None)
+        bbox = list(latest_pkt["bbox_norm"])
+        q_clean = (question or "").strip() or "请准确识别并读出该选区画面中的关键文字、铭牌标识、开关状态或仪表读数。"
+
+        if not self.status().get("available"):
+            return {
+                "status": "answered",
+                "abstained": False,
+                "answer_text": "人工框选视觉证据已获取（离线无云端识别模型，请结合揭晓原图人工复核）",
+                "confidence": None,
+                "evidence_bbox_norm": bbox,
+            }
+
+        from receiver.decision.intent_router import parse_target_attribute
+        from receiver.perception.input_validation import validate_region_packet as validate_visual_packet
+        from receiver.perception.schemas import PerceptionRequest
+
+        explorer = self.explorer()
+        target, attr = parse_target_attribute(q_clean)
+        visual = validate_visual_packet(latest_pkt)
+        req = PerceptionRequest(
+            question=q_clean,
+            visual=visual,
+            target_hint=target,
+            requested_attribute=attr,
+        )
+        result = await asyncio.to_thread(explorer.perception.perceive, req)
+        ans = (getattr(result, "answer_candidate", None) or "").strip()
+        conf = getattr(result, "confidence", None)
+        if not ans and getattr(result, "vlm", None) is not None:
+            vlm_ans = (getattr(result.vlm, "answer", None) or "").strip()
+            if vlm_ans:
+                ans = vlm_ans
+                conf = getattr(result.vlm, "confidence", conf)
+        if not ans and getattr(result, "ocr", None) is not None:
+            ocr_ans = (getattr(result.ocr, "answer", None) or getattr(result.ocr, "evidence_text", None) or "").strip()
+            if ocr_ans:
+                ans = f"识别到局部文本：{ocr_ans}"
+                conf = getattr(result.ocr, "confidence", conf)
+        if ans:
+            return {
+                "status": "answered",
+                "abstained": False,
+                "answer_text": ans,
+                "confidence": float(conf) if isinstance(conf, (int, float)) else None,
+                "evidence_bbox_norm": bbox,
+            }
+        return {
+            "status": "abstained",
+            "abstained": True,
+            "abstention_reason": "当前框选区域清晰度或上下文不足以确认具体读数",
+            "answer_text": "当前手动框选区域未能识别出明确文字或读数，建议适当扩大选区或提高字节上限后重试。",
+            "confidence": 0.0,
+            "evidence_bbox_norm": None,
+        }

@@ -128,6 +128,7 @@ class SessionExplorer:
         self.max_rounds = max_rounds
         self._adapter = PerceptionAdapter(perception)
         self._answered_request = None
+        self._copilot_seen: dict[str, list[tuple[tuple[float, ...], int]]] = {}
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None, *, env_file: Any = None,
@@ -225,15 +226,26 @@ class SessionExplorer:
         try:
             if reset_memory or not self.memory.has_session(session["session_id"]):
                 self.memory.start_session(session_init)
+                self._copilot_seen.pop(session["session_id"], None)
             self.memory.remember_transcript(voice_transcript)
         except (MemoryInputError, TypeError, ValueError, AttributeError) as exc:
             return self._invalid(f"Memory 初始化失败：{exc}")
+        sid = session["session_id"]
+        if not copilot_confirmed:
+            self._copilot_seen[sid] = []
+        prior_seen = list(self._copilot_seen.get(sid, ())) if copilot_confirmed else []
+        last_bbox = prior_seen[-1][0] if prior_seen else None
+        last_max = prior_seen[-1][1] if prior_seen else 0
         return _RunState(
             raw_session=session_init, raw_transcript=voice_transcript, session=session,
             manual_bbox=manual_bbox, copilot_confirmed=bool(copilot_confirmed), max_rounds=rounds,
             on_progress=on_progress, should_stop=should_stop, copilot_candidate=copilot_candidate,
             started=time.perf_counter(),
+            rounds=len(prior_seen),
             used_bytes=session["used_bytes"], remaining_bytes=session["remaining_bytes"],
+            last_accepted_bbox=last_bbox,
+            last_accepted_max_bytes=last_max,
+            seen_regions=prior_seen,
         )
 
     @staticmethod
@@ -259,6 +271,34 @@ class SessionExplorer:
                 if stop:
                     return DecisionOutcome(DecisionStatus.ABORTED, outcome.intent, None, "用户打断，已停止探索。",
                                            internal_plan=outcome.internal_plan)
+            if outcome.status is DecisionStatus.COPILOT_CONFIRMATION_REQUIRED and outcome.region_request:
+                prop_bbox = tuple(outcome.region_request.get("bbox_norm") or ())
+                prop_max = int(outcome.region_request.get("max_bytes") or 0)
+                if state.rounds >= state.max_rounds:
+                    reveal_max = (
+                        self._reveal(state, state.latest_result, state.latest_packet)
+                        if state.latest_result is not None and state.latest_packet is not None
+                        else None
+                    )
+                    return self._max_rounds_outcome(state, outcome, reveal=reveal_max, result=state.latest_result)
+                if state.seen_regions and any(
+                    bbox_iou(box, prop_bbox) >= 0.85 and prop_max <= cap
+                    for box, cap in state.seen_regions
+                ):
+                    final_rev = (
+                        self._reveal(state, state.latest_result, state.latest_packet)
+                        if state.latest_result is not None and state.latest_packet is not None
+                        else self._abstain_reveal(
+                            state, "该区域已完成高清核验，没有新的视觉证据，停止重复请求。"
+                        )
+                    )
+                    return DecisionOutcome(
+                        DecisionStatus.NO_NEW_EVIDENCE, outcome.intent, None,
+                        "该区域已获取过且未提高清晰度，没有新的视觉证据，停止继续请求。",
+                        internal_plan=outcome.internal_plan,
+                        final_reveal=final_rev,
+                        perception_result=state.latest_result,
+                    )
             if outcome.status != DecisionStatus.REQUEST_READY or not outcome.region_request:
                 return outcome
             if state.last_accepted_bbox is not None:
@@ -333,6 +373,10 @@ class SessionExplorer:
                 state.last_accepted_bbox = tuple(safe_packet["bbox_norm"])
                 state.last_accepted_max_bytes = int(request.get("max_bytes") or 0)
                 state.seen_regions.append((state.last_accepted_bbox, state.last_accepted_max_bytes))
+                if state.session.get("control_mode") == "copilot":
+                    self._copilot_seen.setdefault(state.session["session_id"], []).append(
+                        (state.last_accepted_bbox, state.last_accepted_max_bytes)
+                    )
                 try:
                     self.memory.remember_region(packet, request)
                 except (MemoryInputError, TypeError, ValueError):
